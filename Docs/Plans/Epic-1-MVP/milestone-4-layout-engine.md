@@ -277,7 +277,7 @@ internal static class HierarchicalLayout { public static LayoutResult Run(Layout
   sample (right on a tie). At most one push for each link, tags in tag order, links in `Links` order, against positions as they are at that moment: use the grid as in Task 2.
 - `Routes` holds only links with placeholders.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - `TagDepthsTests`:
     - `DepthIsTheLongestChain`: 3 → 2 → 1 and 3 → 1 (child → parent) give 1: 0, 2: 1, 3: 2.
     - `ALinkThatClosesALoopIsSkipped`: 2 → 1, 3 → 2 and 2 → 3 give 1: 0, 2: 1, 3: 2.
@@ -289,10 +289,10 @@ internal static class HierarchicalLayout { public static LayoutResult Run(Layout
     `SeparateGroupsStayClose` (two unlinked families: the empty band between them is at most 60 px); `TheSameRequestGivesTheSameResult`; `CancellingThrows`.
   - `LayoutInvariantTests`: `HierarchicalKeepsTheGaps` and `HierarchicalClearsLines` (0 on the demo; the total over the 50 graphs at most the fixture's);
     `HierarchicalHasFewCrossings` (the demo: at most 9, counting crossings between the straight pieces of each link's path through its waypoints).
-- [ ] **Step 2: Run the Domain tests.** Expect a compile failure.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run the Domain tests, then the architecture tests.** Expect both to pass.
-- [ ] **Step 5: Commit.** `feat(✨): add the hierarchical layout`
+- [x] **Step 2: Run the Domain tests.** Expect a compile failure.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run the Domain tests, then the architecture tests.** Expect both to pass.
+- [x] **Step 5: Commit.** `feat(✨): add the hierarchical layout`
 
 ### Task 5: The engine, Fit, the Layout slice and background running
 

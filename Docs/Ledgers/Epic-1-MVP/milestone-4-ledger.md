@@ -27,10 +27,13 @@ Plan: [`Docs/Plans/Epic-1-MVP/milestone-4-layout-engine.md`](../../Plans/Epic-1-
 - **R8.** The fixture script hands the prototype its category IDs in ID order, as the port uses them. Their order changes the last digit of a sum, which these layouts
   amplify: the prototype's total of lines through tags is 10 one way and 14 the other. Cost if wrong: A stricter test.
 - **R9.** `SpatialGrid` collects every index in a box, rather than finding the next one: asking again and again was slow in crowded places. Cost if wrong: None.
+- **R10.** Hierarchical is also pinned to the prototype's own positions on six graphs, although §14.3 prefers invariants: the invariants alone let three of its steps be
+  deleted unnoticed. Cost if wrong: One fixture.
 
 ## Plan Defects
 
 - Task 1's test put a lone tag at the top of the circle, where the prototype's formula puts it at the bottom (R7).
+- Task 4's tests did not exercise neighbour swaps, band compression or line clearing (R10).
 
 ## Figures
 
@@ -47,6 +50,9 @@ None yet.
   - Minor, deferred: `StartFromPrevious` has an unused parameter, and two lines run past 180 characters.
   - Minor, deferred: warm rules without a test: an unlinked new tag's start, a null `Affected`, and deletions or category changes against the referee.
   - Minor, deferred: a previous position that is not finite is accepted.
+- **Task 4:** complete (`f017c62..325e001`, review clean after fix round 1 of 5: three steps could be deleted without a test failing). The reviewer found it bit-for-bit equal to the
+  prototype on 900 graphs.
+  - Minor, deferred: a missing space at `LayoutInvariantTests.cs:84`.
 
 ## Outstanding
 
