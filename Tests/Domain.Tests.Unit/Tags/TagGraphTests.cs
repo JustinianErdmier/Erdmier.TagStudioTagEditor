@@ -14,9 +14,9 @@ public sealed class TagGraphTests
     [ Fact ]
     public void DuplicateLinksAreDropped()
     {
-        TagGraph graph = Graphs.Of([ Graphs.Tag(3), Graphs.Tag(5) ], (5, 3), (5, 3));
+        TagGraph graph = Graphs.Of([ Graphs.Tag(3), Graphs.Tag(5), Graphs.Tag(9) ], (9, 3), (5, 3), (9, 3));
 
-        graph.Links.Count.ShouldBe(1);
+        graph.Links.Select(link => (link.ChildId, link.ParentId)).ShouldBe([ (9, 3), (5, 3) ]);
     }
 
     [ Fact ]
@@ -62,6 +62,14 @@ public sealed class TagGraphTests
         TagGraph graph = Graphs.Of([ Graphs.Tag(1, excludes: 404) ]);
 
         graph.ById[1].ExclusionIds.ShouldBe([ 404 ]);
+    }
+
+    [ Fact ]
+    public void DuplicateExclusionsAreDroppedInOrder()
+    {
+        TagGraph graph = Graphs.Of([ Graphs.Tag(1, excludes: [ 7, 4, 7 ]) ]);
+
+        graph.ById[1].ExclusionIds.ShouldBe([ 7, 4 ]);
     }
 
     [ Fact ]

@@ -41,7 +41,8 @@ public sealed class TagGraph
     public static TagGraph From(IEnumerable<Tag> tags, IEnumerable<TagLink> links)
     {
         Tag[]     normalised = tags.Select(tag => tag.Normalised()).ToArray();
-        TagLink[] distinct   = links.Distinct().ToArray();
+        HashSet<TagLink> linkSet = [];
+        TagLink[]        distinct = links.Where(linkSet.Add).ToArray();
 
         HashSet<int> ids = [];
 
@@ -75,8 +76,6 @@ public sealed class TagGraph
                 throw new ArgumentException($"Tag {link.ChildId} is linked to itself.", nameof(links));
             }
         }
-
-        HashSet<TagLink> linkSet = [ ..distinct ];
 
         foreach (Tag tag in normalised)
         {

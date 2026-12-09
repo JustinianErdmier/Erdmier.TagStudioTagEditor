@@ -34,11 +34,16 @@ public sealed record Tag
     public bool IsBuiltIn => Id <= HighestBuiltInId;
 
     /// <summary>A copy with trimmed text, no empty aliases, no duplicate exclusions and its own copies of both lists.</summary>
-    internal Tag Normalised() => this with
+    internal Tag Normalised()
     {
-        Name = Name.Trim(),
-        Shorthand = Shorthand.Trim(),
-        Aliases = Aliases.Select(alias => alias.Trim()).Where(alias => alias.Length > 0).ToArray(),
-        ExclusionIds = ExclusionIds.Distinct().ToArray()
-    };
+        HashSet<int> seen = [];
+
+        return this with
+        {
+            Name = Name.Trim(),
+            Shorthand = Shorthand.Trim(),
+            Aliases = Aliases.Select(alias => alias.Trim()).Where(alias => alias.Length > 0).ToArray(),
+            ExclusionIds = ExclusionIds.Where(seen.Add).ToArray()
+        };
+    }
 }
