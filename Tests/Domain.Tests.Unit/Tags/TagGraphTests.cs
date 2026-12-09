@@ -38,22 +38,24 @@ public sealed class TagGraphTests
         graph.Links.Count.ShouldBe(2);
     }
 
-    public static TheoryData<string, Tag[], TagLink[]> InvalidGraphs => new()
+    public static TheoryData<string, string, Tag[], TagLink[]> InvalidGraphs => new()
     {
-        { "duplicate id", [ Graphs.Tag(1), Graphs.Tag(1) ], [] },
-        { "negative id", [ Graphs.Tag(-1) ], [] },
-        { "blank name", [ Graphs.Tag(1, name: "  ") ], [] },
-        { "link to a missing parent", [ Graphs.Tag(1) ], [ new TagLink(1, 2) ] },
-        { "link from a missing child", [ Graphs.Tag(1) ], [ new TagLink(2, 1) ] },
-        { "self link", [ Graphs.Tag(1) ], [ new TagLink(1, 1) ] },
-        { "disambiguation that is not a parent", [ Graphs.Tag(1, disambiguation: 2), Graphs.Tag(2) ], [] }
+        { "duplicate id", "tags", [ Graphs.Tag(1), Graphs.Tag(1) ], [] },
+        { "negative id", "tags", [ Graphs.Tag(-1) ], [] },
+        { "blank name", "tags", [ Graphs.Tag(1, name: "  ") ], [] },
+        { "link to a missing parent", "links", [ Graphs.Tag(1) ], [ new TagLink(1, 2) ] },
+        { "link from a missing child", "links", [ Graphs.Tag(1) ], [ new TagLink(2, 1) ] },
+        { "self link", "links", [ Graphs.Tag(1) ], [ new TagLink(1, 1) ] },
+        { "disambiguation that is not a parent", "tags", [ Graphs.Tag(1, disambiguation: 2), Graphs.Tag(2) ], [] }
     };
 
     [ Theory ]
     [ MemberData(nameof(InvalidGraphs)) ]
-    public void InvalidGraphsThrow(string cause, Tag[] tags, TagLink[] links)
+    public void InvalidGraphsThrow(string cause, string paramName, Tag[] tags, TagLink[] links)
     {
-        Should.Throw<ArgumentException>(() => TagGraph.From(tags, links), cause);
+        ArgumentException exception = Should.Throw<ArgumentException>(() => TagGraph.From(tags, links), cause);
+
+        exception.ParamName.ShouldBe(paramName, cause);
     }
 
     [ Fact ]

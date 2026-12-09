@@ -47,6 +47,32 @@ public sealed class CategoryLensTests
     }
 
     [ Fact ]
+    public void ACategoryThatExcludesItselfIsOptedOutNotAMember()
+    {
+        TagGraph graph = Graphs.Of([ Graphs.Tag(1, category: true, excludes: 1) ]);
+
+        CategoryLens? lens = CategoryLens.For(graph, 1);
+
+        lens.ShouldNotBeNull();
+        lens.OptedOut.ShouldBe([ 1 ]);
+        lens.Members.ShouldBeEmpty();
+        lens.OnPath.ShouldBeEmpty();
+    }
+
+    [ Fact ]
+    public void OnPathHoldsTheCategoryAndAMemberDescendant()
+    {
+        TagGraph graph = Graphs.Of([ Graphs.Tag(1, category: true, excludes: 1), Graphs.Tag(2) ], (2, 1));
+
+        CategoryLens? lens = CategoryLens.For(graph, 1);
+
+        lens.ShouldNotBeNull();
+        lens.Members.ShouldBe([ 2 ]);
+        lens.OptedOut.ShouldBe([ 1 ]);
+        lens.OnPath.ShouldBe([ 1, 2 ], ignoreOrder: true);
+    }
+
+    [ Fact ]
     public void NoLensForAMissingTagOrAPlainTag()
     {
         TagGraph graph = Graphs.Of([ Graphs.Tag(1), Graphs.Tag(2, category: true) ]);

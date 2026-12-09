@@ -1,6 +1,6 @@
 namespace Erdmier.TagStudioTagEditor.Domain.Categories;
 
-/// <summary>A port of TagStudio's <c>TileList.get_tag_categories</c> (R-8), quirks included.</summary>
+/// <summary>A port of TagStudio's <c>FieldContainers.get_tag_categories</c> from TagStudio 9.6.4 (R-8), quirks included.</summary>
 public static class TagCategoriser
 {
     // TagStudio's loop cut-off. There is deliberately no visited set: a loop runs every step, exactly as in TagStudio.

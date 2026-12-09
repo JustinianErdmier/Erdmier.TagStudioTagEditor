@@ -15,6 +15,7 @@ public sealed class CategoryParityTests
         root.GetProperty("tagStudioVersion").GetString().ShouldBe("9.6.4");
 
         JsonElement[] graphs = root.GetProperty("graphs").EnumerateArray().ToArray();
+
         graphs.Length.ShouldBe(300);
 
         List<string> mismatches = [];
@@ -33,6 +34,10 @@ public sealed class CategoryParityTests
                 .ToArray();
 
             TagGraph graph = TagGraph.From(tags, links);
+
+            int[] expectedIds = fixture.GetProperty("expected").EnumerateArray().Select(element => element.GetProperty("id").GetInt32()).OrderBy(id => id).ToArray();
+
+            expectedIds.ShouldBe(tags.Select(tag => tag.Id).OrderBy(id => id).ToArray(), $"graph {index} has missing or extra expected answers");
 
             foreach (JsonElement expected in fixture.GetProperty("expected").EnumerateArray())
             {

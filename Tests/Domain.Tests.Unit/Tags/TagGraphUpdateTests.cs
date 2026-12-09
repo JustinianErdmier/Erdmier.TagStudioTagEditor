@@ -94,6 +94,7 @@ public sealed class TagGraphUpdateTests
         graph.Update(404, new TagDraft { Name = "X" }).FirstError.Code.ShouldBe("Tag.NotFound");
         graph.Update(404, new TagDraft { Name = " " }).FirstError.Code.ShouldBe("Tag.NotFound");
         graph.Update(1, new TagDraft { Name = " " }).FirstError.Code.ShouldBe("Tag.NameRequired");
+        graph.Update(1, new TagDraft { Name = " ", ParentIds = [ 404 ] }).FirstError.Code.ShouldBe("Tag.NameRequired");
     }
 
     [ Fact ]

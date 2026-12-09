@@ -1,6 +1,6 @@
 namespace Erdmier.TagStudioTagEditor.Domain.Tags;
 
-/// <summary>Inheritance over a graph (R-9), mirroring TagStudio's <c>TagCache.with_descendants</c> and <c>with_ancestors</c>.</summary>
+/// <summary>Inheritance over a graph (R-9), mirroring TagStudio's <c>TagCache.with_descendants</c> and <c>with_ancestors</c>. <c>TagCache</c> exists only on TagStudio's <c>main</c> branch.</summary>
 public static class TagHierarchy
 {
     /// <summary>The given tags plus every tag reached by following child links downwards.</summary>

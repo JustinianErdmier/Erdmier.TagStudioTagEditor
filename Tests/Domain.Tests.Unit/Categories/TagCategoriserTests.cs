@@ -75,6 +75,33 @@ public sealed class TagCategoriserTests
     }
 
     [ Fact ]
+    public void AStaleExclusionStaysOutOfOptedOut()
+    {
+        // Tag 5 is a category, but it is not an ancestor of tag 2, so excluding it changes nothing.
+        TagGraph graph = Graphs.Of([ Graphs.Tag(1, category: true), Graphs.Tag(2, excludes: 5), Graphs.Tag(5, category: true) ], (2, 1));
+
+        TagCategories result = Categorise(graph, 2);
+
+        result.Shown.ShouldBe(new HashSet<int> { 1 }, ignoreOrder: true);
+        result.OptedOut.ShouldBeEmpty();
+        result.Uncategorised.ShouldBeFalse();
+    }
+
+    [ Fact ]
+    public void OneShownAndOneExcludedCategoryAncestor()
+    {
+        TagGraph graph = Graphs.Of(
+            [ Graphs.Tag(1, category: true), Graphs.Tag(2, category: true), Graphs.Tag(3, excludes: 2) ],
+            (3, 1), (3, 2));
+
+        TagCategories result = Categorise(graph, 3);
+
+        result.Shown.ShouldBe(new HashSet<int> { 1 }, ignoreOrder: true);
+        result.OptedOut.ShouldBe(new HashSet<int> { 2 }, ignoreOrder: true);
+        result.Uncategorised.ShouldBeFalse();
+    }
+
+    [ Fact ]
     public void OptingOutDoesNotAffectDescendants()
     {
         // 3 (child) -> 2 (opts out of 1) -> 1 (category)

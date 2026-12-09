@@ -14,16 +14,21 @@ public sealed class TagSearchTests
     ],
     [ new TagLink(4, 1) ]);
 
-    [ Fact ]
-    public void FindsByEachField()
+    [ Theory ]
+    [ InlineData("bravo", new[] { 2 }) ]       // name
+    [ InlineData("(ALPHA)", new[] { 4 }) ]     // display name only: Delta (Alpha)
+    [ InlineData("BRV", new[] { 2 }) ]         // shorthand
+    [ InlineData("CHUCK", new[] { 3 }) ]       // alias
+    [ InlineData("ALPH", new[] { 1, 4 }) ]     // name, and Delta's display name
+    public void FindsByEachField(string query, int[] expected)
     {
-        TagGraph graph = Sample();
+        TagSearch.Find(Sample(), query, false).Matches.ShouldBe(expected, ignoreOrder: true);
+    }
 
-        TagSearch.Find(graph, "ALPH", false).Matches.ShouldBe([ 1, 4 ], ignoreOrder: true); // name, and Delta's display name "Delta (Alpha)"
-        TagSearch.Find(graph, "(ALPHA)", false).Matches.ShouldBe([ 4 ]);                    // display name only
-        TagSearch.Find(graph, "BRV", false).Matches.ShouldBe([ 2 ]);                        // shorthand
-        TagSearch.Find(graph, "CHUCK", false).Matches.ShouldBe([ 3 ]);                      // alias
-        TagSearch.Find(graph, "bravo", false).Matches.ShouldBe([ 2 ]);                      // name
+    [ Fact ]
+    public void TagZeroCanBeFound()
+    {
+        TagSearch.Find(DemoGraph.Load(), "Archived", false).Matches.ShouldBe([ 0 ]);
     }
 
     [ Fact ]
@@ -46,12 +51,12 @@ public sealed class TagSearchTests
     [ Fact ]
     public void ChildTagsAreListedApart()
     {
-        TagGraph graph = Graphs.Of([ Graphs.Tag(1, "Match one"), Graphs.Tag(2, "Other"), Graphs.Tag(3, "Match three") ], (2, 1), (3, 2));
+        TagGraph graph = Graphs.Of([ Graphs.Tag(1, "Match one"), Graphs.Tag(2, "Other"), Graphs.Tag(3, "Match three"), Graphs.Tag(4, "Far") ], (2, 1), (3, 2), (4, 2));
 
         TagSearchResult on = TagSearch.Find(graph, "match", true);
 
         on.Matches.ShouldBe([ 1, 3 ], ignoreOrder: true);
-        on.ChildTags.ShouldBe([ 2 ]);
+        on.ChildTags.ShouldBe([ 2, 4 ], ignoreOrder: true); // 4 is two links below match 1
         TagSearch.Find(graph, "match", false).ChildTags.ShouldBeEmpty();
     }
 

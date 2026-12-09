@@ -42,7 +42,7 @@ public sealed class TagHierarchyTests
     [ Fact ]
     public void ADeepChainDoesNotOverflow()
     {
-        const int count = 5000;
+        const int count = 100_000;
 
         // Tag i + 1 is a child of tag i.
         TagGraph graph = TagGraph.From(

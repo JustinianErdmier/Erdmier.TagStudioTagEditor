@@ -1,13 +1,14 @@
 namespace Erdmier.TagStudioTagEditor.Domain.Categories;
 
 /// <summary>The four sets behind the category lens for one category (FR-15).</summary>
+/// <remarks>The sets compare by reference, so <c>==</c> is not a content comparison.</remarks>
 /// <param name="CategoryId">The category the lens is for.</param>
 /// <param name="Reach">The category and all its descendants.</param>
 /// <param name="Members">The tags in reach whose shown categories include the category.</param>
 /// <param name="OptedOut">The tags in reach that would show under the category but exclude it.</param>
 /// <param name="OnPath">The tags in reach that are members or ancestors of members.</param>
 public sealed record CategoryLens(
-    int                CategoryId,
+    int               CategoryId,
     IReadOnlySet<int> Reach,
     IReadOnlySet<int> Members,
     IReadOnlySet<int> OptedOut,

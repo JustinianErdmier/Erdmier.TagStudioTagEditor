@@ -1,6 +1,7 @@
 namespace Erdmier.TagStudioTagEditor.Domain.Tags;
 
 /// <summary>The editor's values for a tag: the tag's fields less its ID, plus its parents and whether it excludes itself.</summary>
+/// <remarks>The list properties compare by reference, so <c>==</c> is not a content comparison.</remarks>
 public sealed record TagDraft
 {
     /// <summary>The name; required, and trimmed when applied.</summary>
@@ -27,6 +28,6 @@ public sealed record TagDraft
     /// <summary>The parent IDs, in order. The tag's own ID and duplicates are dropped.</summary>
     public IReadOnlyList<int> ParentIds { get; init; } = [];
 
-    /// <summary>Whether the tag's own ID is added to <see cref="ExclusionIds" />.</summary>
+    /// <summary>Whether the tag's own ID is added to <see cref="ExclusionIds" />. When <c>false</c>, the tag's own ID stays excluded if <see cref="ExclusionIds" /> already holds it.</summary>
     public bool ExcludesItself { get; init; }
 }

@@ -3,6 +3,8 @@ namespace Erdmier.TagStudioTagEditor.Domain.Tags;
 /// <summary>An immutable tag graph: tags, child-to-parent links and the indexes over them.</summary>
 public sealed class TagGraph
 {
+    private readonly Lazy<IReadOnlyDictionary<int, TagCategories>> _categories;
+
     private TagGraph(IReadOnlyList<Tag> tags, IReadOnlyList<TagLink> links)
     {
         Tags = tags;
@@ -13,8 +15,6 @@ public sealed class TagGraph
         _categories = new Lazy<IReadOnlyDictionary<int, TagCategories>>(
             () => Tags.ToDictionary(tag => tag.Id, tag => TagCategoriser.GetTagCategories(tag, ById, ParentsOf)));
     }
-
-    private readonly Lazy<IReadOnlyDictionary<int, TagCategories>> _categories;
 
     /// <summary>A graph with no tags and no links.</summary>
     public static TagGraph Empty { get; } = new([], []);
@@ -105,7 +105,7 @@ public sealed class TagGraph
     {
         int id = NextId();
 
-        return Apply(id, draft, Tags, Links);
+        return Apply(id, draft, Links);
     }
 
     /// <summary>Replaces a tag's fields and its parent links. The tag keeps its place in <see cref="Tags" />; its new links go at the end of <see cref="Links" />.</summary>
@@ -119,15 +119,15 @@ public sealed class TagGraph
             return TagErrors.NotFound(tagId);
         }
 
-        return Apply(tagId, draft, Tags, Links.Where(link => link.ChildId != tagId));
+        return Apply(tagId, draft, Links.Where(link => link.ChildId != tagId));
     }
 
     /// <summary>Deletes a tag, its links in both directions, and every reference to it (R-5, R-6).</summary>
     /// <param name="tagId">The ID of the tag to delete.</param>
-    /// <returns>The new graph, or <c>Tag.BuiltIn</c> for IDs 0 to 998, or <c>Tag.NotFound</c>. The built-in check comes first.</returns>
+    /// <returns>The new graph, or <c>Tag.BuiltIn</c> for IDs 0 to 998, or <c>Tag.NotFound</c> (also for a negative ID). The built-in check comes first.</returns>
     public ErrorOr<TagEdit> Delete(int tagId)
     {
-        if (tagId <= Tag.HighestBuiltInId)
+        if (tagId is >= 0 and <= Tag.HighestBuiltInId)
         {
             return TagErrors.BuiltIn(tagId);
         }
@@ -150,7 +150,7 @@ public sealed class TagGraph
         return new TagEdit(Build(remaining, Links.Where(link => link.ChildId != tagId && link.ParentId != tagId)), tagId);
     }
 
-    private ErrorOr<TagEdit> Apply(int id, TagDraft draft, IEnumerable<Tag> tags, IEnumerable<TagLink> keptLinks)
+    private ErrorOr<TagEdit> Apply(int id, TagDraft draft, IEnumerable<TagLink> keptLinks)
     {
         if (string.IsNullOrWhiteSpace(draft.Name))
         {
@@ -180,7 +180,7 @@ public sealed class TagGraph
             ExclusionIds = draft.ExcludesItself ? [ ..draft.ExclusionIds, id ] : draft.ExclusionIds
         }.Normalised();
 
-        IEnumerable<Tag> allTags = ById.ContainsKey(id) ? tags.Select(existing => existing.Id == id ? tag : existing) : tags.Append(tag);
+        IEnumerable<Tag> allTags = ById.ContainsKey(id) ? Tags.Select(existing => existing.Id == id ? tag : existing) : Tags.Append(tag);
         IEnumerable<TagLink> allLinks = keptLinks.Concat(parents.Select(parentId => new TagLink(id, parentId)));
 
         return new TagEdit(Build(allTags, allLinks), id);

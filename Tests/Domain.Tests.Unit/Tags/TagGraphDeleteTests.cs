@@ -37,6 +37,7 @@ public sealed class TagGraphDeleteTests
         graph.Delete(0).FirstError.Code.ShouldBe("Tag.BuiltIn");
         graph.Delete(998).FirstError.Code.ShouldBe("Tag.BuiltIn");
         TagGraph.Empty.Delete(0).FirstError.Code.ShouldBe("Tag.BuiltIn");
+        TagGraph.Empty.Delete(-1).FirstError.Code.ShouldBe("Tag.NotFound");
         graph.Delete(999).IsError.ShouldBeFalse();
     }
 
