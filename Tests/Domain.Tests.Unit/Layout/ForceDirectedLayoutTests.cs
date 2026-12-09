@@ -114,6 +114,7 @@ public sealed class ForceDirectedLayoutTests
         // Without an affected set, every tag that was placed before is held where it was.
         ShouldMatchEveryPair(edit == "nullAffected" ? request with { Affected = null } : request);
     }
+
     [ Fact ]
     public void NoTagsGiveNoPositions()
     {

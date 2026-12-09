@@ -8,7 +8,8 @@ namespace Erdmier.TagStudioTagEditor.Domain.Layout;
 /// <param name="Kind">The layout to run.</param>
 /// <param name="Previous">The positions of the last run, for a warm run; <c>null</c> for a fresh one. Only a Force-Directed run uses it.</param>
 /// <param name="Affected">
-/// The tags free to move in a warm run; <c>null</c> counts as empty. A tag with no previous position is free too. Only a warm Force-Directed run uses it, and the other layouts ignore both.
+/// The tags free to move in a warm run; <c>null</c> counts as empty. A tag with no previous position is free too. Only a warm
+/// Force-Directed run uses it, and the other layouts ignore both.
 /// </param>
 public sealed record LayoutRequest(
     TagGraph Graph,

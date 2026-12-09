@@ -3,8 +3,8 @@ using System.Diagnostics;
 namespace Erdmier.TagStudioTagEditor.Domain.Tests.Unit.Layout;
 
 /// <summary>
-/// The speed budgets of NFR-1 and NFR-2, on the large graph (500 tags, 1,000 links) on a 1280 × 700 canvas. These run only when the environment variable <c>TAGSTUDIO_PERFORMANCE</c> is 1,
-/// and are meant for a Release build: timing tests fail at random on a busy machine, so they are never part of the default run.
+/// The speed budgets of NFR-1 and NFR-2, on the large graph (500 tags, 1,000 links) on a 1280 × 700 canvas. These run only when the environment variable
+/// <c>TAGSTUDIO_PERFORMANCE</c> is 1, and are meant for a Release build: timing tests fail at random on a busy machine, so they are never part of the default run.
 /// </summary>
 /// <param name="output">Where the figures are written.</param>
 public sealed class LayoutPerformanceTests(ITestOutputHelper output)

@@ -36,19 +36,29 @@ public sealed class LayoutEngineTests
     public void CancellingStopsALargeLayout(string kindName)
     {
         LayoutRequest request = LayoutSamples.LargeRequest(LayoutKind.FromName(kindName));
-        TimeSpan cancelAfter = TimeSpan.FromMilliseconds(100);
-        TimeSpan allowance = TimeSpan.FromMilliseconds(500);
+        long cancelledAt = 0;
 
         using CancellationTokenSource source = new();
 
-        // Timed from before the cancel is scheduled, so that a cancel callback that runs late cannot make the run look quicker than it was.
-        long started = Stopwatch.GetTimestamp();
+        // A thread of its own, as a busy thread pool can fire a timer late.
+        Thread canceller = new(() =>
+        {
+            Thread.Sleep(100);
 
-        source.CancelAfter(cancelAfter);
+            cancelledAt = Stopwatch.GetTimestamp();
+
+            source.Cancel();
+        });
+
+        canceller.Start();
 
         Should.Throw<OperationCanceledException>(() => _engine.Run(request, source.Token));
 
-        Stopwatch.GetElapsedTime(started).ShouldBeLessThan(cancelAfter + allowance);
+        long stoppedAt = Stopwatch.GetTimestamp();
+
+        canceller.Join();
+
+        Stopwatch.GetElapsedTime(cancelledAt, stoppedAt).ShouldBeLessThan(TimeSpan.FromMilliseconds(500));
     }
 
     private static void AssertSame(LayoutResult actual, LayoutResult expected)
