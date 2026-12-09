@@ -32,6 +32,10 @@ None yet.
 - **Task 1:** complete (`c93ca60..8521e9c`, review clean after fix round 1 of 5: two required repair cases were untested).
   - Minor, deferred: an ID such as `1e-30` rounds to 0 in `decimal` and opens as tag 0.
   - Minor, deferred: uneven column alignment at `GraphFileReader.cs:67-70`.
+- **Task 2:** complete (`f6d0b69..99a75b3`, review clean).
+  - Minor, deferred: the temporary file is not flushed to disk before the move, so a power cut could leave the saved file empty.
+  - Minor, deferred: `FixedTimeProvider` converts to UTC itself, so no test proves the writer does.
+  - Minor, deferred: no test pins the relaxed escaping (`é` and `'` written as they are).
 
 ## Outstanding
 

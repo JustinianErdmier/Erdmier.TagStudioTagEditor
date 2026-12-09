@@ -194,7 +194,7 @@ public sealed class EmbeddedDemoGraphSource : IDemoGraphSource;
 - The temporary file is `{path}.{guid}.tmp`. Whatever goes wrong, cancellation included, it is deleted and the target is untouched.
 - `IOException` and `UnauthorizedAccessException` become `ReadFailed` or `WriteFailed`, with the exception's message as the reason. `OperationCanceledException` propagates.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - `JsonGraphStoreTests`:
     - `WritesTheDocumentedFormat`: two tags, one link, savedAt 2026-12-09 13:20:02.5 at +02:00: the exact expected text, with `"savedAt": "2026-12-09T11:20:02.500Z"`.
     - `ARoundTripKeepsEveryField`: every `Tag` field set, with `é`, `"`, `😀` and a newline in an alias.
@@ -210,10 +210,10 @@ public sealed class EmbeddedDemoGraphSource : IDemoGraphSource;
     - `SavingIgnoresTheCulture`: under `ar-SA` (restored afterwards) `savedAt` is unchanged.
   - `EmbeddedDemoGraphSourceTests`: `TheDemoHas28TagsAnd28Links` (with `LayoutKind.ForceDirected`).
   - `InfrastructureCompositionTests`: `IGraphStore` and `IDemoGraphSource` resolve.
-- [ ] **Step 2: Run the Infrastructure tests.** Expect a compile failure.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run the Infrastructure tests, then the architecture tests.** Expect both to pass.
-- [ ] **Step 5: Commit.** `feat(✨): save tag graphs safely and ship the demo graph`
+- [x] **Step 2: Run the Infrastructure tests.** Expect a compile failure.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run the Infrastructure tests, then the architecture tests.** Expect both to pass.
+- [x] **Step 5: Commit.** `feat(✨): save tag graphs safely and ship the demo graph`
 
 ### Task 3: The document slices
 
