@@ -1,0 +1,36 @@
+# Milestone 2 — Domain Model Ledger
+
+**Date:** 2026-12-09
+
+Plan: [`Docs/Plans/Epic-1-MVP/milestone-2-domain-model.md`](../../Plans/Epic-1-MVP/milestone-2-domain-model.md) · Branch: `feat/milestone-2-domain-model`
+
+## Pre-Flight Scan
+
+| Tasks      | Produces → consumes                                                     | Finding                                                                                             |
+|------------|-------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------|
+| 1 → 2      | `Tag`, `TagGraph.From`, `Tag.Normalised` → edits built through `From`   | Consistent.                                                                                         |
+| 1 → 3      | `ParentsOf`, `ChildrenOf`, `ById` → hierarchy, categoriser              | Consistent.                                                                                         |
+| 2 → 3      | `Update` → `CategoriesAreCachedPerGraph`                                | Consistent; Task 3 does not list Task 2 under Consumes, but Task 2 comes first.                     |
+| 1, 3 → 4   | `DisplayName`, `CategoriesOf`, `TagHierarchy` → search and lens         | Consistent.                                                                                         |
+| 1–4 → 5    | The built interfaces → SDD amendments                                   | Consistent.                                                                                         |
+| 1, 3 → 6   | `From`, `CategoriesOf` → parity test                                    | Consistent. Needs the owner's approval to run downloaded code.                                      |
+| 1, 4, 6    | All edit `Domain.Tests.Unit.csproj`                                     | Consistent: separate items.                                                                         |
+| Each alone | Its tests against its interfaces                                        | Consistent.                                                                                         |
+
+## Rulings
+
+- **R1.** Ruling: `TagGraph.From` throws on an invalid graph — milestone 3's reader repairs files before calling it — cost if wrong: changing one signature to `ErrorOr`.
+- **R2.** Ruling: a draft naming a missing parent is refused, not repaired — the editor can never produce one — cost if wrong: one condition.
+- **R3.** Ruling: R-6 and R-3 stand where they differ from TagStudio 9.6.4 (SDD §14.2, C11 and C12) — the SDD is the contract — cost if wrong: one condition each.
+- **R4.** Ruling: `GetTagCategories` keeps TagStudio's full 1,023 steps inside a loop — strict parity — cost if wrong: slow only when hundreds of tags form one big loop.
+- **R5.** Ruling: the run uses a branch in the main checkout, and this file is its only ledger — `CLAUDE.md` asks for both — cost if wrong: none.
+
+## Progress
+
+## Outstanding
+
+- **Milestone 4:** measure `CategoriesOf` on a large loop (R4).
+
+## Incidents
+
+- While the plan was being written, Claude's permission checks blocked a trial run of the parity generator, because it would run Python downloaded from TagStudio.

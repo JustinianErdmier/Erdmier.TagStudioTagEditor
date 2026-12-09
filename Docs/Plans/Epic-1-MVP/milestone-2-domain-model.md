@@ -62,8 +62,8 @@ Tests/Domain.Tests.Unit/
 
 ## Before Task 1 (controller)
 
-- [ ] Create `feat/milestone-2-domain-model` from `main`. If there is uncommitted work other than this plan and its `.slnx` entry, ask the owner first.
-- [ ] Commit this plan if it is not yet committed. Create `Docs/Ledgers/Epic-1-MVP/milestone-2-ledger.md` (rulings, plan defects, outstanding items, incidents), register it in
+- [x] Create `feat/milestone-2-domain-model` from `main`. If there is uncommitted work other than this plan and its `.slnx` entry, ask the owner first.
+- [x] Commit this plan if it is not yet committed. Create `Docs/Ledgers/Epic-1-MVP/milestone-2-ledger.md` (rulings, plan defects, outstanding items, incidents), register it in
   the `.slnx` under `/Docs/Ledgers/Epic-1-MVP/`, and commit. Copy the rulings at the end of this plan into it.
 
 ---

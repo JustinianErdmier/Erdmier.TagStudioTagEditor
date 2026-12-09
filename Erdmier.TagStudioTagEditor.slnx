@@ -1,5 +1,9 @@
 <Solution>
     <Folder Name="/Docs/" />
+    <Folder Name="/Docs/Ledgers/" />
+    <Folder Name="/Docs/Ledgers/Epic-1-MVP/">
+        <File Path="Docs/Ledgers/Epic-1-MVP/milestone-2-ledger.md" />
+    </Folder>
     <Folder Name="/Docs/Plans/" />
     <Folder Name="/Docs/Plans/Epic-1-MVP/">
         <File Path="Docs/Plans/Epic-1-MVP/milestone-2-domain-model.md" />
