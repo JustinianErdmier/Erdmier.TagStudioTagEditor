@@ -131,8 +131,8 @@ of lines through tags in Force-Directed (grouped, line-clearing, curved) and Hie
 A **line through a tag** is a link and a tag that is not one of its ends, where any point at u = 1/100 … 99/100 of the drawn curve is strictly inside the tag's rectangle. The
 script and `LayoutChecks` count it the same way.
 
-- [ ] **Step 1: Write the fixture script and run it** with `node`. Expect Hierarchical's total to be 0 and Force-Directed's to be above 0.
-- [ ] **Step 2: Write the failing tests.** `LayoutSamples` gives the demo, the 50 graphs, a size map (the fixture's width rule), and the 1280 × 700 canvas. In `LayoutChecks`, a
+- [x] **Step 1: Write the fixture script and run it** with `node`. Expect Hierarchical's total to be 0 and Force-Directed's to be above 0.
+- [x] **Step 2: Write the failing tests.** `LayoutSamples` gives the demo, the 50 graphs, a size map (the fixture's width rule), and the 1280 × 700 canvas. In `LayoutChecks`, a
   pair is too close only beyond 0.05 px.
   - `LinkGeometryTests`:
     - `TheCurveBendsLeftOfTheWayItGoes`: (0, 0) → (100, 0) has its control point at (50, 15); the other way round, at (50, −15).
@@ -142,10 +142,10 @@ script and `LayoutChecks` count it the same way.
   - `CircularLayoutTests`: `NoTagsGiveNoPositions`; `OneTagSitsAtTheTop` (the centre's x, a radius above the centre); `TagsGoRoundInTagOrder` (clockwise);
     `TheRadiusDoesNotGrowNeedlessly` (three unlinked tags keep 0.38 × 700 = 266, within 0.001).
   - `LayoutInvariantTests`: `CircularKeepsTheGaps`, a theory over the demo and the 50 graphs.
-- [ ] **Step 3: Run the Domain tests.** Expect a compile failure.
-- [ ] **Step 4: Implement.**
-- [ ] **Step 5: Run the Domain tests, then the architecture tests.** Expect both to pass.
-- [ ] **Step 6: Commit.** `feat(✨): add the layout contract and the circular layout`
+- [x] **Step 3: Run the Domain tests.** Expect a compile failure.
+- [x] **Step 4: Implement.**
+- [x] **Step 5: Run the Domain tests, then the architecture tests.** Expect both to pass.
+- [x] **Step 6: Commit.** `feat(✨): add the layout contract and the circular layout`
 
 ### Task 2: The spatial grid and a fresh Force-Directed layout
 
