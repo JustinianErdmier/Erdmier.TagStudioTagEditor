@@ -11,6 +11,7 @@
 
     <ItemGroup>
         <None Include="..\..\Docs\UserInterfaceDesign\Prototype\demo-tag-graph.json" Link="Fixtures\demo-tag-graph.json" CopyToOutputDirectory="PreserveNewest" />
+        <None Update="Fixtures\category-parity.json" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
 </Project>

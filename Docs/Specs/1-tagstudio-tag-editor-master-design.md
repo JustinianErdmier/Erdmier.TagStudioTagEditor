@@ -946,8 +946,11 @@ xUnit v3 on Microsoft.Testing.Platform, with Shouldly and NSubstitute. Run with 
 ### 12.2 TagStudio Parity Fixtures
 
 `Tests/Domain.Tests.Unit/Fixtures/category-parity.json` holds 300 random graphs with TagStudio's own answers: 3–14 tags; 35% categories; any ordered pair linked with 18%
-probability, loops included; each tag excluding each category with 20% probability. A Python script beside it generates the file by running TagStudio 9.6.4's real
-`get_tag_categories`, and it is re-run only when the pinned release changes. The C# port must match all 300, including the uncategorised group.
+probability, loops included; each tag excluding each category with 20% probability. The Python script beside it, `generate_category_parity.py` (standard library only), builds
+the file from a fixed seed, so every run gives identical bytes. It downloads the one pinned 9.6.4 file that holds `FieldContainers.get_tag_categories`, refuses to go on unless
+the file's SHA-256 matches the constant in the script, and, with `ast`, compiles and runs only that function against stand-ins for TagStudio's library and tags (PySide6 is not
+needed). TagStudio's source is never stored in this repository. The script is re-run only when the pinned release changes. The C# port must match all 300, including the
+uncategorised group, and `CategoryParityTests` also asserts the file's `tagStudioVersion` is `9.6.4`.
 
 ### 12.3 Automated Checks
 
