@@ -10,7 +10,11 @@ public sealed class TagGraph
         ById = tags.ToDictionary(tag => tag.Id);
         ParentsOf = links.ToLookup(link => link.ChildId, link => link.ParentId);
         ChildrenOf = links.ToLookup(link => link.ParentId, link => link.ChildId);
+        _categories = new Lazy<IReadOnlyDictionary<int, TagCategories>>(
+            () => Tags.ToDictionary(tag => tag.Id, tag => TagCategoriser.GetTagCategories(tag, ById, ParentsOf)));
     }
+
+    private readonly Lazy<IReadOnlyDictionary<int, TagCategories>> _categories;
 
     /// <summary>A graph with no tags and no links.</summary>
     public static TagGraph Empty { get; } = new([], []);
@@ -199,6 +203,15 @@ public sealed class TagGraph
         }
 
         return id;
+    }
+
+    /// <summary>Where a tag shows in a category-grouped list (R-8). The answers for every tag are worked out together on first use and cached for this graph.</summary>
+    /// <param name="tagId">The ID of a tag of this graph.</param>
+    /// <returns>The tag's categories.</returns>
+    /// <exception cref="KeyNotFoundException">No tag has this ID.</exception>
+    public TagCategories CategoriesOf(int tagId)
+    {
+        return _categories.Value[tagId];
     }
 
     /// <summary>The name shown for a tag: <c>Name (Shorthand or parent name)</c> with a disambiguating parent, otherwise the name.</summary>
