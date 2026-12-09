@@ -251,7 +251,7 @@ public TagCategories CategoriesOf(int tagId);   // cached; KeyNotFoundException 
 `GetTagCategories` is SDD §5.4's code, reformatted to the house style and otherwise unchanged: keep the 1,024 cut-off and do not add a visited set. `CategoriesOf` fills a
 `Lazy<IReadOnlyDictionary<int, TagCategories>>` for every tag on first use; `Lazy`'s default mode makes that safe when a background layout and the UI read it together.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - Hierarchy, on links 2→1, 3→2, 4→2 and an unrelated 5:
     - `DescendantsIncludeTheGivenTagsAndEverythingBelow`: `[2]` → `{2, 3, 4}`.
     - `AncestorsIncludeTheGivenTagsAndEverythingAbove`: `[3]` → `{1, 2, 3}`.
@@ -270,10 +270,10 @@ public TagCategories CategoriesOf(int tagId);   // cached; KeyNotFoundException 
       uncategorised.
     - `CategoriesAreCachedPerGraph`: `CategoriesOf(1)` twice is the same instance; after an `Update` that sets a parent's `IsCategory`, the new graph's answer includes it and the
       old graph's does not.
-- [ ] **Step 2: Run the Domain tests.** Expect a compile failure.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run the Domain tests, then the architecture tests.** Expect both to pass.
-- [ ] **Step 5: Commit.** `feat(✨): add tag inheritance and TagStudio's category rules`
+- [x] **Step 2: Run the Domain tests.** Expect a compile failure.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run the Domain tests, then the architecture tests.** Expect both to pass.
+- [x] **Step 5: Commit.** `feat(✨): add tag inheritance and TagStudio's category rules`
 
 ### Task 4: Search and the category lens
 

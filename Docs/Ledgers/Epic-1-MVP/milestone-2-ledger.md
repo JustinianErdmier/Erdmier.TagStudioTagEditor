@@ -43,6 +43,11 @@ Plan: [`Docs/Plans/Epic-1-MVP/milestone-2-domain-model.md`](../../Plans/Epic-1-M
   - Minor, deferred: `TagGraph.Apply`'s `tags` parameter is always `Tags`.
   - Minor, deferred: `UpdateReplacesFieldsInPlace` leaves out `DisambiguationId`.
   - Minor, deferred: nothing tests that a blank name is reported before a missing parent.
+- **Task 3:** complete (`2af521c..d76bb32`, review clean).
+  - Minor, deferred: the cached category sets are `HashSet`s behind `IReadOnlySet`, so a downcast could change them.
+  - Minor, deferred: the `_categories` field is declared after the constructor that assigns it.
+  - Minor, deferred: no test that a stale exclusion stays out of `OptedOut`, or of one shown and one excluded category together.
+  - Minor, deferred: a 5,000-tag chain may be too short to catch a recursive version.
 
 ## Outstanding
 
