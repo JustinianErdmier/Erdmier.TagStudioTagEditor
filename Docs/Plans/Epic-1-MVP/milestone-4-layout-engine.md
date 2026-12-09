@@ -386,11 +386,11 @@ The graph is Task 5's large graph, in `LayoutSamples`, on a 1280 × 700 canvas.
 
 ## After Task 7 (controller)
 
-- [ ] `dotnet clean Erdmier.TagStudioTagEditor.slnx; dotnet build Erdmier.TagStudioTagEditor.slnx`: no warnings or errors. Then `dotnet test --solution
+- [x] `dotnet clean Erdmier.TagStudioTagEditor.slnx; dotnet build Erdmier.TagStudioTagEditor.slnx`: no warnings or errors. Then `dotnet test --solution
   Erdmier.TagStudioTagEditor.slnx`: all pass. Then Task 6's tests in Release.
-- [ ] Run the app once: it still starts, with every service resolving. Close it.
-- [ ] Final whole-branch review and its fix waves, as `CLAUDE.md` sets out; record the figures and clean up the ledger.
-- [ ] Push the branch and open a pull request.
+- [x] Run the app once: it still starts, with every service resolving. Close it.
+- [x] Final whole-branch review and its fix waves, as `CLAUDE.md` sets out; record the figures and clean up the ledger.
+- [x] Push the branch and open a pull request.
 
 ## Rulings in This Plan
 

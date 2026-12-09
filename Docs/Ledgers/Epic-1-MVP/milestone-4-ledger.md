@@ -38,32 +38,35 @@ Plan: [`Docs/Plans/Epic-1-MVP/milestone-4-layout-engine.md`](../../Plans/Epic-1-
 
 - Task 1's test put a lone tag at the top of the circle, where the prototype's formula puts it at the bottom (R7).
 - Task 4's tests did not exercise neighbour swaps, band compression or line clearing (R10).
+- Task 5 said the layout handler only calls the engine, but SDD §11.2 wants each layout logged.
+- The plan's grid for Force-Directed could not meet the speed budget (R12).
 
 ## Figures
 
-None yet.
+500 tags and 1,000 links, in Release on an i7-11370H laptop; the median of three runs, with `LayoutPerformanceTests`.
+
+| Layout                              | Before Task 6 | Now    | Budget |
+|-------------------------------------|---------------|--------|--------|
+| Force-Directed, fresh               | 10.4 s        | 1.57 s | 2 s    |
+| Force-Directed, after one tag's rename | 2.09 s        | 0.29 s | 0.5 s  |
+| Hierarchical                        | 0.52 s        | 0.67 s | 2 s    |
+| Circular                            | 0.02 s        | 0.02 s | 2 s    |
+
+The laptop's load moves these by a third either way. The prototype's Force-Directed layout took 193 s.
 
 ## Progress
 
 - **Task 1:** complete (`3c75467..64de22b`, review clean after fix round 1 of 5: the test counter for lines through tags was missing).
-  - Minor, deferred: the circle's cancellation test stops at the first check, so nothing pins the check inside its growth loop.
 - **Task 2:** complete (`dbf6aa0..ee368b8`, review clean; the reviewer also matched grid against all-pairs in 240 runs of their own). 500 tags take 12–13 s before Task 6.
   - Minors: tidied at the start of Task 3.
 - **Task 3:** complete (`18bd8ff..518284d`, review clean). Unaffected tags move 0.5–1.1 px on average and 13.9 px at most in the four tested edits.
-  - Minor, deferred: the signature tests' renames change only widths, so a signature holding names would pass.
-  - Minor, deferred: `StartFromPrevious` has an unused parameter, and two lines run past 180 characters.
-  - Minor, deferred: warm rules without a test: an unlinked new tag's start, a null `Affected`, and deletions or category changes against the referee.
-  - Minor, deferred: a previous position that is not finite is accepted.
-- **Task 4:** complete (`f017c62..325e001`, review clean after fix round 1 of 5: three steps could be deleted without a test failing). The reviewer found it bit-for-bit equal to the
-  prototype on 900 graphs.
-  - Minor, deferred: a missing space at `LayoutInvariantTests.cs:84`.
+- **Task 4:** complete (`f017c62..325e001`, review clean after fix round 1 of 5: three steps could be deleted without a test failing). The reviewer found it bit-for-bit equal to
+  the prototype on 900 graphs.
 - **Task 5:** complete (`55b6d5c..b9aa35d`, review clean; its one Important was a contradiction in the SDD, settled by R11).
-  - Minor, deferred: Fit's unclamped zoom and legend steps are loosely tested.
-  - Minor, deferred: no test shows that `BackgroundBehaviour` passes the token on, or that it is outermost.
-  - Minor, deferred: the large-layout cancellation test could, in theory, fail at random; a failure inside a test's own thread would crash the test run.
 - **Task 6:** complete (`07f7212..dd2c6ea`, review clean after fix round 1 of 5: it missed the 2 s budget). Two reviewers found the results bit-for-bit equal to all-pairs runs.
-  - Minors, deferred: two stale comments, spaced indexers in `OverlapPassTests`, and some lines past 180 characters.
-- **Task 7:** complete (the SDD). Reviewed with the whole branch.
+- **Task 7:** complete (`929286a`). Reviewed with the whole branch.
+- **Final review:** ready to merge after one fix wave (`c9fb2bb`, `361d091`). It fixed the Minors the tasks had deferred, but for two dropped as not worth having: a test of
+  the cancellation check in the circle's growth loop, and a guard against previous positions that are not finite, which no layout produces.
 
 ## Outstanding
 
@@ -72,3 +75,5 @@ None yet.
 ## Incidents
 
 - Commit signing timed out once, so the plan and this ledger share one commit (`3c75467`).
+- The owner, away, asked for commits without signing until they returned. Those from `dd2c6ea` to the branch's end are unsigned. Signing them later would change the hashes
+  cited here.
