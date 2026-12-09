@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <AssemblyName>Erdmier.TagStudioTagEditor.Domain.Tests.Unit</AssemblyName>
+        <RootNamespace>Erdmier.TagStudioTagEditor.Domain.Tests.Unit</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\Source\Domain\Domain.csproj" />
+    </ItemGroup>
+
+</Project>

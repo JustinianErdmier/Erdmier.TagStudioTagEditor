@@ -37,6 +37,7 @@
     <Folder Name="/Tests/">
         <File Path="Tests/Directory.Build.props" />
         <Project Path="Tests/Application.Tests.Unit/Application.Tests.Unit.csproj" />
+        <Project Path="Tests/Domain.Tests.Unit/Domain.Tests.Unit.csproj" />
         <Project Path="Tests/Infrastructure.Tests.Integration/Infrastructure.Tests.Integration.csproj" />
         <Project Path="Tests/Presentation.Tests.Unit/Presentation.Tests.Unit.csproj" />
         <Project Path="Tests/Tests.Architecture/Tests.Architecture.csproj" />
