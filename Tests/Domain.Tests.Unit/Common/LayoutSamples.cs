@@ -13,6 +13,8 @@ public static class LayoutSamples
 
     private static readonly Lazy<IReadOnlyList<(TagGraph Graph, int ForceDirectedLinesThroughTags, int HierarchicalLinesThroughTags)>> Baseline = new(LoadBaseline);
 
+    private static readonly Lazy<(TagGraph Graph, IReadOnlyDictionary<int, NodeSize> Sizes)> Large = new(BuildLarge);
+
     /// <summary>The numbers of the samples: 0 is the demo graph, 1 to 50 are the random graphs by seed.</summary>
     public static TheoryData<int> Numbers
     {
@@ -35,6 +37,20 @@ public static class LayoutSamples
     /// <summary>The 50 random graphs by seed, with the lines through tags the prototype left on each on 1280 × 700.</summary>
     public static IReadOnlyList<(TagGraph Graph, int ForceDirectedLinesThroughTags, int HierarchicalLinesThroughTags)> Random() => Baseline.Value;
 
+    /// <summary>
+    /// The large graph: 500 tags of IDs 1000 up, widths 50 + 15 × <c>Next(7)</c> from <c>new Random(7)</c>, every 25th tag a category, and 1,000 distinct links, each from a tag
+    /// <c>a = 1 + Next(499)</c> to the tag <c>Next(a)</c>, both counted from 0.
+    /// </summary>
+    public static (TagGraph Graph, IReadOnlyDictionary<int, NodeSize> Sizes) LargeGraph() => Large.Value;
+
+    /// <summary>A fresh request for the large graph on the 1280 × 700 canvas.</summary>
+    public static LayoutRequest LargeRequest(LayoutKind kind)
+    {
+        (TagGraph graph, IReadOnlyDictionary<int, NodeSize> sizes) = Large.Value;
+
+        return new LayoutRequest(graph, sizes, CanvasWidth, CanvasHeight, kind);
+    }
+
     /// <summary>A size for every tag: the fixture's width rule of 6.2 px a character plus 32, at least 50, by 30.</summary>
     public static IReadOnlyDictionary<int, NodeSize> Sizes(TagGraph graph) =>
         graph.Tags.ToDictionary(tag => tag.Id, tag => new NodeSize(Math.Max(50, graph.DisplayName(tag).Length * 6.2 + 32), 30));
@@ -51,6 +67,40 @@ public static class LayoutSamples
         IReadOnlySet<int> affected = LayoutChanges.Affected(before, Sizes(before), after, Sizes(after));
 
         return Request(after, LayoutKind.ForceDirected) with { Previous = fresh.Positions, Affected = affected };
+    }
+
+    private static (TagGraph, IReadOnlyDictionary<int, NodeSize>) BuildLarge()
+    {
+        const int tagCount = 500;
+        const int linkCount = 1000;
+        const int firstId = 1000;
+
+        Random random = new(7);
+        Tag[] tags = new Tag[tagCount];
+        Dictionary<int, NodeSize> sizes = [];
+
+        for (int index = 0; index < tagCount; index++)
+        {
+            tags[index] = Graphs.Tag(firstId + index, category: index % 25 == 0);
+            sizes[firstId + index] = new NodeSize(50 + 15 * random.Next(7), 30);
+        }
+
+        HashSet<TagLink> seen = [];
+        List<TagLink> links = [];
+
+        while (links.Count < linkCount)
+        {
+            int child = 1 + random.Next(499);
+            int parent = random.Next(child);
+            TagLink link = new(firstId + child, firstId + parent);
+
+            if (seen.Add(link))
+            {
+                links.Add(link);
+            }
+        }
+
+        return (TagGraph.From(tags, links), sizes);
     }
 
     private static IReadOnlyList<(TagGraph, int, int)> LoadBaseline()

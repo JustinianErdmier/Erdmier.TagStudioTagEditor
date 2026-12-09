@@ -12,8 +12,12 @@ public static class ServiceCollectionExtensions
         {
             options.ServiceLifetime = ServiceLifetime.Singleton;
 
-            options.PipelineBehaviors = [typeof(ValidationBehaviour<,>)];
+            // Outermost first: the background hop wraps validation and the handler.
+            options.PipelineBehaviors = [typeof(BackgroundBehaviour<,>), typeof(ValidationBehaviour<,>)];
         });
+
+        // The engine holds no state, so one instance serves every request.
+        services.AddSingleton<ILayoutEngine, LayoutEngine>();
 
         // Validators are stateless; singleton lifetime matches the Mediator so the behaviour resolves without a scope.
         services.AddValidatorsFromAssembly(typeof(ServiceCollectionExtensions).Assembly, ServiceLifetime.Singleton, includeInternalTypes: true);

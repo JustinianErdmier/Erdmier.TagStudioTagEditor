@@ -126,6 +126,65 @@ public sealed class MediatorTests : IDisposable
         texts.ShouldContain(text => text.Contains("Tag.NotFound"));
     }
 
+    [ Fact ]
+    public async Task ArrangesTheDemo()
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+
+        using ServiceProvider provider = Build();
+
+        IMediator mediator = provider.GetRequiredService<IMediator>();
+        TagGraph graph = (await mediator.Send(new LoadDemoGraphQuery(), cancellationToken)).Value.Graph;
+
+        Dictionary<int, NodeSize> sizes = graph.Tags.ToDictionary(tag => tag.Id, tag => new NodeSize(Math.Max(50, graph.DisplayName(tag).Length * 6.2 + 32), 30));
+
+        ErrorOr<LayoutResult> result = await mediator.Send(new ArrangeGraphQuery(new LayoutRequest(graph, sizes, CanvasWidth: 1280, CanvasHeight: 700, LayoutKind.Hierarchical)),
+                                                           cancellationToken);
+
+        result.IsError.ShouldBeFalse();
+        result.Value.Positions.Count.ShouldBe(28);
+    }
+
+    [ Fact ]
+    public void HandlersRunInTheBackground()
+    {
+        bool? onThreadPool = null;
+        int engineThread = 0;
+        int callerThread = 0;
+        ErrorOr<LayoutResult> result = default;
+
+        ILayoutEngine engine = Substitute.For<ILayoutEngine>();
+
+        engine.Run(default!, TestContext.Current.CancellationToken).ReturnsForAnyArgs(_ =>
+        {
+            onThreadPool = Thread.CurrentThread.IsThreadPoolThread;
+            engineThread = Environment.CurrentManagedThreadId;
+
+            return new LayoutResult(new Dictionary<int, Point2>(), new Dictionary<TagLink, IReadOnlyList<Point2>>());
+        });
+
+        using ServiceProvider provider = new ServiceCollection().AddInfrastructure(new AppDataPaths(_root.Path))
+                                                                .AddApplication()
+                                                                .AddSingleton(engine)
+                                                                .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
+
+        IMediator mediator = provider.GetRequiredService<IMediator>();
+        LayoutRequest request = new(TagGraph.Empty, new Dictionary<int, NodeSize>(), CanvasWidth: 1280, CanvasHeight: 700, LayoutKind.Circular);
+
+        Thread caller = new(() =>
+        {
+            callerThread = Environment.CurrentManagedThreadId;
+            result = mediator.Send(new ArrangeGraphQuery(request), CancellationToken.None).AsTask().GetAwaiter().GetResult();
+        });
+
+        caller.Start();
+        caller.Join();
+
+        result.IsError.ShouldBeFalse();
+        onThreadPool.ShouldBe(true);
+        engineThread.ShouldNotBe(callerThread);
+    }
+
     private static void AssertSameFields(Tag actual, Tag expected)
     {
         actual.Id.ShouldBe(expected.Id);

@@ -81,7 +81,7 @@ public sealed class LayoutInvariantTests
         LayoutChecks.Crossings(graph, result).ShouldBeLessThanOrEqualTo(9);
     }
 
-    public static TheoryData<string> Edits => ["rename", "category", "delete", "add" ];
+    public static TheoryData<string> Edits => [ "rename", "category", "delete", "add" ];
 
     [ Theory ]
     [ MemberData(nameof(Edits)) ]
