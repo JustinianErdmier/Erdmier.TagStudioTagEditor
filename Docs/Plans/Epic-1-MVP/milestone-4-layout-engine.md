@@ -233,7 +233,7 @@ public static class LayoutChanges
 - Line clearing starts after 30% of the 40 iterations.
 - `Affected` holds IDs in the *after* graph only: the changed tags and their neighbours after the edit. Widths compare rounded, categories as sets.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - `LayoutSignatureTests`: renaming to another width, a new tag, a deleted tag, a new link and a removed link each change it, for every kind; an Is Category change and an added
     exclusion change it for Force-Directed only; an alias, Is Hidden, the order of tags and links, and a rename that keeps the rounded width never change it.
   - `LayoutChangesTests`: no edit → empty; a rename → the tag and its direct neighbours, but not theirs; a new child → it, its parent, and the parent's neighbours; a deletion → the
@@ -246,10 +246,10 @@ public static class LayoutChanges
     - `CancellingThrows`.
   - `LayoutInvariantTests.AWarmRunLeavesTheRestAlone`, a theory on the demo: rename tag 1010 to "{name} Renamed"; switch 1004's Is Category; delete 1004; add "New tag" under 1010.
     Unaffected tags move ≤ 15 px on average and ≤ 40 px at most, and every gap holds.
-- [ ] **Step 2: Run the Domain tests.** Expect a compile failure.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run the Domain tests, then the architecture tests.** Expect both to pass.
-- [ ] **Step 5: Commit.** `feat(✨): re-run layouts gently after an edit`
+- [x] **Step 2: Run the Domain tests.** Expect a compile failure.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run the Domain tests, then the architecture tests.** Expect both to pass.
+- [x] **Step 5: Commit.** `feat(✨): re-run layouts gently after an edit`
 
 ### Task 4: The Hierarchical layout
 

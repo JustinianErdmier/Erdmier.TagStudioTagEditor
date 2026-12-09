@@ -42,6 +42,11 @@ None yet.
   - Minor, deferred: the circle's cancellation test stops at the first check, so nothing pins the check inside its growth loop.
 - **Task 2:** complete (`dbf6aa0..ee368b8`, review clean; the reviewer also matched grid against all-pairs in 240 runs of their own). 500 tags take 12–13 s before Task 6.
   - Minors: tidied at the start of Task 3.
+- **Task 3:** complete (`18bd8ff..518284d`, review clean). Unaffected tags move 0.5–1.1 px on average and 13.9 px at most in the four tested edits.
+  - Minor, deferred: the signature tests' renames change only widths, so a signature holding names would pass.
+  - Minor, deferred: `StartFromPrevious` has an unused parameter, and two lines run past 180 characters.
+  - Minor, deferred: warm rules without a test: an unlinked new tag's start, a null `Affected`, and deletions or category changes against the referee.
+  - Minor, deferred: a previous position that is not finite is accepted.
 
 ## Outstanding
 
