@@ -381,7 +381,7 @@ declines, do not work around it: skip Steps 2–5, list them in the ledger as ou
 }
 ```
 
-- [ ] **Step 1: Write the generator**, with the Python standard library only.
+- [x] **Step 1: Write the generator**, with the Python standard library only.
   - Usage: `python generate_category_parity.py <output.json>`. Output is UTF-8 with LF endings.
   - Download `https://raw.githubusercontent.com/TagStudioDev/TagStudio/v9.6.4/src/tagstudio/qt/mixed/field_containers.py`. Refuse to continue unless its SHA-256 matches a constant
     in the script, taken from a copy the implementer has read. The source is never saved in this repository.
@@ -391,11 +391,11 @@ declines, do not work around it: skip Steps 2–5, list them in the ledger as ou
   - Generate 300 graphs from `random.Random(20261209)` by SDD §12.2's rules: 3–14 tags with IDs from 1000; 35% categories; each ordered pair of different tags linked with 18%
     probability; each tag excluding each category, itself included, with 20%.
   - The function returns category → tags, with `None` for the uncategorised group; turn it into each tag's sorted `shown` list and `uncategorised` flag.
-- [ ] **Step 2: With the owner's approval, generate the fixture twice.** Both files must be identical.
-- [ ] **Step 3: Write the test.** `MatchesTagStudioOnEveryGraph`: the fixture holds 300 graphs; for every tag, `CategoriesOf(id).Shown` and `.Uncategorised` equal the expected
+- [x] **Step 2: With the owner's approval, generate the fixture twice.** Both files must be identical.
+- [x] **Step 3: Write the test.** `MatchesTagStudioOnEveryGraph`: the fixture holds 300 graphs; for every tag, `CategoriesOf(id).Shown` and `.Uncategorised` equal the expected
   values. Collect all mismatches and assert the list is empty. (`OptedOut` is not in TagStudio's answer; Task 3 covers it.)
-- [ ] **Step 4: Run the Domain tests.** Expect a pass. Then prove the test can fail: temporarily change `TagCategoriser` to ignore exclusions, see it fail, and restore it.
-- [ ] **Step 5: Update SDD §12.2** to describe the generator as built, and **commit.** `test(✅): prove category parity with TagStudio 9.6.4`
+- [x] **Step 4: Run the Domain tests.** Expect a pass. Then prove the test can fail: temporarily change `TagCategoriser` to ignore exclusions, see it fail, and restore it.
+- [x] **Step 5: Update SDD §12.2** to describe the generator as built, and **commit.** `test(✅): prove category parity with TagStudio 9.6.4`
 
 ---
 

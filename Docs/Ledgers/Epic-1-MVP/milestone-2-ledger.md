@@ -22,7 +22,10 @@ Plan: [`Docs/Plans/Epic-1-MVP/milestone-2-domain-model.md`](../../Plans/Epic-1-M
 - **R1.** Ruling: `TagGraph.From` throws on an invalid graph — milestone 3's reader repairs files before calling it — cost if wrong: changing one signature to `ErrorOr`.
 - **R2.** Ruling: a draft naming a missing parent is refused, not repaired — the editor can never produce one — cost if wrong: one condition.
 - **R3.** Ruling: R-6 and R-3 stand where they differ from TagStudio 9.6.4 (SDD §14.2, C11 and C12) — the SDD is the contract — cost if wrong: one condition each.
-- **R4.** Ruling: `GetTagCategories` keeps TagStudio's full 1,023 steps inside a loop — strict parity — cost if wrong: slow only when hundreds of tags form one big loop.
+- **R4.** Ruling: `GetTagCategories` keeps TagStudio's full 1,023 steps inside a loop — strict parity — cost if wrong: more than first thought. The final review measured
+  the first `CategoriesOf` after an edit, on one loop of N tags with about 2N links (Debug build): 20 tags 69 ms, 50 tags 386 ms, 100 tags 1.3 s, 200 tags 6.2 s, 500 tags
+  30.6 s. A breadth-first walk that skips tags already visited, under the same cut-off, gives the same answer in linear time: only *which* tags can be reached in 1 to 1,023
+  steps matters. **For the owner to decide.**
 - **R5.** Ruling: the run uses a branch in the main checkout, and this file is its only ledger — `CLAUDE.md` asks for both — cost if wrong: none.
 - **R6.** Ruling: edits re-check the graph through a private `Build` instead of `From`, which copies every tag — the plan also wants untouched tags to stay the same instances
   — cost if wrong: one private method.
@@ -58,10 +61,16 @@ Plan: [`Docs/Plans/Epic-1-MVP/milestone-2-domain-model.md`](../../Plans/Epic-1-M
   - Minor, deferred: SDD §5.5 omits the graph argument from the `TagHierarchy` signatures.
   - Minor, deferred: SDD §5.2's table omits `Tag.NameRequired`, and `Tag.NotFound` for `Update`.
   - Minor, deferred: SDD §14.2's introduction does not cover conflicts with TagStudio itself.
+- **Task 6:** complete (`b55d11e..9a5f0f7`, review clean). The C# port matches TagStudio 9.6.4 on all 300 graphs and 2,411 tags. Ignoring exclusions makes the test fail.
+- **Final review** (`1a02a22..9a5f0f7`): ready with fixes; no defect in the code. One fix wave for the deferred Minors and documentation drift. Left as they are, on the
+  reviewer's advice: read-only members that a deliberate downcast could change (Tasks 1 and 3), and `UpdateReplacesFieldsInPlace` without `DisambiguationId` (Task 2),
+  which another test covers.
 
 ## Outstanding
 
-- **Milestone 4:** measure `CategoriesOf` on a large loop (R4).
+- **Owner, before milestone 4:** allow the visited set in R4, or keep the literal port. Milestone 4's random 500-tag graph will contain a giant loop.
+- **Owner:** `CLAUDE.md` still says `Domain.Tests.Unit` is yet to come, and its `Tests/` tree leaves it out.
+- **Owner, before the first release:** `TagCategoriser` is a C# port of a GPL-3.0 function, which may bear on this project's licence.
 
 ## Incidents
 
