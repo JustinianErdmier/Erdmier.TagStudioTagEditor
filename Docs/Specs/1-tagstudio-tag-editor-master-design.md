@@ -18,6 +18,7 @@
 | Date       | Change                                                                                                                                   |
 |------------|------------------------------------------------------------------------------------------------------------------------------------------|
 | 2026-12-09 | First draft, written with the foundation wiring (milestone 1). Rulings taken without the owner are in [Appendix A](#appendix-a-rulings). |
+| 2026-12-09 | Milestone 2 (domain model): aligned §1.3, §5, §7.7, D13 and §14.2 with the code and with TagStudio 9.6.4 (C10–C12).                      |
 
 ## Table of Contents
 
@@ -66,8 +67,10 @@ outside this document is in scope.
 
 The owner and Claude Code working milestone by milestone. It assumes familiarity with .NET, Avalonia and MVVM.
 
-- TagStudio source: https://github.com/TagStudioDev/TagStudio, release 9.6.4. Key files: `qt/controllers/tiles/tile_list.py` (categories), `qt/controllers/edit_tag_panel.py` (tag
-  editor), `core/library/alchemy/library.py` (tag rules), and `core/library/tag_cache.py` (inheritance, display names), all under `src/tagstudio/`.
+- TagStudio source: https://github.com/TagStudioDev/TagStudio, release 9.6.4. Key files: `qt/mixed/field_containers.py` (categories: `FieldContainers.get_tag_categories`),
+  `qt/controllers/edit_tag_panel.py` (tag editor), and `core/library/alchemy/library.py` (tag rules), all under `src/tagstudio/`.
+  `qt/controllers/tiles/tile_list.py` and `core/library/tag_cache.py` (inheritance, display names) are on TagStudio's `main` branch only; 9.6.4 does not have them, though the
+  category rule reads the same in both.
 - TagStudio tag documentation: https://docs.tagstud.io/tags/
 
 ## 2. Product Overview
@@ -174,7 +177,7 @@ Source/
 ├── Infrastructure/    # Erdmier.TagStudioTagEditor.Infrastructure — JSON graph store, storage locations, Serilog, DI
 └── Presentation/      # Erdmier.TagStudioTagEditor.Presentation — Avalonia app: Core, Views, ViewModels, Models, Controls, Styles, Common, Composition (DI root)
 Tests/
-├── Domain.Tests.Unit/                  # added with the first domain type (milestone 2)
+├── Domain.Tests.Unit/
 ├── Application.Tests.Unit/
 ├── Infrastructure.Tests.Integration/
 ├── Presentation.Tests.Unit/            # view models, and views on Avalonia's headless platform
@@ -294,7 +297,7 @@ Between an edit and its new layout, a new tag has no position and is not drawn, 
 
 ## 5. Domain Model
 
-Every rule in this section mirrors TagStudio 9.6.4. Do not simplify or "improve" one.
+Every rule in this section mirrors TagStudio 9.6.4, except where §14.2 (C11 and C12) says otherwise. Do not simplify or "improve" one.
 
 ### 5.1 Types
 
@@ -304,31 +307,34 @@ Every rule in this section mirrors TagStudio 9.6.4. Do not simplify or "improve"
 | `TagLink`       | `readonly record struct (int ChildId, int ParentId)`. Many-to-many; duplicates are ignored.                                                                      |
 | `TagGraph`      | Immutable. `Tags` (in insertion order), `Links` (in insertion order), and indexes built once: `ById`, `ParentsOf`, `ChildrenOf`. Every edit returns a new graph. |
 | `TagDraft`      | The editor's values for a tag: the tag's fields less `Id`, plus `ParentIds` and `ExcludesItself`.                                                                |
-| `TagCategories` | `(ISet<int> Shown, ISet<int> OptedOut, bool Uncategorised)`; see §5.4.                                                                                           |
+| `TagCategories` | `(IReadOnlySet<int> Shown, IReadOnlySet<int> OptedOut, bool Uncategorised)`; see §5.4.                                                                           |
 | `LayoutKind`    | Smart enum whose names are the file format's: `Force-Directed`, `Hierarchical`, `Circular`.                                                                      |
 
 Insertion order matters: the layouts and the z-order of tags depend on it.
 
-| `Tag` field        | Type                    | Rules                                                                                                                |
-|--------------------|-------------------------|----------------------------------------------------------------------------------------------------------------------|
-| `Id`               | `int`                   | Unique, non-negative. IDs 0–998 are built-in. A new tag gets `max(999, highest ID) + 1`, so user tags start at 1000. |
-| `Name`             | `string`                | Required, trimmed, non-empty. Need not be unique.                                                                    |
-| `Shorthand`        | `string`                | Trimmed; empty when absent.                                                                                          |
-| `Aliases`          | `IReadOnlyList<string>` | Trimmed; empty entries dropped.                                                                                      |
-| `IsCategory`       | `bool`                  | See §5.4.                                                                                                            |
-| `IsHidden`         | `bool`                  | Hides the tag's *files* from TagStudio searches. The tag itself is always shown.                                     |
-| `DisambiguationId` | `int?`                  | At most one; must be one of the tag's parents.                                                                       |
-| `ExclusionIds`     | `IReadOnlyList<int>`    | Categories the tag opts out of. May hold the tag's own ID.                                                           |
+| `Tag` field        | Type                    | Rules                                                                                                                                                                                          |
+|--------------------|-------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `Id`               | `int`                   | Unique, non-negative. IDs 0–998 are built-in. A new tag gets `max(999, highest ID) + 1`, so user tags start at 1000; when the highest ID is `int.MaxValue`, the lowest unused ID from 1000 up. |
+| `Name`             | `string`                | Required, trimmed, non-empty. Need not be unique.                                                                                                                                              |
+| `Shorthand`        | `string`                | Trimmed; empty when absent.                                                                                                                                                                    |
+| `Aliases`          | `IReadOnlyList<string>` | Trimmed; empty entries dropped.                                                                                                                                                                |
+| `IsCategory`       | `bool`                  | See §5.4.                                                                                                                                                                                      |
+| `IsHidden`         | `bool`                  | Hides the tag's *files* from TagStudio searches. The tag itself is always shown.                                                                                                               |
+| `DisambiguationId` | `int?`                  | At most one; must be one of the tag's parents.                                                                                                                                                 |
+| `ExclusionIds`     | `IReadOnlyList<int>`    | Categories the tag opts out of. May hold the tag's own ID. Duplicates are dropped.                                                                                                             |
 
 ### 5.2 Operations
 
-`TagGraph` is the only type that changes a graph, and its constructor-side checks mean an invalid graph cannot exist.
+`TagGraph` is the only type that changes a graph, and its checks mean an invalid graph cannot exist. `TagGraph.Empty` is the graph with no tags and no links.
+`TagGraph.From(tags, links)` builds a graph: it normalises every tag, silently drops duplicate links, and throws `ArgumentException` for a caller that breaks its contract: a
+duplicate or negative ID, a blank name, a link to a missing tag or from a tag to itself, or a disambiguating ID that is not one of the tag's parents. Stale exclusions are legal
+and are not checked. Every edit below is re-checked in the same way, so no operation returns an invalid graph.
 
-| Operation                                    | Enforces                                                                                                                                                     |
-|----------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `Create(TagDraft)` → `ErrorOr<TagEdit>`      | Assigns the ID, drops self and duplicate parents, clears a disambiguation that is not a parent, and turns `ExcludesItself` into the new ID in `ExclusionIds` |
-| `Update(int, TagDraft)` → `ErrorOr<TagEdit>` | As above, and replaces the tag's parent links. Every other tag is unchanged.                                                                                 |
-| `Delete(int)` → `ErrorOr<TagEdit>`           | R-5 and R-6. `Tag.BuiltIn` for IDs 0–998, `Tag.NotFound` for an unknown ID                                                                                   |
+| Operation                                    | Enforces                                                                                                                                                                                                                                                                  |
+|----------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `Create(TagDraft)` → `ErrorOr<TagEdit>`      | Assigns the ID, drops self and duplicate parents, clears a disambiguation that is not a parent, and turns `ExcludesItself` into the new ID in `ExclusionIds`. A blank name gives `Tag.NameRequired`, and a draft naming a parent that does not exist gives `Tag.NotFound` |
+| `Update(int, TagDraft)` → `ErrorOr<TagEdit>` | As above, and replaces the tag's parent links. Every other tag is unchanged. An unknown tag gives `Tag.NotFound`, and a blank name `Tag.NameRequired`, checked in that order.                                                                                             |
+| `Delete(int)` → `ErrorOr<TagEdit>`           | R-5 and R-6. `Tag.BuiltIn` for IDs 0–998, `Tag.NotFound` for an unknown ID                                                                                                                                                                                                |
 
 ### 5.3 Rules
 
@@ -343,14 +349,15 @@ Insertion order matters: the layouts and the z-order of tags depend on it.
 
 ### 5.4 Categories (R-8)
 
-`TagCategoriser` ports TagStudio's `TileList.get_tag_categories` exactly. For one tag it returns the categories the tag shows under, those it has opted out of, and whether it falls
-into the uncategorised group:
+`TagCategoriser` ports TagStudio 9.6.4's `FieldContainers.get_tag_categories` with identical results (`TileList.get_tag_categories` on `main` reads the same).
+For one tag it returns the categories the tag shows under, those it has opted out of, and whether it falls into the uncategorised group:
 
 ```csharp
 public static TagCategories GetTagCategories(Tag tag, IReadOnlyDictionary<int, Tag> byId, ILookup<int, int> parentsOf)
 {
     var excluded = tag.ExclusionIds.ToHashSet();
     var shown = new HashSet<int>(); var optedOut = new HashSet<int>();
+    var visited = new HashSet<int>();
     var hasCategoryParent = false; var loop = 0;
     var parentIds = parentsOf[tag.Id].ToList();
     while (parentIds.Count > 0)
@@ -359,6 +366,7 @@ public static TagCategories GetTagCategories(Tag tag, IReadOnlyDictionary<int, T
         var next = new HashSet<int>();
         foreach (var pid in parentIds)
         {
+            if (!visited.Add(pid)) continue;       // not in TagStudio; see below
             if (!byId.TryGetValue(pid, out var p)) continue;
             if (p.IsCategory)
             {
@@ -384,12 +392,16 @@ public static TagCategories GetTagCategories(Tag tag, IReadOnlyDictionary<int, T
 In plain terms: a tag shows under every category among *all* its ancestors, except those in its own `ExclusionIds`. A category also shows under itself unless it excludes itself.
 Opting out does not affect descendants.
 
-A tag inside a loop runs all 1,023 steps. The result is cached per graph, so this cost is paid once per edit.
+The one departure from TagStudio's code is `visited`. TagStudio walks a loop again and again for all 1,023 steps, which made an edit to a 500-tag loop take 30 seconds.
+Only *which* tags lie within 1,023 steps affects the answer, and the walk goes level by level, so skipping a tag already visited cannot change it. The starting tag is not
+marked as visited, because in a loop it is its own ancestor.
+
+The result is cached per graph: `TagGraph.CategoriesOf(id)` works out every tag's categories together on first use.
 
 ### 5.5 Inheritance (R-9)
 
-`TagHierarchy.WithDescendants(ids)` and `WithAncestors(ids)` return the given tags plus everything reached downwards or upwards, with a visited set. They mirror TagStudio's
-`TagCache.with_descendants` and `with_ancestors`.
+`TagHierarchy.WithDescendants(graph, tagIds)` and `WithAncestors(graph, tagIds)` return the given tags plus everything reached downwards or upwards, with a visited
+set. They mirror TagStudio's `TagCache.with_descendants` and `with_ancestors`, which are on `main`, not in 9.6.4.
 
 ### 5.6 Built-In and Demo Tags
 
@@ -598,9 +610,11 @@ base name." and **Cancel** / **Delete** (destructive).
 ### 7.7 Search and the Category Lens (FR-14, FR-15)
 
 **Search** is a case-insensitive substring match on the trimmed text, against name, display name, shorthand and every alias. With **Include child tags** ticked, the highlight is
-the matches plus all their descendants.
+the matches plus all their descendants. `TagSearch.Find` returns a `TagSearchResult`: `Matches`, and `ChildTags`, the descendants that are not matches themselves (empty unless
+**Include child tags** is ticked). A blank query matches nothing.
 
-**The category lens** for category C works on four sets, computed by `CategoryLens`:
+**The category lens** for category C works on four sets, computed by `CategoryLens`. `CategoryLens.For(graph, id)` gives null when the tag is missing or is not a category,
+which is when the lens must close:
 
 | Set       | Definition                                           |
 |-----------|------------------------------------------------------|
@@ -937,8 +951,12 @@ xUnit v3 on Microsoft.Testing.Platform, with Shouldly and NSubstitute. Run with 
 ### 12.2 TagStudio Parity Fixtures
 
 `Tests/Domain.Tests.Unit/Fixtures/category-parity.json` holds 300 random graphs with TagStudio's own answers: 3–14 tags; 35% categories; any ordered pair linked with 18%
-probability, loops included; each tag excluding each category with 20% probability. A Python script beside it generates the file by running TagStudio 9.6.4's real
-`get_tag_categories`, and it is re-run only when the pinned release changes. The C# port must match all 300, including the uncategorised group.
+probability, loops included; each tag excluding each category with 20% probability. The Python script beside it, `generate_category_parity.py` (standard library only), builds
+the file from a fixed seed, so every run gives identical bytes. It downloads the one pinned 9.6.4 file that holds `FieldContainers.get_tag_categories`, refuses to go on unless
+the file's SHA-256 matches the constant in the script, and, with `ast`, compiles and runs only that function against stand-ins for TagStudio's library and tags (PySide6 is not
+needed). TagStudio's source is never stored in this repository. The script is re-run only when the pinned release changes. The C# port must match all 300, including the
+uncategorised group, and `CategoryParityTests` also asserts the file's `tagStudioVersion` is `9.6.4`. The fixture's graphs are too small to reach the 1,024-step
+cut-off, which a unit test covers.
 
 ### 12.3 Automated Checks
 
@@ -1018,26 +1036,29 @@ All are settled except D13, which is deferred to Epic 2. D1–D3 came from the o
 | D10 | Distribution                            | Self-contained single-file `.exe`, not AOT                                             | No installer or runtime needed; §13.3 says why not AOT.                                                                                                                                   |
 | D11 | Large-graph threshold                   | None: one exact algorithm at every size                                                | §8.8. The repulsion cut-off makes a grid exact, so no approximation is needed. If performance proves a problem, an approximate algorithm above a threshold is a possible future solution. |
 | D12 | SQLite access (Epic 2)                  | `Microsoft.Data.Sqlite` with hand-written SQL                                          | The schema belongs to TagStudio: EF Core's migrations are no use, and its model would drift.                                                                                              |
-| D13 | Library also open in TagStudio (Epic 2) | **Deferred to Epic 2.** Suggested: read-only with a warning                            | TagStudio keeps a tag cache (`tag_cache.py`), so it may not notice, or may overwrite, another program's writes. To be verified in Epic 2.                                                 |
+| D13 | Library also open in TagStudio (Epic 2) | **Deferred to Epic 2.** Suggested: read-only with a warning                            | TagStudio's `main` keeps a tag cache (`tag_cache.py`; 9.6.4 has none), so it may not notice, or may overwrite, another program's writes. To be verified in Epic 2.                        |
 | D14 | Version pin (Epic 2)                    | One build per TagStudio release                                                        | One set of fixtures and one schema to trust per release.                                                                                                                                  |
 | D15 | Circular layout breaks the minimum gaps | Grow the radius until they hold                                                        | The spec's rule was not met by the prototype; see §14.2.                                                                                                                                  |
 | D16 | Lines through tags on random graphs     | Strict on the demo graph; on the 50 random graphs, no worse than the prototype's count | The spec's rule was not met by the prototype; see §14.2.                                                                                                                                  |
 
 ### 14.2 Conflicts Found
 
-Between the design spec and the prototype, or within the spec. The spec wins unless noted.
+Between the design spec and the prototype, within the spec, and with TagStudio itself (C10–C12). The spec wins unless noted.
 
-| #  | Conflict                                                                                                                                                                                                                           | Resolution                                          |
-|----|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------|
-| C1 | The spec says every layout meets the gaps and that the prototype passed. On the demo graph the prototype's Circular layout leaves tags 15 px apart (needs 24) and linked tags 19 px apart (needs 60).                              | D15                                                 |
-| C2 | The spec says no Force-Directed link crosses a tag on 50 random graphs. With the §12.2 generator, the prototype failed on 14 of 50 (Hierarchical on none): the 40-round settle can run out, and dense graphs may have no solution. | D16                                                 |
-| C3 | The spec requires 500 tags in 2 s from a faithful port; the prototype takes seconds at 100.                                                                                                                                        | §8.8                                                |
-| C4 | The prototype draws a *resting* disambiguating link solid (it dashes only above 8% opacity); the spec says dashed.                                                                                                                 | Always dashed                                       |
-| C5 | The prototype skips the discard prompt when the graph has no tags; the spec always asks.                                                                                                                                           | Always ask (§7.2)                                   |
-| C6 | The prototype hit-tests a box 2 px larger than the tag; the spec uses the rounded rectangle.                                                                                                                                       | Rounded rectangle                                   |
-| C7 | The prototype's delete prompt adds "Files keep existing but lose this tag."                                                                                                                                                        | Left out: the MVP has no files. Epic 2 restores it. |
-| C8 | The prototype subtracts 44 px from the canvas height.                                                                                                                                                                              | Not ported: a prototype quirk                       |
-| C9 | The scaffold pins `Avalonia.Themes.Fluent2` 12.0.3, which was never published, and bundles the Inter font; the spec wants Segoe UI.                                                                                                | 12.2.1; Inter removed                               |
+| #   | Conflict                                                                                                                                                                                                                           | Resolution                                                                        |
+|-----|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
+| C1  | The spec says every layout meets the gaps and that the prototype passed. On the demo graph the prototype's Circular layout leaves tags 15 px apart (needs 24) and linked tags 19 px apart (needs 60).                              | D15                                                                               |
+| C2  | The spec says no Force-Directed link crosses a tag on 50 random graphs. With the §12.2 generator, the prototype failed on 14 of 50 (Hierarchical on none): the 40-round settle can run out, and dense graphs may have no solution. | D16                                                                               |
+| C3  | The spec requires 500 tags in 2 s from a faithful port; the prototype takes seconds at 100.                                                                                                                                        | §8.8                                                                              |
+| C4  | The prototype draws a *resting* disambiguating link solid (it dashes only above 8% opacity); the spec says dashed.                                                                                                                 | Always dashed                                                                     |
+| C5  | The prototype skips the discard prompt when the graph has no tags; the spec always asks.                                                                                                                                           | Always ask (§7.2)                                                                 |
+| C6  | The prototype hit-tests a box 2 px larger than the tag; the spec uses the rounded rectangle.                                                                                                                                       | Rounded rectangle                                                                 |
+| C7  | The prototype's delete prompt adds "Files keep existing but lose this tag."                                                                                                                                                        | Left out: the MVP has no files. Epic 2 restores it.                               |
+| C8  | The prototype subtracts 44 px from the canvas height.                                                                                                                                                                              | Not ported: a prototype quirk                                                     |
+| C9  | The scaffold pins `Avalonia.Themes.Fluent2` 12.0.3, which was never published, and bundles the Inter font; the spec wants Segoe UI.                                                                                                | 12.2.1; Inter removed                                                             |
+| C10 | The design spec and SDD cite `tile_list.py` and `tag_cache.py` for 9.6.4; they exist only on `main`.                                                                                                                               | The 9.6.4 equivalents are cited.                                                  |
+| C11 | R-6 clears a deleted tag from other tags' exclusions. TagStudio's `main` does so; 9.6.4's `Library.remove_tag` does not.                                                                                                           | R-6 stands: this app can reuse the highest ID, so a stale one could bind wrongly. |
+| C12 | 9.6.4 ignores a disambiguating parent whose ID is 0 (`if tag.disambiguation_id:`).                                                                                                                                                 | R-3 stands: tag 0 is a parent like any other.                                     |
 
 The measurements behind C1–C3 ran the prototype's own layout code in Node, with label widths estimated at 6.2 px a character, so treat the figures as close, not exact.
 
