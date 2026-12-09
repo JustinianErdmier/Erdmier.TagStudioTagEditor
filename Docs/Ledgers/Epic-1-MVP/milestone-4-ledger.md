@@ -31,6 +31,8 @@ Plan: [`Docs/Plans/Epic-1-MVP/milestone-4-layout-engine.md`](../../Plans/Epic-1-
   deleted unnoticed. Cost if wrong: One fixture.
 - **R11.** Fit keeps §8.7's limit of 20 steps, so a small graph can, rarely, keep a tag under the legend above 50% zoom. §12.3 says otherwise and is amended. Cost if wrong:
   One constant.
+- **R12.** Force-Directed scans packed arrays, with a remembered "may be near" bit for each pair, instead of using §8.8's grids. At 500 tags the grids took 10.4 s and this
+  takes 1.6 s, with the same results bit for bit. §8.8 is amended. Cost if wrong: Speed on graphs far past 500 tags.
 
 ## Plan Defects
 
@@ -59,6 +61,8 @@ None yet.
   - Minor, deferred: Fit's unclamped zoom and legend steps are loosely tested.
   - Minor, deferred: no test shows that `BackgroundBehaviour` passes the token on, or that it is outermost.
   - Minor, deferred: the large-layout cancellation test could, in theory, fail at random; a failure inside a test's own thread would crash the test run.
+- **Task 6:** complete (`07f7212..dd2c6ea`, review clean after fix round 1 of 5: it missed the 2 s budget). Two reviewers found the results bit-for-bit equal to all-pairs runs.
+  - Minors, deferred: two stale comments, spaced indexers in `OverlapPassTests`, and some lines past 180 characters.
 
 ## Outstanding
 

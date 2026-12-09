@@ -359,13 +359,13 @@ The graph is Task 5's large graph, in `LayoutSamples`, on a 1280 × 700 canvas.
 | Fresh Force-Directed, Hierarchical and Circular     | 2 s    |
 | Warm Force-Directed, after renaming the middle tag  | 0.5 s  |
 
-- [ ] **Step 1: Write the tests.** They run only when the environment variable `TAGSTUDIO_PERFORMANCE` is `1` (`Assert.SkipUnless`). Each warms up on the demo, takes the median of
+- [x] **Step 1: Write the tests.** They run only when the environment variable `TAGSTUDIO_PERFORMANCE` is `1` (`Assert.SkipUnless`). Each warms up on the demo, takes the median of
   three runs, writes it to the test output, and asserts the budget.
-- [ ] **Step 2: Run them in Release**, with the variable set. Record the first figures in the report.
-- [ ] **Step 3: If a budget is missed, profile and speed it up** without changing any result: `TheGridMatchesEveryPair` must keep passing. Do not approximate (D11) or lower an
+- [x] **Step 2: Run them in Release**, with the variable set. Record the first figures in the report.
+- [x] **Step 3: If a budget is missed, profile and speed it up** without changing any result: `TheGridMatchesEveryPair` must keep passing. Do not approximate (D11) or lower an
   iteration count. If it is still missed after the hot spots are dealt with, report the figures and what dominates; that is the owner's decision.
-- [ ] **Step 4: Run the Domain tests, then the architecture tests.** Expect both to pass.
-- [ ] **Step 5: Commit.** `perf(⚡): meet the layout budget`, with the figures before and after in the body (`test(✅): measure the layout budget` if no product code changed).
+- [x] **Step 4: Run the Domain tests, then the architecture tests.** Expect both to pass.
+- [x] **Step 5: Commit.** `perf(⚡): meet the layout budget`, with the figures before and after in the body (`test(✅): measure the layout budget` if no product code changed).
 
 ### Task 7: Bring the SDD up to date
 
