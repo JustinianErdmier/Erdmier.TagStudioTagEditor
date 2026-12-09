@@ -66,3 +66,4 @@ Plan: [`Docs/Plans/Epic-1-MVP/milestone-2-domain-model.md`](../../Plans/Epic-1-M
 ## Incidents
 
 - While the plan was being written, Claude's permission checks blocked a trial run of the parity generator, because it would run Python downloaded from TagStudio.
+- 2026-12-09: asked again before Task 6, the owner allowed the generator to download and run TagStudio's `get_tag_categories`.
