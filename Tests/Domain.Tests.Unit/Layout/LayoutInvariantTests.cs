@@ -30,7 +30,58 @@ public sealed class LayoutInvariantTests
         LayoutChecks.PairsTooClose(graph, request.Sizes, result.Positions).ShouldBeEmpty();
     }
 
-    public static TheoryData<string> Edits => [ "rename", "category", "delete", "add" ];
+    [ Theory ]
+    [ MemberData(nameof(Numbers)) ]
+    public void HierarchicalKeepsTheGaps(int number)
+    {
+        TagGraph      graph = LayoutSamples.Graph(number);
+        LayoutRequest request = LayoutSamples.Request(graph, LayoutKind.Hierarchical);
+
+        LayoutResult result = HierarchicalLayout.Run(request, CancellationToken.None);
+
+        result.Positions.Count.ShouldBe(graph.Tags.Count);
+        LayoutChecks.PairsTooClose(graph, request.Sizes, result.Positions).ShouldBeEmpty();
+    }
+
+    [ Fact ]
+    public void HierarchicalClearsLinesOnTheDemo()
+    {
+        TagGraph      graph = DemoGraph.Load();
+        LayoutRequest request = LayoutSamples.Request(graph, LayoutKind.Hierarchical);
+
+        LayoutResult result = HierarchicalLayout.Run(request, CancellationToken.None);
+
+        LayoutChecks.LinesThroughTags(graph, request.Sizes, result).ShouldBe(0);
+    }
+
+    [ Fact ]
+    public void HierarchicalClearsLinesAsWellAsThePrototype()
+    {
+        int ours = 0;
+        int prototype = 0;
+
+        foreach ((TagGraph graph, _, int hierarchicalLinesThroughTags) in LayoutSamples.Random())
+        {
+            LayoutRequest request = LayoutSamples.Request(graph, LayoutKind.Hierarchical);
+
+            ours += LayoutChecks.LinesThroughTags(graph, request.Sizes, HierarchicalLayout.Run(request, CancellationToken.None));
+            prototype += hierarchicalLinesThroughTags;
+        }
+
+        ours.ShouldBeLessThanOrEqualTo(prototype);
+    }
+
+    [ Fact ]
+    public void HierarchicalHasFewCrossings()
+    {
+        TagGraph graph = DemoGraph.Load();
+
+        LayoutResult result = HierarchicalLayout.Run(LayoutSamples.Request(graph, LayoutKind.Hierarchical), CancellationToken.None);
+
+        LayoutChecks.Crossings(graph, result).ShouldBeLessThanOrEqualTo(9);
+    }
+
+    public static TheoryData<string> Edits =>[ "rename", "category", "delete", "add" ];
 
     [ Theory ]
     [ MemberData(nameof(Edits)) ]

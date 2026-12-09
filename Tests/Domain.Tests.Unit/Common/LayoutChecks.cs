@@ -71,4 +71,54 @@ public static class LayoutChecks
 
         return count;
     }
+
+    /// <summary>
+    /// How many times the links cross one another. Each link is the straight pieces from its child through its waypoints to its parent, and a crossing is a piece of one link and
+    /// a piece of another that cross strictly inside both, so links that share an end do not cross there.
+    /// </summary>
+    public static int Crossings(TagGraph graph, LayoutResult result)
+    {
+        List<Point2[]> paths = graph.Links.Select(link =>
+        {
+            List<Point2> path = [ result.Positions[link.ChildId] ];
+
+            path.AddRange(result.Routes.GetValueOrDefault(link) ?? []);
+            path.Add(result.Positions[link.ParentId]);
+
+            return path.ToArray();
+        }).ToList();
+
+        int count = 0;
+
+        for (int i = 0; i < paths.Count; i++)
+        {
+            for (int j = i + 1; j < paths.Count; j++)
+            {
+                for (int a = 0; a + 1 < paths[i].Length; a++)
+                {
+                    for (int b = 0; b + 1 < paths[j].Length; b++)
+                    {
+                        if (CrossStrictly(paths[i][a], paths[i][a + 1], paths[j][b], paths[j][b + 1]))
+                        {
+                            count++;
+                        }
+                    }
+                }
+            }
+        }
+
+        return count;
+    }
+
+    private static bool CrossStrictly(Point2 a, Point2 b, Point2 c, Point2 d)
+    {
+        double first = Turn(a, b, c);
+        double second = Turn(a, b, d);
+        double third = Turn(c, d, a);
+        double fourth = Turn(c, d, b);
+
+        return first * second < 0 && third * fourth < 0;
+    }
+
+    private static double Turn(Point2 from, Point2 through, Point2 to) => (through.X - from.X) * (to.Y - from.Y) - (through.Y - from.Y) * (to.X - from.X);
 }

@@ -55,4 +55,26 @@ public sealed class LayoutChecksTests
         LayoutChecks.LinesThroughTags(Graph, Sizes, Result(new Point2(200, 30))).ShouldBe(1);
         LayoutChecks.LinesThroughTags(Graph, Sizes, Result(new Point2(200, 30), new Point2(200, -200))).ShouldBe(0);
     }
+
+    [ Fact ]
+    public void TwoLinksThatCrossCountOnce()
+    {
+        TagGraph crossed = Graphs.Of([ Graphs.Tag(1), Graphs.Tag(2), Graphs.Tag(3), Graphs.Tag(4) ], (1, 2), (3, 4));
+        LayoutResult result = new(
+            new Dictionary<int, Point2> { [ 1 ] = new Point2(0, 0), [ 2 ] = new Point2(100, 100), [ 3 ] = new Point2(0, 100), [ 4 ] = new Point2(100, 0) },
+            new Dictionary<TagLink, IReadOnlyList<Point2>>());
+
+        LayoutChecks.Crossings(crossed, result).ShouldBe(1);
+    }
+
+    [ Fact ]
+    public void LinksThatShareAnEndDoNotCross()
+    {
+        TagGraph shared = Graphs.Of([ Graphs.Tag(1), Graphs.Tag(2), Graphs.Tag(3) ], (2, 1), (3, 1));
+        LayoutResult result = new(
+            new Dictionary<int, Point2> { [ 1 ] = new Point2(50, 0), [ 2 ] = new Point2(0, 100), [ 3 ] = new Point2(100, 100) },
+            new Dictionary<TagLink, IReadOnlyList<Point2>>());
+
+        LayoutChecks.Crossings(shared, result).ShouldBe(0);
+    }
 }
