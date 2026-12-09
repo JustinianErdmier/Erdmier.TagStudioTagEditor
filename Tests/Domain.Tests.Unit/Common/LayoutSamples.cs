@@ -1,0 +1,70 @@
+using System.Text.Json;
+
+namespace Erdmier.TagStudioTagEditor.Domain.Tests.Unit.Common;
+
+/// <summary>The graphs the layout tests run on: the demo graph and the 50 random ones in <c>Fixtures/layout-baseline.json</c>.</summary>
+public static class LayoutSamples
+{
+    /// <summary>The canvas width the baseline was measured on.</summary>
+    public const double CanvasWidth = 1280;
+
+    /// <summary>The canvas height the baseline was measured on.</summary>
+    public const double CanvasHeight = 700;
+
+    private static readonly Lazy<IReadOnlyList<(TagGraph Graph, int ForceDirectedLinesThroughTags, int HierarchicalLinesThroughTags)>> Baseline = new(LoadBaseline);
+
+    /// <summary>The numbers of the samples: 0 is the demo graph, 1 to 50 are the random graphs by seed.</summary>
+    public static TheoryData<int> Numbers
+    {
+        get
+        {
+            TheoryData<int> numbers = [ 0 ];
+
+            for (int seed = 1; seed <= Baseline.Value.Count; seed++)
+            {
+                numbers.Add(seed);
+            }
+
+            return numbers;
+        }
+    }
+
+    /// <summary>The graph of a sample: number 0 is the demo graph, 1 to 50 are the random graphs by seed.</summary>
+    public static TagGraph Graph(int number) => number == 0 ? DemoGraph.Load() : Baseline.Value[number - 1].Graph;
+
+    /// <summary>The 50 random graphs by seed, with the lines through tags the prototype left on each on 1280 × 700.</summary>
+    public static IReadOnlyList<(TagGraph Graph, int ForceDirectedLinesThroughTags, int HierarchicalLinesThroughTags)> Random() => Baseline.Value;
+
+    /// <summary>A size for every tag: the fixture's width rule of 6.2 px a character plus 32, at least 50, by 30.</summary>
+    public static IReadOnlyDictionary<int, NodeSize> Sizes(TagGraph graph) =>
+        graph.Tags.ToDictionary(tag => tag.Id, tag => new NodeSize(Math.Max(50, graph.DisplayName(tag).Length * 6.2 + 32), 30));
+
+    /// <summary>A fresh request for the graph on the 1280 × 700 canvas.</summary>
+    public static LayoutRequest Request(TagGraph graph, LayoutKind kind) => new(graph, Sizes(graph), CanvasWidth, CanvasHeight, kind);
+
+    private static IReadOnlyList<(TagGraph, int, int)> LoadBaseline()
+    {
+        string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "layout-baseline.json");
+
+        using JsonDocument document = JsonDocument.Parse(File.ReadAllText(path));
+
+        return document.RootElement.GetProperty("graphs").EnumerateArray().Select(element =>
+        {
+            Tag[] tags = element.GetProperty("tags").EnumerateArray().Select(tag => new Tag
+            {
+                Id = tag.GetProperty("id").GetInt32(),
+                Name = tag.GetProperty("name").GetString()!,
+                IsCategory = tag.GetProperty("isCategory").GetBoolean(),
+                ExclusionIds = tag.GetProperty("exclusionIds").EnumerateArray().Select(id => id.GetInt32()).ToArray()
+            }).ToArray();
+
+            TagLink[] links = element.GetProperty("links").EnumerateArray()
+                .Select(link => new TagLink(link.GetProperty("childId").GetInt32(), link.GetProperty("parentId").GetInt32()))
+                .ToArray();
+
+            return (TagGraph.From(tags, links),
+                element.GetProperty("forceDirectedLinesThroughTags").GetInt32(),
+                element.GetProperty("hierarchicalLinesThroughTags").GetInt32());
+        }).ToArray();
+    }
+}

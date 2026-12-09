@@ -9,7 +9,7 @@ public sealed class LayoutKind : SmartEnum<LayoutKind>
     /// <summary>Layered placement along the parent-to-child direction.</summary>
     public static readonly LayoutKind Hierarchical = new("Hierarchical", 1);
 
-    /// <summary>Placement on one or more rings.</summary>
+    /// <summary>Placement on one circle.</summary>
     public static readonly LayoutKind Circular = new("Circular", 2);
 
     private LayoutKind(string name, int value) : base(name, value) { }

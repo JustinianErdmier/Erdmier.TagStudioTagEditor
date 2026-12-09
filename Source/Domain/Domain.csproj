@@ -6,6 +6,10 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <InternalsVisibleTo Include="Erdmier.TagStudioTagEditor.Domain.Tests.Unit" />
+    </ItemGroup>
+
+    <ItemGroup>
         <PackageReference Include="Ardalis.SmartEnum" />
         <PackageReference Include="ErrorOr" />
     </ItemGroup>
