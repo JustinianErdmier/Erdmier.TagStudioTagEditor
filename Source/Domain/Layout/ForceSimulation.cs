@@ -25,6 +25,12 @@ internal sealed class ForceSimulation
     private const int    SettlePasses = 200;
     private const int    Segments = 6;
 
+    // KeepGaps skips a pair that neither tag has moved since the previous pass started; this start time is before every move, so no pair is skipped.
+    private const long NoPreviousPass = -1;
+
+    // The "after" that lets every index through, and the "pushed" tag that names none.
+    private const int None = -1;
+
     // Boxes in the grids are grown past what the exact tests need, so rounding can never hide a pair; the exact tests decide.
     private const double TagBoxMargin = LayoutRules.LinkedGap / 2 + 1;
     private const double Slack = 0.001;
@@ -93,7 +99,8 @@ internal sealed class ForceSimulation
     {
         _cancellationToken = cancellationToken;
 
-        IReadOnlyList<Tag> tags = request.Graph.Tags;
+        IReadOnlyList<Tag>     tags = request.Graph.Tags;
+        IReadOnlyList<TagLink> links = request.Graph.Links;
 
         _count = tags.Count;
         _width = LayoutRules.CanvasSide(request.CanvasWidth);
@@ -108,80 +115,26 @@ internal sealed class ForceSimulation
         _movedAt = new long[_count];
         _tagAnchorX = new double[_count];
         _tagAnchorY = new double[_count];
-
-        Dictionary<int, int> indexOf = new(_count);
-        double               step = 2 * Math.PI / _count;
-        double               ring = Math.Min(_width, _height) * RingFactor;
-        double               largest = 1;
-
-        for (int i = 0; i < _count; i++)
-        {
-            NodeSize size = request.Sizes[tags[i].Id];
-            double   angle = step * i;
-
-            _ids[i] = tags[i].Id;
-            _w[i] = size.Width;
-            _h[i] = size.Height;
-            _x[i] = _width / 2 + ring * Math.Cos(angle);
-            _y[i] = _height / 2 + ring * Math.Sin(angle);
-            indexOf[tags[i].Id] = i;
-            largest = Math.Max(largest, Math.Max(size.Width, size.Height));
-        }
-
-        IReadOnlyList<TagLink> links = request.Graph.Links;
-
         _edgeChild = new int[links.Count];
         _edgeParent = new int[links.Count];
         _childAnchorX = new double[links.Count];
         _childAnchorY = new double[links.Count];
         _parentAnchorX = new double[links.Count];
         _parentAnchorY = new double[links.Count];
-
-        int[] linkCounts = new int[_count + 1];
-
-        for (int e = 0; e < links.Count; e++)
-        {
-            int child = indexOf[links[e].ChildId];
-            int parent = indexOf[links[e].ParentId];
-
-            _edgeChild[e] = child;
-            _edgeParent[e] = parent;
-            _directed.Add(PairKey(child, parent));
-            _linkedPairs.Add(PairKey(child, parent));
-            _linkedPairs.Add(PairKey(parent, child));
-            linkCounts[child + 1]++;
-            linkCounts[parent + 1]++;
-        }
-
-        // The links of each tag, in link order, so that the segments of a moved tag's links can be set again.
         _linkStart = new int[_count + 1];
-
-        for (int i = 0; i < _count; i++)
-        {
-            _linkStart[i + 1] = _linkStart[i] + linkCounts[i + 1];
-        }
-
-        _linkItems = new int[_linkStart[_count]];
-
-        int[] filled = new int[_count];
-
-        for (int e = 0; e < links.Count; e++)
-        {
-            _linkItems[_linkStart[_edgeChild[e]] + filled[_edgeChild[e]]++] = e;
-            _linkItems[_linkStart[_edgeParent[e]] + filled[_edgeParent[e]]++] = e;
-        }
-
-        // A tag's categories in ID order; the ones the graph does not hold cannot pull.
+        _linkItems = new int[links.Count * 2];
         _groups = new int[_count][];
-
-        for (int i = 0; i < _count; i++)
-        {
-            _groups[i] = request.Graph.CategoriesOf(_ids[i]).Shown.OrderBy(id => id).Where(indexOf.ContainsKey).Select(id => indexOf[id]).ToArray();
-        }
 
         _aspectPull = Math.Max(1, _width / _height);
         _spring = Math.Sqrt(_width * _height / _count) * SpringFactor;
         _reach = _spring * RepulsionReachFactor;
+
+        Dictionary<int, int> indexOf = new(_count);
+        double               largest = ReadTags(request, indexOf);
+
+        PlaceOnRing();
+        ReadLinks(request.Graph, indexOf);
+        ReadCategories(request.Graph, indexOf);
 
         double cell = largest + 2 * TagBoxMargin;
 
@@ -204,7 +157,7 @@ internal sealed class ForceSimulation
             Attract();
             PullTowardsCategories();
             Step(temperature);
-            KeepGaps(false, -1);
+            KeepGaps(false, NoPreviousPass);
 
             if (iteration > Iterations * LineClearingStart)
             {
@@ -215,7 +168,7 @@ internal sealed class ForceSimulation
         }
 
         // Every other force is off: push pairs fully apart, alternating with line clearing until it moves nothing.
-        long previous = -1;
+        long previous = NoPreviousPass;
 
         for (int round = 0; round < SettleRounds; round++)
         {
@@ -259,6 +212,84 @@ internal sealed class ForceSimulation
         return positions;
     }
 
+    // Each tag's ID and size, and where the tag sits in tag order. Returns the largest side of any tag.
+    private double ReadTags(LayoutRequest request, Dictionary<int, int> indexOf)
+    {
+        IReadOnlyList<Tag> tags = request.Graph.Tags;
+        double             largest = 1;
+
+        for (int i = 0; i < _count; i++)
+        {
+            NodeSize size = request.Sizes[tags[i].Id];
+
+            _ids[i] = tags[i].Id;
+            _w[i] = size.Width;
+            _h[i] = size.Height;
+            indexOf[tags[i].Id] = i;
+            largest = Math.Max(largest, Math.Max(size.Width, size.Height));
+        }
+
+        return largest;
+    }
+
+    // A fresh run's start: the tags evenly round a ring, in tag order.
+    private void PlaceOnRing()
+    {
+        double step = 2 * Math.PI / _count;
+        double ring = Math.Min(_width, _height) * RingFactor;
+
+        for (int i = 0; i < _count; i++)
+        {
+            double angle = step * i;
+
+            _x[i] = _width / 2 + ring * Math.Cos(angle);
+            _y[i] = _height / 2 + ring * Math.Sin(angle);
+        }
+    }
+
+    // The links by end, and the links of each tag in link order, so that the segments of a moved tag's links can be set again.
+    private void ReadLinks(TagGraph graph, Dictionary<int, int> indexOf)
+    {
+        IReadOnlyList<TagLink> links = graph.Links;
+        int[]                  linkCounts = new int[_count + 1];
+
+        for (int e = 0; e < links.Count; e++)
+        {
+            int child = indexOf[links[e].ChildId];
+            int parent = indexOf[links[e].ParentId];
+
+            _edgeChild[e] = child;
+            _edgeParent[e] = parent;
+            _directed.Add(PairKey(child, parent));
+            _linkedPairs.Add(PairKey(child, parent));
+            _linkedPairs.Add(PairKey(parent, child));
+            linkCounts[child + 1]++;
+            linkCounts[parent + 1]++;
+        }
+
+        for (int i = 0; i < _count; i++)
+        {
+            _linkStart[i + 1] = _linkStart[i] + linkCounts[i + 1];
+        }
+
+        int[] filled = new int[_count];
+
+        for (int e = 0; e < links.Count; e++)
+        {
+            _linkItems[_linkStart[_edgeChild[e]] + filled[_edgeChild[e]]++] = e;
+            _linkItems[_linkStart[_edgeParent[e]] + filled[_edgeParent[e]]++] = e;
+        }
+    }
+
+    // A tag's categories in ID order; the ones the graph does not hold cannot pull.
+    private void ReadCategories(TagGraph graph, Dictionary<int, int> indexOf)
+    {
+        for (int i = 0; i < _count; i++)
+        {
+            _groups[i] = graph.CategoriesOf(_ids[i]).Shown.OrderBy(id => id).Where(indexOf.ContainsKey).Select(id => indexOf[id]).ToArray();
+        }
+    }
+
     private static long PairKey(int first, int second) => ((long) first << 32) | (uint) second;
 
     // Repulsion: positions are fixed while it runs, so one grid for the iteration will do. Each tag sums its neighbours in index order.
@@ -274,7 +305,7 @@ internal sealed class ForceSimulation
             _vx[i] = 0;
             _vy[i] = 0;
 
-            _repulsionGrid.Collect(_x[i] - _reach - Slack, _y[i] - _reach - Slack, _x[i] + _reach + Slack, _y[i] + _reach + Slack, -1, _near);
+            _repulsionGrid.Collect(_x[i] - _reach - Slack, _y[i] - _reach - Slack, _x[i] + _reach + Slack, _y[i] + _reach + Slack, None, _near);
 
             foreach (int j in _near)
             {
@@ -392,8 +423,8 @@ internal sealed class ForceSimulation
         }
     }
 
-    // One overlap pass in the prototype's order: for each tag, the tags above it that are near it now. A pair that neither of whose tags has moved since the previous pass
-    // started was clear then and is clear now, so it needs no second look.
+    // One overlap pass in the prototype's order: for each tag, the tags above it that are near it now. A pair of which neither tag has moved since the previous pass started
+    // (previousStart is the clock then) was clear then and is clear now, so it needs no second look.
     private bool KeepGaps(bool settle, long previousStart)
     {
         double tolerance = settle ? SettleTolerance : 0;
@@ -414,7 +445,7 @@ internal sealed class ForceSimulation
                     continue;
                 }
 
-                double pad = _linkedPairs.Contains(PairKey(i, j)) ? LayoutRules.LinkedGap : LayoutRules.TagGap;
+                double pad = LayoutRules.GapBetween(_linkedPairs.Contains(PairKey(i, j)));
                 double dx = _x[i] - _x[j];
                 double dy = _y[i] - _y[j];
                 double ox = _w[i] / 2 + _w[j] / 2 + pad - Math.Abs(dx);
@@ -511,8 +542,8 @@ internal sealed class ForceSimulation
         }
     }
 
-    // The links of a tag whose ends have moved too far for their padded boxes get new boxes. A link that has the pushed tag as an end is skipped for it anyway, so it is left
-    // until that tag has been handled (pass -1 then); only another link makes the candidates already gathered out of date.
+    // The links of a tag whose ends have moved too far for their padded boxes get new boxes. A link that has the pushed tag as an end is skipped for that tag anyway, so it is
+    // left until the tag has been handled, when the caller passes None as the pushed tag; only any other link makes the candidates already gathered out of date.
     private void RefreshLinksOf(int tag, int pushed)
     {
         for (int slot = _linkStart[tag]; slot < _linkStart[tag + 1]; slot++)
@@ -533,10 +564,7 @@ internal sealed class ForceSimulation
             {
                 SetSegments(e);
 
-                if (_edgeChild[e] != pushed && _edgeParent[e] != pushed)
-                {
-                    _candidatesStale = true;
-                }
+                _candidatesStale = true;
             }
         }
     }
@@ -555,7 +583,7 @@ internal sealed class ForceSimulation
 
         for (int t = 0; t < _count; t++)
         {
-            int after = -1;
+            int after = None;
 
             CollectSegmentsAround(t, after);
 
@@ -589,7 +617,7 @@ internal sealed class ForceSimulation
             }
 
             // Now the links that have t as an end, which have been skipped until here, are seen by the tags after it.
-            RefreshLinksOf(t, -1);
+            RefreshLinksOf(t, None);
         }
 
         return pushes;
