@@ -128,7 +128,7 @@ public static class Graphs
 }
 ```
 
-- [ ] **Step 1: Create the test project and `Graphs`, and write the failing tests.**
+- [x] **Step 1: Create the test project and `Graphs`, and write the failing tests.**
   - `TagsAndLinksKeepInsertionOrder`: tags 5, 3, 9 and links 9→3, 5→3 come back in that order.
   - `DuplicateLinksAreDropped`: 5→3 twice gives one link.
   - `IndexesFollowTheLinks`: links 5→3, 5→9: `ParentsOf[5]` is `[3, 9]`, `ChildrenOf[3]` is `[5]`, and `ParentsOf[404]` is empty.
@@ -143,10 +143,10 @@ public static class Graphs
   - `TagZeroCanDisambiguate`: child of tag 0 "Archived", disambiguated by it → `"T1 (Archived)"`.
   - `EmptyHasNoTags`.
   - `NamesMatchTheFileFormat` (`LayoutKindTests`): `LayoutKind.FromName("Force-Directed")` is `ForceDirected`, and likewise for the other two.
-- [ ] **Step 2: Run the Domain tests.** Expect a compile failure.
-- [ ] **Step 3: Implement the four types.**
-- [ ] **Step 4: Run the Domain tests, then the architecture tests.** Expect both to pass.
-- [ ] **Step 5: Commit.** `feat(✨): add tags, links and the immutable tag graph`
+- [x] **Step 2: Run the Domain tests.** Expect a compile failure.
+- [x] **Step 3: Implement the four types.**
+- [x] **Step 4: Run the Domain tests, then the architecture tests.** Expect both to pass.
+- [x] **Step 5: Commit.** `feat(✨): add tags, links and the immutable tag graph`
 
 ### Task 2: Creating, updating and deleting tags
 

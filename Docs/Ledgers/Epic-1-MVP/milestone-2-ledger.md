@@ -27,6 +27,11 @@ Plan: [`Docs/Plans/Epic-1-MVP/milestone-2-domain-model.md`](../../Plans/Epic-1-M
 
 ## Progress
 
+- **Task 1:** complete (`b0b3821..d0146ed`, review clean after fix round 1 of 5: link and exclusion order no longer rests on `HashSet` enumeration).
+  - Minor, deferred: `InvalidGraphsThrow` asserts only the exception type, so the duplicate-ID case would pass without its own check.
+  - Minor, deferred: the graph's read-only members are raw arrays and a `Dictionary`, so a downcast could change them.
+  - Minor, deferred: uneven column alignment at `TagGraph.cs:43-45`.
+
 ## Outstanding
 
 - **Milestone 4:** measure `CategoriesOf` on a large loop (R4).
