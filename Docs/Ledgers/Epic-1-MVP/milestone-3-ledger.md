@@ -29,26 +29,25 @@ Plan: [`Docs/Plans/Epic-1-MVP/milestone-3-graph-file.md`](../../Plans/Epic-1-MVP
 
 ## Progress
 
-- **Task 1:** complete (`c93ca60..8521e9c`, review clean after fix round 1 of 5: two required repair cases were untested).
-  - Minor, deferred: an ID such as `1e-30` rounds to 0 in `decimal` and opens as tag 0.
-  - Minor, deferred: uneven column alignment at `GraphFileReader.cs:67-70`.
-- **Task 2:** complete (`f6d0b69..99a75b3`, review clean).
-  - Minor, deferred: the temporary file is not flushed to disk before the move, so a power cut could leave the saved file empty.
-  - Minor, deferred: `FixedTimeProvider` converts to UTC itself, so no test proves the writer does.
-  - Minor, deferred: no test pins the relaxed escaping (`é` and `'` written as they are).
-- **Task 3:** complete (`ce5c998..196935b`, review clean after fix round 1 of 5: a recovery copy's name followed the user's regional calendar).
-  - Minor, deferred: a constant between two static fields in `SaveGraphHandlerTests.cs`.
-- **Task 4:** complete (`0ea38e6..6d9063b`, review clean).
-  - Minor, deferred, all in `MediatorTests.cs`: exclusions are only compared when empty; the log test does not assert the sensitive paths logged, and its file name would
-    trip it falsely; the recovery test compares little; `UpdateTagCommand` is never sent; a needless encoding and `using`.
-  - Minor, deferred: `Editing` usings out of order in the Application tests' `GlobalUsings.cs`.
-- **Task 5:** built (`ba71e49..bc976fc`); reviewed with the whole branch.
-- **Final review** (`d055bee..83aa3b2`): ready with fixes. One Important: a save was not flushed to disk before the move, so a power cut could lose it. One fix wave.
+Complete: five tasks, each reviewed, then a whole-branch review and one fix wave whose re-review was clean. The clean build has no warnings, and all 196 tests pass.
+
+- **Task 1**, reading and repairing (`c93ca60..8521e9c`): one fix round, for two required repair cases without a test.
+- **Task 2**, saving and the demo graph (`f6d0b69..99a75b3`): approved first time.
+- **Task 3**, document slices (`ce5c998..196935b`): one fix round. A recovery copy's name followed the user's regional calendar, so its year was wrong on a Thai system.
+- **Task 4**, editing slices (`0ea38e6..6d9063b`): approved first time.
+- **Task 5**, SDD amendments (`ba71e49..bc976fc`): reviewed with the whole branch.
+- **Final review** (`d055bee..83aa3b2`): nothing Critical and one Important. A save was not flushed to disk before the move, so a power cut could lose both copies.
+- **Fix wave** (`233ff2f..92485da`): fixed that, every deferred Minor, and the review's small findings on the save error's wording, logged repair counts, test gaps and the SDD.
 
 ## Outstanding
 
 - **Owner:** `CLAUDE.md` still says `Domain.Tests.Unit` is yet to come, and its `Tests/` tree leaves it out (from milestone 2).
+- **Left as they are:**
+  - A file name over about 218 characters opens but cannot be saved, because the temporary name is longer. Nothing is lost, and the save reports the failure.
+  - A file over about 2 GB is expected to throw rather than be refused (not tested).
+  - Undecodable text in a value the app never reads, such as `savedAt`, does not refuse the file. Such values are never written back.
+  - A number beyond double precision, such as `1e-400`, still reads as a whole number, as it does in the prototype.
 
 ## Incidents
 
-None yet.
+None.
