@@ -188,7 +188,7 @@ public ErrorOr<TagEdit> Delete(int tagId);
 - `Update` keeps the tag's place in `Tags`, removes its parent links and appends the new ones at the end of `Links`, as the prototype does.
 - Checks run in this order: unknown tag (`Update`, `Delete`), blank name, missing parent. `Delete` checks built-in IDs before unknown ones.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - Create:
     - `FirstUserTagIs1000`: on an empty graph, and on one holding only tag 2.
     - `NextIdFollowsTheHighest`: highest 1028 → 1029.
@@ -212,10 +212,10 @@ public ErrorOr<TagEdit> Delete(int tagId);
       exclusions stay, and an unrelated tag is the same instance.
     - `BuiltInTagsCannotBeDeleted` (R-5): 0 and 998 → `Tag.BuiltIn`, whether or not the tag exists; 999 can be deleted.
     - `DeletingAnUnknownTagIsRefused`: `Tag.NotFound`.
-- [ ] **Step 2: Run the Domain tests.** Expect a compile failure.
-- [ ] **Step 3: Implement the operations.** Each builds its result through `From`, so every edit is re-checked.
-- [ ] **Step 4: Run the Domain tests, then the architecture tests.** Expect both to pass.
-- [ ] **Step 5: Commit.** `feat(✨): add creating, updating and deleting tags`
+- [x] **Step 2: Run the Domain tests.** Expect a compile failure.
+- [x] **Step 3: Implement the operations.** Each builds its result through `From`, so every edit is re-checked.
+- [x] **Step 4: Run the Domain tests, then the architecture tests.** Expect both to pass.
+- [x] **Step 5: Commit.** `feat(✨): add creating, updating and deleting tags`
 
 ### Task 3: Inheritance and categories
 

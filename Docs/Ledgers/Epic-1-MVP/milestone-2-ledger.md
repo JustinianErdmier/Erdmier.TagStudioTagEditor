@@ -24,6 +24,13 @@ Plan: [`Docs/Plans/Epic-1-MVP/milestone-2-domain-model.md`](../../Plans/Epic-1-M
 - **R3.** Ruling: R-6 and R-3 stand where they differ from TagStudio 9.6.4 (SDD §14.2, C11 and C12) — the SDD is the contract — cost if wrong: one condition each.
 - **R4.** Ruling: `GetTagCategories` keeps TagStudio's full 1,023 steps inside a loop — strict parity — cost if wrong: slow only when hundreds of tags form one big loop.
 - **R5.** Ruling: the run uses a branch in the main checkout, and this file is its only ledger — `CLAUDE.md` asks for both — cost if wrong: none.
+- **R6.** Ruling: edits re-check the graph through a private `Build` instead of `From`, which copies every tag — the plan also wants untouched tags to stay the same instances
+  — cost if wrong: one private method.
+
+## Plan Defects
+
+- Task 2 said edits build through `From` *and* leave other tags as the same instances; both cannot hold (R6).
+- Task 2's R-6 example deletes tag 2, which is built-in and cannot be deleted. The test uses IDs from 1001.
 
 ## Progress
 
@@ -31,6 +38,11 @@ Plan: [`Docs/Plans/Epic-1-MVP/milestone-2-domain-model.md`](../../Plans/Epic-1-M
   - Minor, deferred: `InvalidGraphsThrow` asserts only the exception type, so the duplicate-ID case would pass without its own check.
   - Minor, deferred: the graph's read-only members are raw arrays and a `Dictionary`, so a downcast could change them.
   - Minor, deferred: uneven column alignment at `TagGraph.cs:43-45`.
+- **Task 2:** complete (`e729bb8..79ec886`, review clean).
+  - Minor, deferred: deleting a negative ID gives `Tag.BuiltIn`, not `Tag.NotFound`.
+  - Minor, deferred: `TagGraph.Apply`'s `tags` parameter is always `Tags`.
+  - Minor, deferred: `UpdateReplacesFieldsInPlace` leaves out `DisambiguationId`.
+  - Minor, deferred: nothing tests that a blank name is reported before a missing parent.
 
 ## Outstanding
 
