@@ -15,7 +15,7 @@ The solution is greenfield and being built milestone by milestone from the SDD. 
 
 - **Do not add any package** without asking the user.
 - **Do not invent scope.** Anything the SDD does not list is out of scope; propose it as a future option at most.
-- **Decisions marked "Recommended, awaiting confirmation"** (SDD §14.1) are not settled. Ask the user before building something that depends on one, and record the answer there.
+- **Decisions marked "Deferred"** (SDD §14.1) are not settled. Ask the user before building something that depends on one, and record the answer there.
 
 ## Authoritative Documents
 

@@ -4,7 +4,7 @@ namespace Erdmier.TagStudioTagEditor.Presentation.ViewModels.Shell;
 public sealed partial class MainWindowViewModel : ViewModelBase
 {
     /// <summary>The window title while no graph is open (SDD §9.1).</summary>
-    public const string StartTitle = "TagStudio — Tag Graph View";
+    public const string StartTitle = "TagStudio — Tag Editor";
 
     /// <summary>The window title.</summary>
     [ ObservableProperty ]

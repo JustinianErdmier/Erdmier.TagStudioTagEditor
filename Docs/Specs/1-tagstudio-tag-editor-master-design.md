@@ -4,19 +4,19 @@
 
 ## Document Control
 
-| Field | Value |
-| --- | --- |
-| Product | TagStudio Tag Editor |
-| Repository | `JustinianErdmier/Erdmier.TagStudioTagEditor` |
-| Status | Draft for Epic 1 (MVP) |
-| Owner | Justinian Erdmier |
-| Source specification | [`tag-graph-design-spec.md`](../UserInterfaceDesign/tag-graph-design-spec.md) ("the design spec") |
-| Design reference | [`TagGraphApp.jsx`](../UserInterfaceDesign/Prototype/TagGraphApp.jsx) ("the prototype"), also at https://claude.ai/artifact/7LaP3iyYqJX9LFYnP4mJj2 |
+| Field                | Value                                                                                                                                              |
+|----------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
+| Product              | TagStudio Tag Editor                                                                                                                               |
+| Repository           | `JustinianErdmier/Erdmier.TagStudioTagEditor`                                                                                                      |
+| Status               | Draft for Epic 1 (MVP)                                                                                                                             |
+| Owner                | Justinian Erdmier                                                                                                                                  |
+| Source specification | [`tag-graph-design-spec.md`](../UserInterfaceDesign/tag-graph-design-spec.md) ("the design spec")                                                  |
+| Design reference     | [`TagGraphApp.jsx`](../UserInterfaceDesign/Prototype/TagGraphApp.jsx) ("the prototype"), also at https://claude.ai/artifact/7LaP3iyYqJX9LFYnP4mJj2 |
 
 ### Revision History
 
-| Date | Change |
-| --- | --- |
+| Date       | Change                                                                                                                                   |
+|------------|------------------------------------------------------------------------------------------------------------------------------------------|
 | 2026-12-09 | First draft, written with the foundation wiring (milestone 1). Rulings taken without the owner are in [Appendix A](#appendix-a-rulings). |
 
 ## Table of Contents
@@ -42,56 +42,55 @@
 
 ### 1.1 Purpose
 
-This document is the contract for TagStudio Tag Editor: its behaviour, its user interface, its architecture and the conventions its code follows. When this document and any other
+This document is the contract for TagStudio Tag Editor: its behaviour, its user interface, its architecture, and the conventions its code follows. When this document and any other
 document (the design spec, a milestone plan, the prototype, a comment) disagree, this document wins. When a milestone changes behaviour, the architecture, the slice list, the view
-pairs, a file format or the folder layout, it amends this document in the same milestone.
+pairs, a file format, or the folder layout, it amends this document in the same milestone.
 
-Where this document is silent, match the design spec; where that is silent too, match the prototype. "Must" is a requirement, "should" is guidance and "may" is optional. Nothing
+Where this document is silent, match the design spec; where that is silent too, match the prototype. "Must" is a requirement, "should" is guidance, and "may" is optional. Nothing
 outside this document is in scope.
 
 ### 1.2 Definitions
 
-| Term | Meaning |
-| --- | --- |
-| Tag | A node in the graph: a TagStudio tag with the properties in §5.1. |
-| Link | A child-to-parent relationship between two tags, drawn as an arrow. |
-| Ancestors / descendants of X | X plus every tag reached by following links up / down from it. |
-| Category | A tag with `IsCategory` set. Tags *show under* categories (§5.4). |
-| Lens | The category lens: a view mode that highlights one category (§7.7). |
-| Reach | The tags a lens covers: its category and all of that category's descendants. |
-| Disambiguating parent | The one parent whose shorthand or name is appended to a tag's display name. |
-| Fresh / warm layout | A layout computed from scratch / from the current positions (§8.6). |
+| Term                         | Meaning                                                                      |
+|------------------------------|------------------------------------------------------------------------------|
+| Tag                          | A node in the graph: a TagStudio tag with the properties in §5.1.            |
+| Link                         | A child-to-parent relationship between two tags, drawn as an arrow.          |
+| Ancestors / descendants of X | X plus every tag reached by following links up / down from it.               |
+| Category                     | A tag with `IsCategory` set. Tags *show under* categories (§5.4).            |
+| Lens                         | The category lens: a view mode that highlights one category (§7.7).          |
+| Reach                        | The tags a lens covers: its category and all of that category's descendants. |
+| Disambiguating parent        | The one parent whose shorthand or name is appended to a tag's display name.  |
+| Fresh / warm layout          | A layout computed from scratch / from the current positions (§8.6).          |
 
 ### 1.3 Audience and References
 
-The owner, and Claude Code working milestone by milestone. It assumes familiarity with .NET, Avalonia and MVVM.
+The owner and Claude Code working milestone by milestone. It assumes familiarity with .NET, Avalonia and MVVM.
 
 - TagStudio source: https://github.com/TagStudioDev/TagStudio, release 9.6.4. Key files: `qt/controllers/tiles/tile_list.py` (categories), `qt/controllers/edit_tag_panel.py` (tag
-  editor), `core/library/alchemy/library.py` (tag rules) and `core/library/tag_cache.py` (inheritance, display names), all under `src/tagstudio/`.
+  editor), `core/library/alchemy/library.py` (tag rules), and `core/library/tag_cache.py` (inheritance, display names), all under `src/tagstudio/`.
 - TagStudio tag documentation: https://docs.tagstud.io/tags/
 
 ## 2. Product Overview
 
-TagStudio Tag Editor is a stand-alone Windows desktop application for building, exploring and editing a [TagStudio](https://github.com/TagStudioDev/TagStudio) tag hierarchy as an
+TagStudio Tag Editor is a stand-alone Windows desktop application for building, exploring, and editing a [TagStudio](https://github.com/TagStudioDev/TagStudio) tag hierarchy as an
 interactive graph. Tags are nodes and child-to-parent links are arrows. The app places every tag automatically.
 
 The MVP (Epic 1) reads and writes a JSON graph file only. The first published version (Epic 2) will also read and write a TagStudio library's database, pinned to one TagStudio
-release. The MVP is designed so that this can be added without reworking the domain, the layouts or the user interface (§6.5).
+release. The MVP is designed so that this can be added without reworking the domain, the layouts, or the user interface (§6.5).
 
-**Naming.** The product is *TagStudio Tag Editor*; every namespace is `Erdmier.TagStudioTagEditor.*`. The window title keeps the prototype's wording, `TagStudio — Tag Graph View`
-(§9.1).
+**Naming.** The product is *TagStudio Tag Editor*; every namespace is `Erdmier.TagStudioTagEditor.*`. The window title is `TagStudio — Tag Editor` (§9.1).
 
 ## 3. Goals and Requirements
 
 ### 3.1 In Scope (MVP)
 
 - A Windows 10 and 11 desktop app: one window, dark theme only.
-- Create, edit and delete tags, with every property in §5.1.
-- Three automatic layouts: Force-Directed (default), Hierarchical and Circular.
-- Pan, zoom centred on the cursor, Fit, select and hover highlighting.
+- Create, edit, and delete tags, with every property in §5.1.
+- Three automatic layouts: Force-Directed (default), Hierarchical, and Circular.
+- Pan, zoom centred on the cursor, Fit, select, and hover highlighting.
 - Verbatim search with an optional "Include child tags" mode, and the category lens.
-- Details sidebar, tag editor dialogue and right-click context menu.
-- New, Open, Save, Close and Load Demo, with unsaved-changes protection.
+- Details sidebar, tag editor dialogue, and right-click context menu.
+- New, Open, Save, Close, and Load Demo, with unsaved-changes protection.
 
 ### 3.2 Out of Scope
 
@@ -100,62 +99,62 @@ per tag; a light theme; translations; macOS and Linux packaging; undo and redo (
 
 ### 3.3 Non-Functional Requirements
 
-| ID | Area | Requirement |
-| --- | --- | --- |
-| NFR-1 | Fresh layout | ≤ 2 s for 500 tags and 1,000 links on a mid-range PC (4 cores, 2020 or later). |
-| NFR-2 | Warm layout | ≤ 0.5 s for the same graph. |
-| NFR-3 | Responsiveness | Layout runs off the UI thread and a newer request cancels it. A progress indicator appears after 300 ms; the old layout stays on show until the new one is ready. |
-| NFR-4 | Rendering | Pan and zoom at 60 fps with 1,000 tags. |
-| NFR-5 | Start-up | Window usable within 2 s. |
-| NFR-6 | Display scaling | Per-monitor DPI aware; crisp from 100% to 200%. |
-| NFR-7 | Reliability | Saves are atomic. A refused or failed open leaves the current graph untouched. An unhandled exception shows an error dialogue and offers to save a recovery file. |
-| NFR-8 | Accessibility | Every command is reachable by keyboard. The canvas is focusable and exposes its tags to screen readers (§9.6). |
-| NFR-9 | Strings | All user-facing text lives in resource files, in this document's exact wording. |
+| ID    | Area            | Requirement                                                                                                                                                       |
+|-------|-----------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| NFR-1 | Fresh layout    | ≤ 2 s for 500 tags and 1,000 links on a mid-range PC (4 cores, 2020 or later).                                                                                    |
+| NFR-2 | Warm layout     | ≤ 0.5 s for the same graph.                                                                                                                                       |
+| NFR-3 | Responsiveness  | Layout runs off the UI thread and a newer request cancels it. A progress indicator appears after 300 ms; the old layout stays on show until the new one is ready. |
+| NFR-4 | Rendering       | Pan and zoom at 60 fps with 1,000 tags.                                                                                                                           |
+| NFR-5 | Start-up        | Window usable within 2 s.                                                                                                                                         |
+| NFR-6 | Display scaling | Per-monitor DPI aware; crisp from 100% to 200%.                                                                                                                   |
+| NFR-7 | Reliability     | Saves are atomic. A refused or failed open leaves the current graph untouched. An unhandled exception shows an error dialogue and offers to save a recovery file. |
+| NFR-8 | Accessibility   | Every command is reachable by keyboard. The canvas is focusable and exposes its tags to screen readers (§9.6).                                                    |
+| NFR-9 | Strings         | All user-facing text lives in resource files, in this document's exact wording.                                                                                   |
 
 ### 3.4 Requirements Traceability
 
 Test projects are abbreviated: **Dom** `Domain.Tests.Unit`, **App** `Application.Tests.Unit`, **Inf** `Infrastructure.Tests.Integration`, **Pre** `Presentation.Tests.Unit`, **Arc**
 `Tests.Architecture`. **AS-n** is an acceptance scenario (§12.4).
 
-| ID | Requirement | Section | Component | Covered by |
-| --- | --- | --- | --- | --- |
-| R-1 | A tag cannot be its own parent | §5.3 | `TagGraph` | Dom |
-| R-2 | Loops are allowed and every traversal terminates | §5.3 | `TagGraph`, `TagHierarchy`, `TagCategoriser` | Dom |
-| R-3 | Display names | §5.3 | `TagGraph.DisplayName` | Dom, AS-5 |
-| R-4 | Disambiguation integrity | §5.3 | `TagGraph` | Dom, AS-5 |
-| R-5 | Built-in tags cannot be deleted | §5.3 | `TagGraph`, `DeleteTagHandler` | Dom, App |
-| R-6 | Deleting a tag cleans up every reference | §5.3 | `TagGraph` | Dom |
-| R-7 | Removing a parent keeps exclusions | §5.3 | `TagGraph` | Dom |
-| R-8 | Category grouping matches TagStudio | §5.4 | `TagCategoriser` | Dom (parity fixtures) |
-| R-9 | Inheritance matches TagStudio | §5.5 | `TagHierarchy` | Dom |
-| FR-1 | Starts with no graph open | §7.1 | `CanvasOverlayView` | Pre, AS-1 |
-| FR-2 | Empty-graph message | §7.1 | `CanvasOverlayView` | Pre |
-| FR-3 | Window title and counts | §9.1 | `MainWindowViewModel` | Pre, AS-7 |
-| FR-4 | Unsaved changes are protected | §7.2 | `DocumentService` | Pre, AS-7 |
-| FR-5 | What counts as a change | §7.2 | `DocumentService` | Pre, AS-3 |
-| FR-6 | Opening resets the view | §7.2 | `GraphViewModel` | Pre, AS-2 |
-| FR-7 | File menu and shortcuts | §7.2 | `MenuBarViewModel` | Pre, AS-1, AS-7, AS-8 |
-| FR-8 | Toolbar | §9.3 | `ToolbarViewModel` | Pre |
-| FR-9 | Canvas interaction | §7.3 | `GraphCanvas`, `GraphViewport` | Pre, AS-4, AS-10 |
-| FR-10 | Context menu | §7.4 | `GraphContextMenuView` | Pre, AS-6 |
-| FR-11 | Details sidebar | §7.5 | `SidebarViewModel` | Pre, AS-4 |
-| FR-12 | Tag editor | §7.6 | `TagEditorViewModel` | Pre, AS-5 |
-| FR-13 | Delete confirmation | §7.6 | `DialogService` | Pre |
-| FR-14 | Search | §7.7 | `TagSearch` | Dom, Pre |
-| FR-15 | Category lens | §7.7 | `CategoryLens` | Dom, Pre, AS-6 |
-| FR-16 | Toasts, legend and hint bar | §7.8 | `ToastHostViewModel`, `LegendViewModel` | Pre |
-| FR-17 | Graph file: save | §6.2 | `JsonGraphStore` | Inf, AS-8 |
-| FR-18 | Graph file: validation and repair | §6.3 | `GraphFileReader` | Inf, AS-9 |
-| FR-19 | Three layouts and their invariants | §8 | `ILayoutEngine` | Dom |
-| FR-20 | When the layout runs | §8.6 | `LayoutCoordinator` | Pre, AS-3 |
-| FR-21 | Fit | §8.7 | `FitCalculator` | Dom, AS-2, AS-10 |
-| FR-22 | Visual design | §10 | `GraphCanvas` | Pre, app check |
-| NFR-1, 2 | Layout times | §8.8 | `ILayoutEngine` | Dom (opt-in performance test) |
-| NFR-3 | Layout off the UI thread | §4.8 | `BackgroundBehaviour`, `LayoutCoordinator` | App, Pre |
-| NFR-4, 5, 6 | Rendering, start-up, scaling | §10.5 | `GraphCanvas` | App check, recorded in the ledger |
-| NFR-7 | Reliability | §6.2, §11 | `JsonGraphStore`, `CrashHandler` | Inf, Pre, AS-9 |
-| NFR-8 | Accessibility | §9.6 | `GraphCanvasAutomationPeer` | Pre |
-| NFR-9 | Strings in resources | §9.7 | `Strings.resx` | Arc |
+| ID          | Requirement                                      | Section   | Component                                    | Covered by                        |
+|-------------|--------------------------------------------------|-----------|----------------------------------------------|-----------------------------------|
+| R-1         | A tag cannot be its own parent                   | §5.3      | `TagGraph`                                   | Dom                               |
+| R-2         | Loops are allowed and every traversal terminates | §5.3      | `TagGraph`, `TagHierarchy`, `TagCategoriser` | Dom                               |
+| R-3         | Display names                                    | §5.3      | `TagGraph.DisplayName`                       | Dom, AS-5                         |
+| R-4         | Disambiguation integrity                         | §5.3      | `TagGraph`                                   | Dom, AS-5                         |
+| R-5         | Built-in tags cannot be deleted                  | §5.3      | `TagGraph`, `DeleteTagHandler`               | Dom, App                          |
+| R-6         | Deleting a tag cleans up every reference         | §5.3      | `TagGraph`                                   | Dom                               |
+| R-7         | Removing a parent keeps exclusions               | §5.3      | `TagGraph`                                   | Dom                               |
+| R-8         | Category grouping matches TagStudio              | §5.4      | `TagCategoriser`                             | Dom (parity fixtures)             |
+| R-9         | Inheritance matches TagStudio                    | §5.5      | `TagHierarchy`                               | Dom                               |
+| FR-1        | Starts with no graph open                        | §7.1      | `CanvasOverlayView`                          | Pre, AS-1                         |
+| FR-2        | Empty-graph message                              | §7.1      | `CanvasOverlayView`                          | Pre                               |
+| FR-3        | Window title and counts                          | §9.1      | `MainWindowViewModel`                        | Pre, AS-7                         |
+| FR-4        | Unsaved changes are protected                    | §7.2      | `DocumentService`                            | Pre, AS-7                         |
+| FR-5        | What counts as a change                          | §7.2      | `DocumentService`                            | Pre, AS-3                         |
+| FR-6        | Opening resets the view                          | §7.2      | `GraphViewModel`                             | Pre, AS-2                         |
+| FR-7        | File menu and shortcuts                          | §7.2      | `MenuBarViewModel`                           | Pre, AS-1, AS-7, AS-8             |
+| FR-8        | Toolbar                                          | §9.3      | `ToolbarViewModel`                           | Pre                               |
+| FR-9        | Canvas interaction                               | §7.3      | `GraphCanvas`, `GraphViewport`               | Pre, AS-4, AS-10                  |
+| FR-10       | Context menu                                     | §7.4      | `GraphContextMenuView`                       | Pre, AS-6                         |
+| FR-11       | Details sidebar                                  | §7.5      | `SidebarViewModel`                           | Pre, AS-4                         |
+| FR-12       | Tag editor                                       | §7.6      | `TagEditorViewModel`                         | Pre, AS-5                         |
+| FR-13       | Delete confirmation                              | §7.6      | `DialogService`                              | Pre                               |
+| FR-14       | Search                                           | §7.7      | `TagSearch`                                  | Dom, Pre                          |
+| FR-15       | Category lens                                    | §7.7      | `CategoryLens`                               | Dom, Pre, AS-6                    |
+| FR-16       | Toasts, legend and hint bar                      | §7.8      | `ToastHostViewModel`, `LegendViewModel`      | Pre                               |
+| FR-17       | Graph file: save                                 | §6.2      | `JsonGraphStore`                             | Inf, AS-8                         |
+| FR-18       | Graph file: validation and repair                | §6.3      | `GraphFileReader`                            | Inf, AS-9                         |
+| FR-19       | Three layouts and their invariants               | §8        | `ILayoutEngine`                              | Dom                               |
+| FR-20       | When the layout runs                             | §8.6      | `LayoutCoordinator`                          | Pre, AS-3                         |
+| FR-21       | Fit                                              | §8.7      | `FitCalculator`                              | Dom, AS-2, AS-10                  |
+| FR-22       | Visual design                                    | §10       | `GraphCanvas`                                | Pre, app check                    |
+| NFR-1, 2    | Layout times                                     | §8.8      | `ILayoutEngine`                              | Dom (opt-in performance test)     |
+| NFR-3       | Layout off the UI thread                         | §4.8      | `BackgroundBehaviour`, `LayoutCoordinator`   | App, Pre                          |
+| NFR-4, 5, 6 | Rendering, start-up, scaling                     | §10.5     | `GraphCanvas`                                | App check, recorded in the ledger |
+| NFR-7       | Reliability                                      | §6.2, §11 | `JsonGraphStore`, `CrashHandler`             | Inf, Pre, AS-9                    |
+| NFR-8       | Accessibility                                    | §9.6      | `GraphCanvasAutomationPeer`                  | Pre                               |
+| NFR-9       | Strings in resources                             | §9.7      | `Strings.resx`                               | Arc                               |
 
 ## 4. Architecture
 
@@ -203,32 +202,32 @@ Avalonia 12 with the Fluent 2 theme, dark variant only, and CommunityToolkit.Mvv
 
 A slice lives under `Application/Features/<Area>/<UseCase>/` and holds its message, handler, validator and result types, one type per file. The MVP slices:
 
-| Area | Use case | Message | Returns |
-| --- | --- | --- | --- |
-| Documents | OpenGraph | `OpenGraphCommand(GraphLocation Location)` | `ErrorOr<OpenedGraph>` (document and repairs) |
-| Documents | SaveGraph | `SaveGraphCommand(GraphDocument Document, GraphLocation Location)` | `ErrorOr<Success>` |
-| Documents | LoadDemoGraph | `LoadDemoGraphQuery()` | `ErrorOr<GraphDocument>` |
-| Documents | SaveRecoveryCopy | `SaveRecoveryCopyCommand(GraphDocument Document)` | `ErrorOr<string>` (the path) |
-| Editing | CreateTag | `CreateTagCommand(TagGraph Graph, TagDraft Draft)` | `ErrorOr<TagEdit>` |
-| Editing | UpdateTag | `UpdateTagCommand(TagGraph Graph, int TagId, TagDraft Draft)` | `ErrorOr<TagEdit>` |
-| Editing | DeleteTag | `DeleteTagCommand(TagGraph Graph, int TagId)` | `ErrorOr<TagEdit>` |
-| Layout | ArrangeGraph | `ArrangeGraphQuery(LayoutRequest Request)` | `ErrorOr<LayoutResult>` |
+| Area      | Use case         | Message                                                            | Returns                                       |
+|-----------|------------------|--------------------------------------------------------------------|-----------------------------------------------|
+| Documents | OpenGraph        | `OpenGraphCommand(GraphLocation Location)`                         | `ErrorOr<OpenedGraph>` (document and repairs) |
+| Documents | SaveGraph        | `SaveGraphCommand(GraphDocument Document, GraphLocation Location)` | `ErrorOr<Success>`                            |
+| Documents | LoadDemoGraph    | `LoadDemoGraphQuery()`                                             | `ErrorOr<GraphDocument>`                      |
+| Documents | SaveRecoveryCopy | `SaveRecoveryCopyCommand(GraphDocument Document)`                  | `ErrorOr<string>` (the path)                  |
+| Editing   | CreateTag        | `CreateTagCommand(TagGraph Graph, TagDraft Draft)`                 | `ErrorOr<TagEdit>`                            |
+| Editing   | UpdateTag        | `UpdateTagCommand(TagGraph Graph, int TagId, TagDraft Draft)`      | `ErrorOr<TagEdit>`                            |
+| Editing   | DeleteTag        | `DeleteTagCommand(TagGraph Graph, int TagId)`                      | `ErrorOr<TagEdit>`                            |
+| Layout    | ArrangeGraph     | `ArrangeGraphQuery(LayoutRequest Request)`                         | `ErrorOr<LayoutResult>`                       |
 
 `TagEdit` holds the new `TagGraph` and the affected tag's ID. Because every edit is a command that returns a new immutable graph, undo can be added later as a stack of graphs (D4).
 
-Search, the lens, categories and display names are **not** slices. They are pure, linear Domain functions over a graph already in memory, and the view models call them directly on
+Search, the lens, categories, and display names are **not** slices. They are pure, linear Domain functions over a graph already in memory, and the view models call them directly on
 each keystroke or selection.
 
 ### 4.5 Abstractions
 
 Application declares the seams in `Common/Abstractions/`; Infrastructure implements them:
 
-| Abstraction | Purpose | Implementation |
-| --- | --- | --- |
-| `System.IO.Abstractions.IFileSystem` | Every file-system read and write | `FileSystem` |
-| `TimeProvider` | Timestamps (UTC) and timers | `TimeProvider.System` |
-| `IAppDataPaths` | The per-user locations (§4.7) | `AppDataPaths` |
-| `IGraphStore` | Load and save a graph document (§6.1) | `JsonGraphStore`; a TagStudio library store in Epic 2 |
+| Abstraction                          | Purpose                               | Implementation                                        |
+|--------------------------------------|---------------------------------------|-------------------------------------------------------|
+| `System.IO.Abstractions.IFileSystem` | Every file-system read and write      | `FileSystem`                                          |
+| `TimeProvider`                       | Timestamps (UTC) and timers           | `TimeProvider.System`                                 |
+| `IAppDataPaths`                      | The per-user locations (§4.7)         | `AppDataPaths`                                        |
+| `IGraphStore`                        | Load and save a graph document (§6.1) | `JsonGraphStore`; a TagStudio library store in Epic 2 |
 
 Domain declares `ILayoutEngine` (§8.1). Presentation keeps its own seams in `Presentation/Common/`: `IDialogService` (file pickers, confirmations, the tag editor), `IToastService`,
 `ILabelMeasurer` (text widths; §8.2) and `IUiDispatcher`.
@@ -237,14 +236,14 @@ Domain declares `ILayoutEngine` (§8.1). Presentation keeps its own seams in `Pr
 
 All versions live in `Directory.Packages.props` (central package management, transitive pinning on). No package is added without the owner's agreement.
 
-| Layer | Packages |
-| --- | --- |
-| All | JetBrains.Annotations |
-| Domain | Ardalis.SmartEnum, ErrorOr |
-| Application | Mediator.Abstractions + Mediator.SourceGenerator, FluentValidation (+ DI extensions), System.IO.Abstractions |
-| Infrastructure | Microsoft.Extensions.Logging, Serilog, Serilog.Extensions.Logging, Serilog.Sinks.File, System.IO.Abstractions |
-| Presentation | Avalonia + Avalonia.Desktop + Avalonia.Themes.Fluent2 12.2, CommunityToolkit.Mvvm, Microsoft.Extensions.DependencyInjection, AvaloniaUI.DiagnosticsSupport (Debug only) |
-| Tests | xunit.v3, xunit.runner.visualstudio, Avalonia.Headless, Shouldly, NSubstitute, System.IO.Abstractions.TestingHelpers, NetArchTest.Rules, Microsoft.CodeAnalysis.CSharp |
+| Layer          | Packages                                                                                                                                                                |
+|----------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| All            | JetBrains.Annotations                                                                                                                                                   |
+| Domain         | Ardalis.SmartEnum, ErrorOr                                                                                                                                              |
+| Application    | Mediator.Abstractions + Mediator.SourceGenerator, FluentValidation (+ DI extensions), System.IO.Abstractions                                                            |
+| Infrastructure | Microsoft.Extensions.Logging, Serilog, Serilog.Extensions.Logging, Serilog.Sinks.File, System.IO.Abstractions                                                           |
+| Presentation   | Avalonia + Avalonia.Desktop + Avalonia.Themes.Fluent2 12.2, CommunityToolkit.Mvvm, Microsoft.Extensions.DependencyInjection, AvaloniaUI.DiagnosticsSupport (Debug only) |
+| Tests          | xunit.v3, xunit.runner.visualstudio, Avalonia.Headless, Shouldly, NSubstitute, System.IO.Abstractions.TestingHelpers, NetArchTest.Rules, Microsoft.CodeAnalysis.CSharp  |
 
 .NET 11 includes the dependency-injection and logging *abstractions*, so referencing those two packages explicitly is an error (`NU1510`). JSON uses the base library's
 `System.Text.Json` with a source-generated context.
@@ -256,9 +255,9 @@ projects), `EnforceCodeStyleInBuild`, deterministic builds. Tests run on Microso
 
 Per-user data lives under `%LOCALAPPDATA%\TagStudioTagEditor\`. Graph files live wherever the user saves them.
 
-| Path | Content |
-| --- | --- |
-| `Logs\app-yyyyMMdd.log` | Rolling daily log, seven files kept (§11.2) |
+| Path                                      | Content                                             |
+|-------------------------------------------|-----------------------------------------------------|
+| `Logs\app-yyyyMMdd.log`                   | Rolling daily log, seven files kept (§11.2)         |
 | `Recovery\recovery-yyyyMMddTHHmmssZ.json` | A graph rescued after an unexpected failure (§11.1) |
 
 The MVP has no settings file.
@@ -299,37 +298,37 @@ Every rule in this section mirrors TagStudio 9.6.4. Do not simplify or "improve"
 
 ### 5.1 Types
 
-| Type | Shape |
-| --- | --- |
-| `Tag` | Immutable record; fields below. |
-| `TagLink` | `readonly record struct (int ChildId, int ParentId)`. Many-to-many; duplicates are ignored. |
-| `TagGraph` | Immutable. `Tags` (in insertion order), `Links` (in insertion order), and indexes built once: `ById`, `ParentsOf`, `ChildrenOf`. Every edit returns a new graph. |
-| `TagDraft` | The editor's values for a tag: the tag's fields less `Id`, plus `ParentIds` and `ExcludesItself`. |
-| `TagCategories` | `(ISet<int> Shown, ISet<int> OptedOut, bool Uncategorised)`; see §5.4. |
-| `LayoutKind` | Smart enum whose names are the file format's: `Force-Directed`, `Hierarchical`, `Circular`. |
+| Type            | Shape                                                                                                                                                            |
+|-----------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `Tag`           | Immutable record; fields below.                                                                                                                                  |
+| `TagLink`       | `readonly record struct (int ChildId, int ParentId)`. Many-to-many; duplicates are ignored.                                                                      |
+| `TagGraph`      | Immutable. `Tags` (in insertion order), `Links` (in insertion order), and indexes built once: `ById`, `ParentsOf`, `ChildrenOf`. Every edit returns a new graph. |
+| `TagDraft`      | The editor's values for a tag: the tag's fields less `Id`, plus `ParentIds` and `ExcludesItself`.                                                                |
+| `TagCategories` | `(ISet<int> Shown, ISet<int> OptedOut, bool Uncategorised)`; see §5.4.                                                                                           |
+| `LayoutKind`    | Smart enum whose names are the file format's: `Force-Directed`, `Hierarchical`, `Circular`.                                                                      |
 
 Insertion order matters: the layouts and the z-order of tags depend on it.
 
-| `Tag` field | Type | Rules |
-| --- | --- | --- |
-| `Id` | `int` | Unique, non-negative. IDs 0–998 are built-in. A new tag gets `max(999, highest ID) + 1`, so user tags start at 1000. |
-| `Name` | `string` | Required, trimmed, non-empty. Need not be unique. |
-| `Shorthand` | `string` | Trimmed; empty when absent. |
-| `Aliases` | `IReadOnlyList<string>` | Trimmed; empty entries dropped. |
-| `IsCategory` | `bool` | See §5.4. |
-| `IsHidden` | `bool` | Hides the tag's *files* from TagStudio searches. The tag itself is always shown. |
-| `DisambiguationId` | `int?` | At most one; must be one of the tag's parents. |
-| `ExclusionIds` | `IReadOnlyList<int>` | Categories the tag opts out of. May hold the tag's own ID. |
+| `Tag` field        | Type                    | Rules                                                                                                                |
+|--------------------|-------------------------|----------------------------------------------------------------------------------------------------------------------|
+| `Id`               | `int`                   | Unique, non-negative. IDs 0–998 are built-in. A new tag gets `max(999, highest ID) + 1`, so user tags start at 1000. |
+| `Name`             | `string`                | Required, trimmed, non-empty. Need not be unique.                                                                    |
+| `Shorthand`        | `string`                | Trimmed; empty when absent.                                                                                          |
+| `Aliases`          | `IReadOnlyList<string>` | Trimmed; empty entries dropped.                                                                                      |
+| `IsCategory`       | `bool`                  | See §5.4.                                                                                                            |
+| `IsHidden`         | `bool`                  | Hides the tag's *files* from TagStudio searches. The tag itself is always shown.                                     |
+| `DisambiguationId` | `int?`                  | At most one; must be one of the tag's parents.                                                                       |
+| `ExclusionIds`     | `IReadOnlyList<int>`    | Categories the tag opts out of. May hold the tag's own ID.                                                           |
 
 ### 5.2 Operations
 
 `TagGraph` is the only type that changes a graph, and its constructor-side checks mean an invalid graph cannot exist.
 
-| Operation | Enforces |
-| --- | --- |
-| `Create(TagDraft)` → `ErrorOr<TagEdit>` | Assigns the ID, drops self and duplicate parents, clears a disambiguation that is not a parent, and turns `ExcludesItself` into the new ID in `ExclusionIds` |
-| `Update(int, TagDraft)` → `ErrorOr<TagEdit>` | As above, and replaces the tag's parent links. Every other tag is unchanged. |
-| `Delete(int)` → `ErrorOr<TagEdit>` | R-5 and R-6. `Tag.BuiltIn` for IDs 0–998, `Tag.NotFound` for an unknown ID |
+| Operation                                    | Enforces                                                                                                                                                     |
+|----------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `Create(TagDraft)` → `ErrorOr<TagEdit>`      | Assigns the ID, drops self and duplicate parents, clears a disambiguation that is not a parent, and turns `ExcludesItself` into the new ID in `ExclusionIds` |
+| `Update(int, TagDraft)` → `ErrorOr<TagEdit>` | As above, and replaces the tag's parent links. Every other tag is unchanged.                                                                                 |
+| `Delete(int)` → `ErrorOr<TagEdit>`           | R-5 and R-6. `Tag.BuiltIn` for IDs 0–998, `Tag.NotFound` for an unknown ID                                                                                   |
 
 ### 5.3 Rules
 
@@ -451,25 +450,25 @@ success toast.
 
 The file is refused with one of these messages in an error toast, and the current graph is left untouched:
 
-| Code | Condition | Message |
-| --- | --- | --- |
-| `GraphFile.NotJson` | Not valid JSON | This file isn't valid JSON. |
-| `GraphFile.WrongFormat` | `format` missing or different | This isn't a tag graph file (missing "format": "tagstudio-tag-graph"). |
-| `GraphFile.NewerVersion` | `version` not a number, or above 1 | This file was saved by a newer version ({version}) of the tag graph. |
-| `GraphFile.NoTags` | `tags` missing or not an array | This file has no tag list. |
-| `GraphFile.DuplicateId` | Two tags share an ID | Two tags share the ID {id}. |
+| Code                     | Condition                          | Message                                                                |
+|--------------------------|------------------------------------|------------------------------------------------------------------------|
+| `GraphFile.NotJson`      | Not valid JSON                     | This file isn't valid JSON.                                            |
+| `GraphFile.WrongFormat`  | `format` missing or different      | This isn't a tag graph file (missing "format": "tagstudio-tag-graph"). |
+| `GraphFile.NewerVersion` | `version` not a number, or above 1 | This file was saved by a newer version ({version}) of the tag graph.   |
+| `GraphFile.NoTags`       | `tags` missing or not an array     | This file has no tag list.                                             |
+| `GraphFile.DuplicateId`  | Two tags share an ID               | Two tags share the ID {id}.                                            |
 
 Anything else opens. Repairs are listed once each in a warning toast ("Fixed while opening: …"):
 
-| Problem | Repair | Wording |
-| --- | --- | --- |
-| No valid non-negative integer ID | Tag skipped | skipped a tag without a valid ID |
-| Empty name | Tag skipped | skipped tag {id}, which has no name |
-| Link to a missing tag | Link skipped | skipped a link to a missing tag |
-| Link from a tag to itself | Link skipped | skipped a tag set as its own parent |
-| Duplicate link | Dropped | (silent) |
-| `disambiguationId` is not a parent | Cleared | cleared {name}'s disambiguation (not one of its parents) |
-| Non-integer exclusions, non-string aliases | Dropped | (silent) |
+| Problem                                    | Repair       | Wording                                                  |
+|--------------------------------------------|--------------|----------------------------------------------------------|
+| No valid non-negative integer ID           | Tag skipped  | skipped a tag without a valid ID                         |
+| Empty name                                 | Tag skipped  | skipped tag {id}, which has no name                      |
+| Link to a missing tag                      | Link skipped | skipped a link to a missing tag                          |
+| Link from a tag to itself                  | Link skipped | skipped a tag set as its own parent                      |
+| Duplicate link                             | Dropped      | (silent)                                                 |
+| `disambiguationId` is not a parent         | Cleared      | cleared {name}'s disambiguation (not one of its parents) |
+| Non-integer exclusions, non-string aliases | Dropped      | (silent)                                                 |
 
 The reader works on a `JsonDocument`, not on strict deserialisation, because one wrongly typed field must not refuse the whole file.
 
@@ -504,9 +503,9 @@ The MVP must not build this. It is designed here so the MVP leaves room for it. 
   refuse any other with a message naming both. Never migrate a library.
 - **Mapping.** Tags ↔ `tags` (`id`, `name`, `shorthand`, `is_category`, `is_hidden`, `disambiguation_id`); links ↔ `tag_parents` (`parent_id`, `child_id`); aliases ↔ `tag_aliases`;
   exclusions ↔ the category exclusions table. Confirm every name against the pinned release's models.
-- **Preservation.** Leave colours (`color_namespace`, `color_slug`), `icon`, entries, fields and folders untouched on every write, carrying what is needed in
+- **Preservation.** Leave colours (`color_namespace`, `color_slug`), `icon`, entries, fields, and folders untouched on every write, carrying what is needed in
   `GraphDocument.Preserved`.
-- **Semantics.** Port `Library.add_tag`, `update_tag`, `remove_tag`, `update_parent_tags` and `update_aliases`. Deleting a tag also removes it from every file that has it, and the
+- **Semantics.** Port `Library.add_tag`, `update_tag`, `remove_tag`, `update_parent_tags`, and `update_aliases`. Deleting a tag also removes it from every file that has it, and the
   confirmation must say so.
 - **Safety.** One transaction per save; one backup per session before the first write; detect a library that changed on disk, and reload or refuse rather than overwrite.
 - **Testing.** Fixtures created by the pinned TagStudio release.
@@ -515,24 +514,24 @@ The MVP must not build this. It is designed here so the MVP leaves room for it. 
 
 ### 7.1 Start-Up (FR-1, FR-2)
 
-The app opens with no graph. The canvas is blank but for a centred message and three buttons, **+ New Tag**, **Open…** and **Load Demo**:
+The app opens with no graph. The canvas is blank but for a centred message and three buttons, **+ New Tag**, **Open…**, and **Load Demo**:
 
-| State | Heading | Line |
-| --- | --- | --- |
-| Nothing open | No graph open | Create a tag, open a saved tag graph (.json), or load the demo graph to explore. |
-| Open but empty | This graph is empty | Add a tag to start building it, or open a saved tag graph (.json) instead. |
+| State          | Heading             | Line                                                                             |
+|----------------|---------------------|----------------------------------------------------------------------------------|
+| Nothing open   | No graph open       | Create a tag, open a saved tag graph (.json), or load the demo graph to explore. |
+| Open but empty | This graph is empty | Add a tag to start building it, or open a saved tag graph (.json) instead.       |
 
 ### 7.2 Documents (FR-4 to FR-7)
 
-| File menu item | Shortcut | Behaviour |
-| --- | --- | --- |
-| New | `Ctrl+N` | An empty, untitled graph |
-| Open… | `Ctrl+O` | A dialogue filtered to `*.json`, then §6.3 |
-| Save | `Ctrl+S` | §6.2 |
-| Save As… | `Ctrl+Shift+S` | §6.2 (D5) |
-| Close | — | Back to the start screen; disabled when nothing is open |
-| Load Demo | — | The demo graph (§5.6), untitled |
-| Exit | `Alt+F4` | Closes the app |
+| File menu item | Shortcut       | Behaviour                                               |
+|----------------|----------------|---------------------------------------------------------|
+| New            | `Ctrl+N`       | An empty, untitled graph                                |
+| Open…          | `Ctrl+O`       | A dialogue filtered to `*.json`, then §6.3              |
+| Save           | `Ctrl+S`       | §6.2                                                    |
+| Save As…       | `Ctrl+Shift+S` | §6.2 (D5)                                               |
+| Close          | —              | Back to the start screen; disabled when nothing is open |
+| Load Demo      | —              | The demo graph (§5.6), untitled                         |
+| Exit           | `Alt+F4`       | Closes the app                                          |
 
 - **Unsaved changes (FR-4).** New, Open, Close, Load Demo, Exit and the window's close button ask first: "Discard unsaved changes?", with **Save**, **Discard changes** and
   **Cancel** (D6). Save goes on only if the save succeeds. Save is disabled in the prompt when the graph has no tags, because an empty graph cannot be saved.
@@ -541,16 +540,16 @@ The app opens with no graph. The canvas is blank but for a centred message and t
 
 ### 7.3 Canvas Interaction (FR-9)
 
-| Input | Result |
-| --- | --- |
-| Hover a tag | Pointer cursor; the tag glows and its lines highlight |
-| Click a tag / empty canvas | Select it and open the sidebar / deselect and close the sidebar |
-| Double-click a tag | Open the editor for it |
-| Right-click a tag | Select it and open its context menu |
-| Mouse wheel | Zoom by ×1.08 or ×0.92, keeping the point under the cursor fixed |
-| − and + buttons | Zoom by ×0.85 or ×1.15 about the centre of the visible canvas |
-| `Alt`+left-drag, middle-drag | Pan. Left-drag on empty canvas also pans (D8). |
-| `Esc` | Close any open menu, then the lens |
+| Input                        | Result                                                           |
+|------------------------------|------------------------------------------------------------------|
+| Hover a tag                  | Pointer cursor; the tag glows and its lines highlight            |
+| Click a tag / empty canvas   | Select it and open the sidebar / deselect and close the sidebar  |
+| Double-click a tag           | Open the editor for it                                           |
+| Right-click a tag            | Select it and open its context menu                              |
+| Mouse wheel                  | Zoom by ×1.08 or ×0.92, keeping the point under the cursor fixed |
+| − and + buttons              | Zoom by ×0.85 or ×1.15 about the centre of the visible canvas    |
+| `Alt`+left-drag, middle-drag | Pan. Left-drag on empty canvas also pans (D8).                   |
+| `Esc`                        | Close any open menu, then the lens                               |
 
 - Zoom is clamped to 10%–300%. Tags cannot be dragged.
 - **Keeping the selection visible.** When selecting a tag would leave it under the sidebar, pan just enough to keep it 24 px clear.
@@ -603,12 +602,12 @@ the matches plus all their descendants.
 
 **The category lens** for category C works on four sets, computed by `CategoryLens`:
 
-| Set | Definition |
-| --- | --- |
-| Reach | C and all its descendants |
-| Members | Tags in reach whose shown categories include C |
+| Set       | Definition                                           |
+|-----------|------------------------------------------------------|
+| Reach     | C and all its descendants                            |
+| Members   | Tags in reach whose shown categories include C       |
 | Opted out | Tags in reach that would show under C but exclude it |
-| On path | Reach ∩ (members and all their ancestors) |
+| On path   | Reach ∩ (members and all their ancestors)            |
 
 - **Drawing** is in §10.3. While a lens is open it takes over dimming from search and selection.
 - **Opening** a lens fits the view to the reach, clear of the sidebar.
@@ -698,13 +697,13 @@ grows by ×1.05 until every minimum gap holds (D15).
 
 ### 8.6 When the Layout Runs (FR-20)
 
-| Trigger | Layout | View |
-| --- | --- | --- |
-| Open, Load Demo, New, first tag added to an empty graph | Fresh | Fit |
-| Switch layout, or click the active layout button | Fresh | Fit |
-| Canvas resized (after 150 ms without a further resize) | Fresh | Fit |
-| An edit that changes the layout signature | Warm (Force-Directed) or fresh (others) | Unchanged |
-| Any other edit (aliases, Is Hidden) | None | Unchanged |
+| Trigger                                                 | Layout                                  | View      |
+|---------------------------------------------------------|-----------------------------------------|-----------|
+| Open, Load Demo, New, first tag added to an empty graph | Fresh                                   | Fit       |
+| Switch layout, or click the active layout button        | Fresh                                   | Fit       |
+| Canvas resized (after 150 ms without a further resize)  | Fresh                                   | Fit       |
+| An edit that changes the layout signature               | Warm (Force-Directed) or fresh (others) | Unchanged |
+| Any other edit (aliases, Is Hidden)                     | None                                    | Unchanged |
 
 **Layout signature**: the sorted tag IDs each with its rounded width, plus the sorted links, plus (Force-Directed only) each tag's shown categories. So renaming a tag, changing a
 disambiguating parent or its shorthand, adding or removing a tag or link, and (Force-Directed) changing Is Category or category visibility all re-run the layout.
@@ -727,16 +726,19 @@ pure and lives in Domain.
 A line-by-line port will not meet NFR-1. The prototype, run in Node 22 on a generated graph of 100 tags and 200 links, took about 5 s for Force-Directed and 12 s for Hierarchical:
 a fifth of the required graph, at several times the budget. The C# engine must therefore change the *data structures* but not the *results*:
 
-| Hot spot | Prototype | Required approach |
-| --- | --- | --- |
-| Repulsion | Every pair, O(N²) | A uniform grid of cell size 2.5k. The force is zero beyond 2.5k, so this is exact, not an approximation. |
-| Overlap passes | Every pair, up to 200 × 40 times | A uniform grid sized to the largest node plus its gap |
-| Line clearing | Every tag × link × segment | A uniform grid over segment bounding boxes |
-| Crossing counts when swapping | Every pair of segments, recounted for the whole row per swap | Count only the two swapped tags' links: the change in crossings is local |
-| Categories | Recomputed per tag per call | Cached per `TagGraph` |
+| Hot spot                      | Prototype                                                    | Required approach                                                                                        |
+|-------------------------------|--------------------------------------------------------------|----------------------------------------------------------------------------------------------------------|
+| Repulsion                     | Every pair, O(N²)                                            | A uniform grid of cell size 2.5k. The force is zero beyond 2.5k, so this is exact, not an approximation. |
+| Overlap passes                | Every pair, up to 200 × 40 times                             | A uniform grid sized to the largest node plus its gap                                                    |
+| Line clearing                 | Every tag × link × segment                                   | A uniform grid over segment bounding boxes                                                               |
+| Crossing counts when swapping | Every pair of segments, recounted for the whole row per swap | Count only the two swapped tags' links: the change in crossings is local                                 |
+| Categories                    | Recomputed per tag per call                                  | Cached per `TagGraph`                                                                                    |
 
-Visit grid candidates in index order, so floating-point sums match the all-pairs version; a test compares the two. Barnes–Hut is not planned: the cut-off already makes repulsion
-local. Milestone 4 measures 500 tags with 1,000 links and records the figures in its ledger.
+Visit grid candidates in index order, so floating-point sums match the all-pairs version; a test compares the two. Milestone 4 measures 500 tags with 1,000 links and records the
+figures in its ledger.
+
+**Possible future solution.** One exact algorithm serves every size for now (D11). If large graphs still perform poorly, switch to a faster, approximate algorithm (such as
+Barnes–Hut) above a size threshold. The costs: a second algorithm to build and test, and layouts that change as a graph crosses the threshold.
 
 ## 9. User Interface
 
@@ -750,7 +752,7 @@ Standard Windows title bar (D9); 1280 × 800 by default, 960 × 600 at least. `M
 4. **Details sidebar**, 270 px, *overlaying* the canvas's right edge, so opening it never resizes the canvas.
 5. **Overlays** on the canvas: legend bottom-left, hint bar bottom-right, toasts top-right, start message centred.
 
-The title is `TagStudio — Tag Graph View` with nothing open; `TagStudio — Tag Graph View — {file name or Untitled}` once a graph is open; and a trailing `  •` while there are
+The title is `TagStudio — Tag Editor` with nothing open; `TagStudio — Tag Editor — {file name or Untitled}` once a graph is open; and a trailing `  •` while there are
 unsaved changes.
 
 ### 9.2 View Composition
@@ -758,19 +760,19 @@ unsaved changes.
 Every public `*ViewModel` has a `*View.axaml` at the parallel path under `Views/` and vice versa (architecture-tested). `MainWindow` is the one exception, and the Avalonia `App`
 under `Core/Views/` is not a view. Planned pairs:
 
-| View model | Region |
-| --- | --- |
-| `Shell/MainWindowViewModel` | Window chrome and title |
-| `Shell/MenuBarViewModel` | File menu and counts |
-| `Shell/ToolbarViewModel` | Search, lens chip, layouts, zoom, New Tag |
-| `Graph/GraphViewModel` | The canvas: selection, hover, search, lens, zoom and pan |
-| `Graph/GraphContextMenuViewModel` | The context menu |
-| `Graph/CanvasOverlayViewModel` | Start and empty messages |
-| `Graph/LegendViewModel` | The legend and hint bar |
-| `Sidebar/SidebarViewModel` | The details sidebar |
-| `Editor/TagEditorViewModel` | The tag editor dialogue |
-| `Dialogs/ConfirmDialogViewModel` | Discard, delete and error prompts |
-| `Toasts/ToastHostViewModel` | The toast stack |
+| View model                        | Region                                                   |
+|-----------------------------------|----------------------------------------------------------|
+| `Shell/MainWindowViewModel`       | Window chrome and title                                  |
+| `Shell/MenuBarViewModel`          | File menu and counts                                     |
+| `Shell/ToolbarViewModel`          | Search, lens chip, layouts, zoom, New Tag                |
+| `Graph/GraphViewModel`            | The canvas: selection, hover, search, lens, zoom and pan |
+| `Graph/GraphContextMenuViewModel` | The context menu                                         |
+| `Graph/CanvasOverlayViewModel`    | Start and empty messages                                 |
+| `Graph/LegendViewModel`           | The legend and hint bar                                  |
+| `Sidebar/SidebarViewModel`        | The details sidebar                                      |
+| `Editor/TagEditorViewModel`       | The tag editor dialogue                                  |
+| `Dialogs/ConfirmDialogViewModel`  | Discard, delete and error prompts                        |
+| `Toasts/ToastHostViewModel`       | The toast stack                                          |
 
 Rows and chips are plain models under `Presentation/Models/`. `GraphCanvas` (custom drawing) lives in `Presentation/Controls/`.
 
@@ -793,13 +795,13 @@ destructive button is never the default. Document shortcuts do nothing while a d
 
 ### 9.5 Keyboard Map
 
-| Key | Action |
-| --- | --- |
-| `Ctrl+N`, `Ctrl+O`, `Ctrl+S`, `Ctrl+Shift+S`, `Alt+F4` | New, Open, Save, Save As, Exit |
-| `Alt+F` | File menu |
-| `Esc` | Close the open menu, then the lens |
-| `Delete`, `Enter` (canvas focused) | Delete (with confirmation), edit the selected tag |
-| `Tab` | Menu bar → toolbar → canvas → sidebar |
+| Key                                                    | Action                                            |
+|--------------------------------------------------------|---------------------------------------------------|
+| `Ctrl+N`, `Ctrl+O`, `Ctrl+S`, `Ctrl+Shift+S`, `Alt+F4` | New, Open, Save, Save As, Exit                    |
+| `Alt+F`                                                | File menu                                         |
+| `Esc`                                                  | Close the open menu, then the lens                |
+| `Delete`, `Enter` (canvas focused)                     | Delete (with confirmation), edit the selected tag |
+| `Tab`                                                  | Menu bar → toolbar → canvas → sidebar             |
 
 ### 9.6 Accessibility (NFR-8)
 
@@ -817,22 +819,22 @@ text. TagStudio's US spellings (such as "Favorite") stay. From milestone 6, an a
 
 One dark theme. Each value is a named brush in `Presentation/Styles/Colours.axaml`, and views use `{StaticResource …}`, never literals.
 
-| Element | Value |
-| --- | --- |
-| Canvas | `#1A1A1E`, grid lines every 40 px at white 2.5% |
-| Menu bar / toolbar / sidebar | `#111113` / `#1F1F23` / `#1F1F23`; borders `#2A2A2E` |
-| Controls | fill `#28282E`, border `#3A3A40`, text `#B0B0B8` |
-| Active layout button | fill `#3A5A80`, border `#4A7AB0`, text `#C0D8F0` |
-| Text: primary / secondary / muted | `#D4D4D8` / `#8B8B92` / `#6B6B72` |
-| Tag fill / border / hover border / label | `#2C2C32` / `#55555E` / `#9A9AA6` / `#E4E4E8` |
-| Selected tag | white border 2.5 px, radial glow `rgba(140,170,220,0.22)` |
-| Search match / child of a match | border `#6B9FD4` / `#4F7099`, 2 px |
-| Lens accent | `rgb(212,178,106)` |
-| Primary button | fill `#2D6B3F`, border `#3A8A50`, text `#C0E8C8` |
-| Destructive button | fill `#6A2020`, border `#8A3030`, text `#F0A0A0` |
-| Toast, success (fill · border · text) | `#1A3A2A` · `#2A6A3A` · `#A0F0B0` |
-| Toast, warning | `#4A3A1A` · `#7A6020` · `#F0D080` |
-| Toast, error | `#4A1A1A` · `#7A2020` · `#F0A0A0` |
+| Element                                  | Value                                                     |
+|------------------------------------------|-----------------------------------------------------------|
+| Canvas                                   | `#1A1A1E`, grid lines every 40 px at white 2.5%           |
+| Menu bar / toolbar / sidebar             | `#111113` / `#1F1F23` / `#1F1F23`; borders `#2A2A2E`      |
+| Controls                                 | fill `#28282E`, border `#3A3A40`, text `#B0B0B8`          |
+| Active layout button                     | fill `#3A5A80`, border `#4A7AB0`, text `#C0D8F0`          |
+| Text: primary / secondary / muted        | `#D4D4D8` / `#8B8B92` / `#6B6B72`                         |
+| Tag fill / border / hover border / label | `#2C2C32` / `#55555E` / `#9A9AA6` / `#E4E4E8`             |
+| Selected tag                             | white border 2.5 px, radial glow `rgba(140,170,220,0.22)` |
+| Search match / child of a match          | border `#6B9FD4` / `#4F7099`, 2 px                        |
+| Lens accent                              | `rgb(212,178,106)`                                        |
+| Primary button                           | fill `#2D6B3F`, border `#3A8A50`, text `#C0E8C8`          |
+| Destructive button                       | fill `#6A2020`, border `#8A3030`, text `#F0A0A0`          |
+| Toast, success (fill · border · text)    | `#1A3A2A` · `#2A6A3A` · `#A0F0B0`                         |
+| Toast, warning                           | `#4A3A1A` · `#7A6020` · `#F0D080`                         |
+| Toast, error                             | `#4A1A1A` · `#7A2020` · `#F0A0A0`                         |
 
 **Typography**: the platform UI font (Segoe UI Variable or Segoe UI). Section labels 10 px bold upper-case with 0.8 px letter spacing; body 12 px; dialogue titles 14 px semibold;
 tag labels 11 px semibold.
@@ -853,25 +855,25 @@ and `crossing`). When the tags overlap, nothing is drawn.
   way into it. Drawn only above 5% opacity.
 - **Disambiguating link**: dashed (6 on, 3 off).
 
-| State (first that applies) | Colour | Opacity | Width |
-| --- | --- | --- | --- |
-| Link of the selected tag | `rgb(130,180,255)` | 90% | 2 px |
-| Link of the hovered tag | `rgb(180,180,210)` | 80% | 1.8 px |
-| Searching, both ends highlighted | `rgb(130,170,230)` | 40% | 1.2 px |
-| Searching, otherwise | `rgb(160,160,180)` | 4% | 1.2 px |
-| Another tag is selected or hovered | `rgb(160,160,180)` | 3% | 1.2 px |
-| Resting | `rgb(160,160,180)` | 8% | 1.2 px |
+| State (first that applies)         | Colour             | Opacity | Width  |
+|------------------------------------|--------------------|---------|--------|
+| Link of the selected tag           | `rgb(130,180,255)` | 90%     | 2 px   |
+| Link of the hovered tag            | `rgb(180,180,210)` | 80%     | 1.8 px |
+| Searching, both ends highlighted   | `rgb(130,170,230)` | 40%     | 1.2 px |
+| Searching, otherwise               | `rgb(160,160,180)` | 4%      | 1.2 px |
+| Another tag is selected or hovered | `rgb(160,160,180)` | 3%      | 1.2 px |
+| Resting                            | `rgb(160,160,180)` | 8%      | 1.2 px |
 
 With a lens open, these replace the table above and the dimming in §10.2:
 
-| Element | Drawing |
-| --- | --- |
-| The category / members | Lens outline, 3 px / 2 px, full opacity |
-| Opted-out tags | 55% opacity, with an eye-off badge on the top-right corner |
-| Other tags in reach / all other tags | 30% / 12% opacity |
-| Link: both ends in reach, child end on path | Lens accent, 70%, 1.8 px |
-| Link: both ends in reach, child end not on path | Lens accent, 20%, 1.2 px |
-| Any other link | 3%; at least 45% when hovered |
+| Element                                         | Drawing                                                    |
+|-------------------------------------------------|------------------------------------------------------------|
+| The category / members                          | Lens outline, 3 px / 2 px, full opacity                    |
+| Opted-out tags                                  | 55% opacity, with an eye-off badge on the top-right corner |
+| Other tags in reach / all other tags            | 30% / 12% opacity                                          |
+| Link: both ends in reach, child end on path     | Lens accent, 70%, 1.8 px                                   |
+| Link: both ends in reach, child end not on path | Lens accent, 20%, 1.2 px                                   |
+| Any other link                                  | 3%; at least 45% when hovered                              |
 
 ### 10.4 The Graph Control
 
@@ -894,11 +896,11 @@ layout's uniform grid. Milestone 5 measures a 1,000-tag graph.
 
 Expected failures are `ErrorOr` errors with stable codes; the UI shows them as toasts.
 
-| Code | Shown as |
-| --- | --- |
-| `GraphFile.*` (§6.3) | Error toast: `Couldn't open "{file}": {message}` |
-| `GraphFile.ReadFailed` | Error toast: `Couldn't read "{file}".` |
-| `GraphFile.WriteFailed` | Error toast: `Couldn't save: {reason}`. The graph stays modified. |
+| Code                                              | Shown as                                                                   |
+|---------------------------------------------------|----------------------------------------------------------------------------|
+| `GraphFile.*` (§6.3)                              | Error toast: `Couldn't open "{file}": {message}`                           |
+| `GraphFile.ReadFailed`                            | Error toast: `Couldn't read "{file}".`                                     |
+| `GraphFile.WriteFailed`                           | Error toast: `Couldn't save: {reason}`. The graph stays modified.          |
 | `Tag.BuiltIn`, `Tag.NotFound`, `Tag.NameRequired` | Never reachable from the UI; logged at Warning and shown as an error toast |
 
 **Unexpected exceptions** (NFR-7) are logged at Error. `CrashHandler` then shows an error dialogue that offers to save the graph to the Recovery folder, and closes the app. It
@@ -919,13 +921,13 @@ Tag names, aliases and file contents are never logged: a tag library is personal
 
 ### 12.1 Test Projects
 
-| Project | Covers |
-| --- | --- |
-| `Domain.Tests.Unit` | One test per rule in §5.3; category parity; search; lens; the layouts and their invariants; Fit; the opt-in performance test |
-| `Application.Tests.Unit` | Handlers, validators and pipeline behaviours |
-| `Infrastructure.Tests.Integration` | The JSON store against a temporary folder; the composition; logging |
-| `Presentation.Tests.Unit` | View models with a substituted `IMediator`; views and acceptance scenarios on the headless platform |
-| `Tests.Architecture` | Layer direction and the composition-root exception; one type per file; file-scoped namespaces that mirror folders; nothing but the `.csproj` at a project root; every message returns `IErrorOr`; view pairing; `MainWindow.axaml` ≤ 100 lines |
+| Project                            | Covers                                                                                                                                                                                                                                         |
+|------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `Domain.Tests.Unit`                | One test per rule in §5.3; category parity; search; lens; the layouts and their invariants; Fit; the opt-in performance test                                                                                                                   |
+| `Application.Tests.Unit`           | Handlers, validators and pipeline behaviours                                                                                                                                                                                                   |
+| `Infrastructure.Tests.Integration` | The JSON store against a temporary folder; the composition; logging                                                                                                                                                                            |
+| `Presentation.Tests.Unit`          | View models with a substituted `IMediator`; views and acceptance scenarios on the headless platform                                                                                                                                            |
+| `Tests.Architecture`               | Layer direction and the composition-root exception; one type per file; file-scoped namespaces that mirror folders; nothing but the `.csproj` at a project root; every message returns `IErrorOr`; view pairing; `MainWindow.axaml` ≤ 100 lines |
 
 xUnit v3 on Microsoft.Testing.Platform, with Shouldly and NSubstitute. Run with `dotnet test --solution Erdmier.TagStudioTagEditor.slnx`.
 
@@ -956,18 +958,18 @@ probability, loops included; each tag excluding each category with 20% probabili
 
 Headless where possible; milestone 9 also runs all ten in the real app.
 
-| ID | Scenario |
-| --- | --- |
-| AS-1 | Start-up shows "No graph open" and the three buttons; Close and Save are disabled. |
-| AS-2 | Load Demo shows 28 tags and 28 relationships, fitted. |
-| AS-3 | Adding an alias moves nothing; Is Hidden changes only that tag's outline; renaming re-runs the layout without changing the zoom. |
-| AS-4 | Selecting a tag near the right edge pans it clear of the sidebar; double-clicking it opens the editor. |
-| AS-5 | Choosing a second disambiguating parent replaces the first; the preview reads "Name (Shorthand)". |
-| AS-6 | Right-clicking Jinx offers "Category Lens: Character". The Series lens reports 10 shown and 1 hidden (Jinx), drawn faded with the eye-off badge. |
-| AS-7 | Editing then New asks to discard changes; after Save, New does not ask. |
-| AS-8 | Save, Close, then Open restores the same tags and links. |
-| AS-9 | Opening a JSON file that is not a tag graph shows the refusal and leaves the graph unchanged. |
-| AS-10 | The wheel zooms around the cursor; Fit returns to the fitted view; the − button goes below 50%. |
+| ID    | Scenario                                                                                                                                         |
+|-------|--------------------------------------------------------------------------------------------------------------------------------------------------|
+| AS-1  | Start-up shows "No graph open" and the three buttons; Close and Save are disabled.                                                               |
+| AS-2  | Load Demo shows 28 tags and 28 relationships, fitted.                                                                                            |
+| AS-3  | Adding an alias moves nothing; Is Hidden changes only that tag's outline; renaming re-runs the layout without changing the zoom.                 |
+| AS-4  | Selecting a tag near the right edge pans it clear of the sidebar; double-clicking it opens the editor.                                           |
+| AS-5  | Choosing a second disambiguating parent replaces the first; the preview reads "Name (Shorthand)".                                                |
+| AS-6  | Right-clicking Jinx offers "Category Lens: Character". The Series lens reports 10 shown and 1 hidden (Jinx), drawn faded with the eye-off badge. |
+| AS-7  | Editing then New asks to discard changes; after Save, New does not ask.                                                                          |
+| AS-8  | Save, Close, then Open restores the same tags and links.                                                                                         |
+| AS-9  | Opening a JSON file that is not a tag graph shows the refusal and leaves the graph unchanged.                                                    |
+| AS-10 | The wheel zooms around the cursor; Fit returns to the fitted view; the − button goes below 50%.                                                  |
 
 ## 13. Milestones, Build and Release
 
@@ -975,17 +977,17 @@ Headless where possible; milestone 9 also runs all ten in the real app.
 
 Each milestone gets a plan (and a spec when it needs one) under `Docs/`.
 
-| # | Milestone | Delivers |
-| --- | --- | --- |
-| 1 | Foundation | Solution wiring, central packages, layer DI, logging, the chrome-only window, the test projects and architecture tests. **Done** with this document. |
-| 2 | Domain model | Tags, links, `TagGraph` and its operations, categories, inheritance, search, lens; `Domain.Tests.Unit`; the parity fixtures |
-| 3 | Graph file | `IGraphStore`, `JsonGraphStore`, validation and repair, the demo graph, the Documents and Editing slices |
-| 4 | Layout engine | The three layouts, warm runs, Fit, `BackgroundBehaviour`, the performance work in §8.8 and its first figures |
-| 5 | Graph canvas | Colours, `GraphCanvas`, viewport, hit testing, hover and selection, `LayoutCoordinator` |
-| 6 | Shell and documents | Menu bar, toolbar, start messages, dialogues, toasts, the document lifecycle, string resources |
-| 7 | Editing | Sidebar, tag editor, context menu, delete |
-| 8 | Search and lens | Search, the lens, the legend and hint bar |
-| 9 | Finish | Accessibility, crash recovery, app icon, publish, manual test plan, NFR measurements, all acceptance scenarios |
+| # | Milestone           | Delivers                                                                                                                                             |
+|---|---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 1 | Foundation          | Solution wiring, central packages, layer DI, logging, the chrome-only window, the test projects and architecture tests. **Done** with this document. |
+| 2 | Domain model        | Tags, links, `TagGraph` and its operations, categories, inheritance, search, lens; `Domain.Tests.Unit`; the parity fixtures                          |
+| 3 | Graph file          | `IGraphStore`, `JsonGraphStore`, validation and repair, the demo graph, the Documents and Editing slices                                             |
+| 4 | Layout engine       | The three layouts, warm runs, Fit, `BackgroundBehaviour`, the performance work in §8.8 and its first figures                                         |
+| 5 | Graph canvas        | Colours, `GraphCanvas`, viewport, hit testing, hover and selection, `LayoutCoordinator`                                                              |
+| 6 | Shell and documents | Menu bar, toolbar, start messages, dialogues, toasts, the document lifecycle, string resources                                                       |
+| 7 | Editing             | Sidebar, tag editor, context menu, delete                                                                                                            |
+| 8 | Search and lens     | Search, the lens, the legend and hint bar                                                                                                            |
+| 9 | Finish              | Accessibility, crash recovery, app icon, publish, manual test plan, NFR measurements, all acceptance scenarios                                       |
 
 ### 13.2 Epic 2
 
@@ -1000,93 +1002,93 @@ Debug builds run from Rider (`Presentation` run configuration) or `dotnet run`. 
 
 ### 14.1 Decisions
 
-D1–D3 were settled by the owner's instructions or scaffold. **Every other row is recommended, awaiting confirmation.**
+All are settled except D13, which is deferred to Epic 2. D1–D3 came from the owner's instructions or scaffold; the owner confirmed the rest on 2026-12-09.
 
-| # | Decision | Recommendation | Why |
-| --- | --- | --- | --- |
-| D1 | Target framework | **.NET 11** (settled) | The owner's instruction. Supported to 14 Nov 2028, the same as .NET 10. |
-| D2 | Avalonia version | **12.2.1** (settled: 12.x) | The latest stable, and the first line with the Fluent 2 theme the scaffold uses. |
-| D3 | MVVM library | **CommunityToolkit.Mvvm** (settled) | In the scaffold, and used by the owner's other projects. |
-| D4 | Undo and redo | Not in the MVP | Immutable graphs and edit commands already leave room for it. |
-| D5 | Save As | Add it (`Ctrl+Shift+S`) | Save with no file needs the dialogue anyway. |
-| D6 | Discard prompt | Save / Discard changes / Cancel | The Windows convention. |
-| D7 | New graph contents | Empty | Matches the prototype; a library will bring its own built-ins. |
-| D8 | Panning | Also left-drag on empty canvas | Easy to discover, and harmless because tags cannot be dragged. |
-| D9 | Window chrome | Standard title bar | Snap layouts and accessibility come free. |
-| D10 | Distribution | Self-contained single-file `.exe`, not AOT | No installer or runtime needed; §13.3 says why not AOT. |
-| D11 | Large-graph threshold | None: one exact algorithm at every size | §8.8. The repulsion cut-off makes a grid exact, so no approximation is needed. Revisit if milestone 4 misses NFR-1. |
-| D12 | SQLite access (Epic 2) | `Microsoft.Data.Sqlite` with hand-written SQL | The schema belongs to TagStudio: EF Core's migrations are no use, and its model would drift. |
-| D13 | Library also open in TagStudio (Epic 2) | Read-only with a warning | TagStudio keeps a tag cache (`tag_cache.py`), so it may not notice, or may overwrite, another program's writes. To be verified in Epic 2. |
-| D14 | Version pin (Epic 2) | One build per TagStudio release | One set of fixtures and one schema to trust per release. |
-| D15 | Circular layout breaks the minimum gaps | Grow the radius until they hold | Raised here; see §14.2. |
-| D16 | Lines through tags on random graphs | Strict on the demo graph; on the 50 random graphs, no worse than the prototype's count | Raised here; see §14.2. |
+| #   | Decision                                | Choice                                                                                 | Why                                                                                                                                                                                       |
+|-----|-----------------------------------------|----------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| D1  | Target framework                        | **.NET 11**                                                                            | The owner's instruction. Supported to 14 Nov 2028, the same as .NET 10.                                                                                                                   |
+| D2  | Avalonia version                        | **12.2.1**                                                                             | The latest stable, and the first line with the Fluent 2 theme the scaffold uses.                                                                                                          |
+| D3  | MVVM library                            | **CommunityToolkit.Mvvm**                                                              | In the scaffold, and used by the owner's other projects.                                                                                                                                  |
+| D4  | Undo and redo                           | Not in the MVP                                                                         | Immutable graphs and edit commands already leave room for it.                                                                                                                             |
+| D5  | Save As                                 | Add it (`Ctrl+Shift+S`)                                                                | Save with no file needs the dialogue anyway.                                                                                                                                              |
+| D6  | Discard prompt                          | Save / Discard changes / Cancel                                                        | The Windows convention.                                                                                                                                                                   |
+| D7  | New graph contents                      | Empty                                                                                  | Matches the prototype; a library will bring its own built-ins.                                                                                                                            |
+| D8  | Panning                                 | Also left-drag on empty canvas                                                         | Easy to discover, and harmless because tags cannot be dragged.                                                                                                                            |
+| D9  | Window chrome                           | Standard title bar                                                                     | Snap layouts and accessibility come free.                                                                                                                                                 |
+| D10 | Distribution                            | Self-contained single-file `.exe`, not AOT                                             | No installer or runtime needed; §13.3 says why not AOT.                                                                                                                                   |
+| D11 | Large-graph threshold                   | None: one exact algorithm at every size                                                | §8.8. The repulsion cut-off makes a grid exact, so no approximation is needed. If performance proves a problem, an approximate algorithm above a threshold is a possible future solution. |
+| D12 | SQLite access (Epic 2)                  | `Microsoft.Data.Sqlite` with hand-written SQL                                          | The schema belongs to TagStudio: EF Core's migrations are no use, and its model would drift.                                                                                              |
+| D13 | Library also open in TagStudio (Epic 2) | **Deferred to Epic 2.** Suggested: read-only with a warning                            | TagStudio keeps a tag cache (`tag_cache.py`), so it may not notice, or may overwrite, another program's writes. To be verified in Epic 2.                                                 |
+| D14 | Version pin (Epic 2)                    | One build per TagStudio release                                                        | One set of fixtures and one schema to trust per release.                                                                                                                                  |
+| D15 | Circular layout breaks the minimum gaps | Grow the radius until they hold                                                        | The spec's rule was not met by the prototype; see §14.2.                                                                                                                                  |
+| D16 | Lines through tags on random graphs     | Strict on the demo graph; on the 50 random graphs, no worse than the prototype's count | The spec's rule was not met by the prototype; see §14.2.                                                                                                                                  |
 
 ### 14.2 Conflicts Found
 
 Between the design spec and the prototype, or within the spec. The spec wins unless noted.
 
-| # | Conflict | Resolution |
-| --- | --- | --- |
-| C1 | The spec says every layout meets the gaps and that the prototype passed. On the demo graph the prototype's Circular layout leaves tags 15 px apart (needs 24) and linked tags 19 px apart (needs 60). | D15 |
-| C2 | The spec says no Force-Directed link crosses a tag on 50 random graphs. With the §12.2 generator, the prototype failed on 14 of 50 (Hierarchical on none): the 40-round settle can run out, and dense graphs may have no solution. | D16 |
-| C3 | The spec requires 500 tags in 2 s from a faithful port; the prototype takes seconds at 100. | §8.8 |
-| C4 | The prototype draws a *resting* disambiguating link solid (it dashes only above 8% opacity); the spec says dashed. | Always dashed |
-| C5 | The prototype skips the discard prompt when the graph has no tags; the spec always asks. | Always ask (§7.2) |
-| C6 | The prototype hit-tests a box 2 px larger than the tag; the spec uses the rounded rectangle. | Rounded rectangle |
-| C7 | The prototype's delete prompt adds "Files keep existing but lose this tag." | Left out: the MVP has no files. Epic 2 restores it. |
-| C8 | The prototype subtracts 44 px from the canvas height. | Not ported: a prototype quirk |
-| C9 | The scaffold pins `Avalonia.Themes.Fluent2` 12.0.3, which was never published, and bundles the Inter font; the spec wants Segoe UI. | 12.2.1; Inter removed |
+| #  | Conflict                                                                                                                                                                                                                           | Resolution                                          |
+|----|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------|
+| C1 | The spec says every layout meets the gaps and that the prototype passed. On the demo graph the prototype's Circular layout leaves tags 15 px apart (needs 24) and linked tags 19 px apart (needs 60).                              | D15                                                 |
+| C2 | The spec says no Force-Directed link crosses a tag on 50 random graphs. With the §12.2 generator, the prototype failed on 14 of 50 (Hierarchical on none): the 40-round settle can run out, and dense graphs may have no solution. | D16                                                 |
+| C3 | The spec requires 500 tags in 2 s from a faithful port; the prototype takes seconds at 100.                                                                                                                                        | §8.8                                                |
+| C4 | The prototype draws a *resting* disambiguating link solid (it dashes only above 8% opacity); the spec says dashed.                                                                                                                 | Always dashed                                       |
+| C5 | The prototype skips the discard prompt when the graph has no tags; the spec always asks.                                                                                                                                           | Always ask (§7.2)                                   |
+| C6 | The prototype hit-tests a box 2 px larger than the tag; the spec uses the rounded rectangle.                                                                                                                                       | Rounded rectangle                                   |
+| C7 | The prototype's delete prompt adds "Files keep existing but lose this tag."                                                                                                                                                        | Left out: the MVP has no files. Epic 2 restores it. |
+| C8 | The prototype subtracts 44 px from the canvas height.                                                                                                                                                                              | Not ported: a prototype quirk                       |
+| C9 | The scaffold pins `Avalonia.Themes.Fluent2` 12.0.3, which was never published, and bundles the Inter font; the spec wants Segoe UI.                                                                                                | 12.2.1; Inter removed                               |
 
 The measurements behind C1–C3 ran the prototype's own layout code in Node, with label widths estimated at 6.2 px a character, so treat the figures as close, not exact.
 
 ### 14.3 Risks
 
-| Risk | Likelihood | Mitigation |
-| --- | --- | --- |
-| Layouts miss NFR-1 | High for a naive port | §8.8's data structures from the start; measured in milestone 4, before any UI depends on them |
-| The port's layouts differ subtly from the prototype's | Medium | Test invariants, not coordinates; §8.1's determinism rules |
-| TagStudio changes its tag rules | Medium | Pinned to 9.6.4; parity fixtures regenerate from source |
-| Custom-drawn canvas is poor for screen readers | Medium | The automation peer (§9.6), tested headless |
-| Avalonia.Headless lags behind xUnit | Low | `HeadlessSession` isolates it in one file |
-| Editing a live library loses data (Epic 2) | Medium | Version pin, backup, one transaction, change detection (§6.5) |
+| Risk                                                  | Likelihood            | Mitigation                                                                                    |
+|-------------------------------------------------------|-----------------------|-----------------------------------------------------------------------------------------------|
+| Layouts miss NFR-1                                    | High for a naive port | §8.8's data structures from the start; measured in milestone 4, before any UI depends on them |
+| The port's layouts differ subtly from the prototype's | Medium                | Test invariants, not coordinates; §8.1's determinism rules                                    |
+| TagStudio changes its tag rules                       | Medium                | Pinned to 9.6.4; parity fixtures regenerate from source                                       |
+| Custom-drawn canvas is poor for screen readers        | Medium                | The automation peer (§9.6), tested headless                                                   |
+| Avalonia.Headless lags behind xUnit                   | Low                   | `HeadlessSession` isolates it in one file                                                     |
+| Editing a live library loses data (Epic 2)            | Medium                | Version pin, backup, one transaction, change detection (§6.5)                                 |
 
 ## Appendix A: Rulings
 
 Decisions taken while writing this draft, and what each costs if wrong.
 
-| Ruling | Cost if wrong |
-| --- | --- |
-| The product is *TagStudio Tag Editor*, from the repository name; the window title keeps the prototype's wording. | A rename before release. |
-| The owner's four-layer scaffold replaces the spec's four-project split; layouts live in Domain. | Moving one folder into its own project. |
-| `Domain.Tests.Unit` is created with the first domain type, since an empty xUnit v3 project fails the test run. | None. |
-| Search, lens and categories are Domain functions, not Mediator slices. | Wrapping a few functions. |
-| The window is 1280 × 800, and at least 960 × 600. | Two numbers. |
-| A resize waits 150 ms before re-running the layout. | One number. |
-| Tag names never appear in the log. | Harder diagnosis of a user's problem. |
-| `HeadlessSession` over `Avalonia.Headless`, rather than downgrading xUnit. | Rewriting one file. |
-| The design spec, the prototype and the demo file are kept in `Docs/UserInterfaceDesign/` as read-only references. | Deleting them. |
+| Ruling                                                                                                            | Cost if wrong                           |
+|-------------------------------------------------------------------------------------------------------------------|-----------------------------------------|
+| The product is *TagStudio Tag Editor*, from the repository name.                                                  | A rename before release.                |
+| The owner's four-layer scaffold replaces the spec's four-project split; layouts live in Domain.                   | Moving one folder into its own project. |
+| `Domain.Tests.Unit` is created with the first domain type, since an empty xUnit v3 project fails the test run.    | None.                                   |
+| Search, lens and categories are Domain functions, not Mediator slices.                                            | Wrapping a few functions.               |
+| The window is 1280 × 800, and at least 960 × 600.                                                                 | Two numbers.                            |
+| A resize waits 150 ms before re-running the layout.                                                               | One number.                             |
+| Tag names never appear in the log.                                                                                | Harder diagnosis of a user's problem.   |
+| `HeadlessSession` over `Avalonia.Headless`, rather than downgrading xUnit.                                        | Rewriting one file.                     |
+| The design spec, the prototype and the demo file are kept in `Docs/UserInterfaceDesign/` as read-only references. | Deleting them.                          |
 
 ## Appendix B: Constants
 
-| Constant | Value |
-| --- | --- |
-| Built-in tag IDs / first user ID | 0–998 / 1000 |
-| Node height / minimum width / label padding | 30 / 50 / 32 px |
-| Category corner radius | 5 px |
-| Minimum gap: unrelated / linked | 24 / 60 px |
-| Link bend | min(0.15 × length, 60) px |
-| Arrowhead | 11 px long, 0.42 rad half-angle, 1 px gap |
-| Force spring length factor / repulsion cut-off | 0.6 / 2.5 × spring length |
-| Link / category pull factors | 0.4 / 0.25 |
-| Centring pull | 0.02 (vertical × max(1, W/H)) |
-| Fresh run | 300 iterations, temperature 0.08 W, decay 0.985 |
-| Warm run | 40 iterations, temperature 0.01 W, anchor pull 1.0 |
-| Line-clearing margin | 12 px |
-| Hierarchical row gap / placeholder width / band cap | 130 / 14 / 60 px |
-| Hierarchical sweeps / swap rounds / clearing rounds | 12 / 30 / 40 |
-| Circular | radius ≥ 0.38 × min(W, H); spacing per tag = width + 14; factor 1.15 |
-| Zoom: manual / fitted | 10%–300% / 50%–300% |
-| Zoom steps: wheel / buttons | ×1.08 or ×0.92 / ×1.15 or ×0.85 |
-| Fit padding / legend margin / legend step | 32 / 8 px / ×0.95 (20 tries) |
-| Sidebar width / selection clearance | 270 / 24 px |
-| Toast duration | 3 s |
+| Constant                                            | Value                                                                |
+|-----------------------------------------------------|----------------------------------------------------------------------|
+| Built-in tag IDs / first user ID                    | 0–998 / 1000                                                         |
+| Node height / minimum width / label padding         | 30 / 50 / 32 px                                                      |
+| Category corner radius                              | 5 px                                                                 |
+| Minimum gap: unrelated / linked                     | 24 / 60 px                                                           |
+| Link bend                                           | min(0.15 × length, 60) px                                            |
+| Arrowhead                                           | 11 px long, 0.42 rad half-angle, 1 px gap                            |
+| Force spring length factor / repulsion cut-off      | 0.6 / 2.5 × spring length                                            |
+| Link / category pull factors                        | 0.4 / 0.25                                                           |
+| Centring pull                                       | 0.02 (vertical × max(1, W/H))                                        |
+| Fresh run                                           | 300 iterations, temperature 0.08 W, decay 0.985                      |
+| Warm run                                            | 40 iterations, temperature 0.01 W, anchor pull 1.0                   |
+| Line-clearing margin                                | 12 px                                                                |
+| Hierarchical row gap / placeholder width / band cap | 130 / 14 / 60 px                                                     |
+| Hierarchical sweeps / swap rounds / clearing rounds | 12 / 30 / 40                                                         |
+| Circular                                            | radius ≥ 0.38 × min(W, H); spacing per tag = width + 14; factor 1.15 |
+| Zoom: manual / fitted                               | 10%–300% / 50%–300%                                                  |
+| Zoom steps: wheel / buttons                         | ×1.08 or ×0.92 / ×1.15 or ×0.85                                      |
+| Fit padding / legend margin / legend step           | 32 / 8 px / ×0.95 (20 tries)                                         |
+| Sidebar width / selection clearance                 | 270 / 24 px                                                          |
+| Toast duration                                      | 3 s                                                                  |
