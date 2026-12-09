@@ -1,7 +1,20 @@
+global using System.IO.Abstractions;
+global using System.IO.Abstractions.TestingHelpers;
+
+global using Erdmier.TagStudioTagEditor.Application.Common.Abstractions;
 global using Erdmier.TagStudioTagEditor.Application.Common.Behaviours;
+global using Erdmier.TagStudioTagEditor.Application.Common.Graphs;
+global using Erdmier.TagStudioTagEditor.Application.Features.Documents.LoadDemoGraph;
+global using Erdmier.TagStudioTagEditor.Application.Features.Documents.OpenGraph;
+global using Erdmier.TagStudioTagEditor.Application.Features.Documents.SaveGraph;
+global using Erdmier.TagStudioTagEditor.Application.Features.Documents.SaveRecoveryCopy;
+global using Erdmier.TagStudioTagEditor.Application.Tests.Unit.Common;
+global using Erdmier.TagStudioTagEditor.Domain.Tags;
 
 global using ErrorOr;
 
 global using FluentValidation;
 
 global using Mediator;
+
+global using Microsoft.Extensions.Logging;
