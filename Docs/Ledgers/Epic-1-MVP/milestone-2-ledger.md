@@ -37,34 +37,16 @@ Plan: [`Docs/Plans/Epic-1-MVP/milestone-2-domain-model.md`](../../Plans/Epic-1-M
 
 ## Progress
 
-- **Task 1:** complete (`b0b3821..d0146ed`, review clean after fix round 1 of 5: link and exclusion order no longer rests on `HashSet` enumeration).
-  - Minor, deferred: `InvalidGraphsThrow` asserts only the exception type, so the duplicate-ID case would pass without its own check.
-  - Minor, deferred: the graph's read-only members are raw arrays and a `Dictionary`, so a downcast could change them.
-  - Minor, deferred: uneven column alignment at `TagGraph.cs:43-45`.
-- **Task 2:** complete (`e729bb8..79ec886`, review clean).
-  - Minor, deferred: deleting a negative ID gives `Tag.BuiltIn`, not `Tag.NotFound`.
-  - Minor, deferred: `TagGraph.Apply`'s `tags` parameter is always `Tags`.
-  - Minor, deferred: `UpdateReplacesFieldsInPlace` leaves out `DisambiguationId`.
-  - Minor, deferred: nothing tests that a blank name is reported before a missing parent.
-- **Task 3:** complete (`2af521c..d76bb32`, review clean).
-  - Minor, deferred: the cached category sets are `HashSet`s behind `IReadOnlySet`, so a downcast could change them.
-  - Minor, deferred: the `_categories` field is declared after the constructor that assigns it.
-  - Minor, deferred: no test that a stale exclusion stays out of `OptedOut`, or of one shown and one excluded category together.
-  - Minor, deferred: a 5,000-tag chain may be too short to catch a recursive version.
-- **Task 4:** complete (`c75b93b..6434251`, review clean).
-  - Minor, deferred: `ChildTagsAreListedApart` would pass if only direct children were found.
-  - Minor, deferred: no lens test for a category that excludes itself.
-  - Minor, deferred: `FindsByEachField` checks five cases in one fact, so the first failure hides the rest.
-  - Minor, deferred: uneven column alignment in `CategoryLens.cs`.
-- **Task 5:** complete (`a180603..6fef75d`, review clean).
-  - Minor, deferred: SDD §5's opening still says every rule mirrors 9.6.4; C11 and C12 are exceptions.
-  - Minor, deferred: SDD §5.5 omits the graph argument from the `TagHierarchy` signatures.
-  - Minor, deferred: SDD §5.2's table omits `Tag.NameRequired`, and `Tag.NotFound` for `Update`.
-  - Minor, deferred: SDD §14.2's introduction does not cover conflicts with TagStudio itself.
-- **Task 6:** complete (`b55d11e..9a5f0f7`, review clean). The C# port matches TagStudio 9.6.4 on all 300 graphs and 2,411 tags. Ignoring exclusions makes the test fail.
-- **Final review** (`1a02a22..9a5f0f7`): ready with fixes; no defect in the code. One fix wave for the deferred Minors and documentation drift. Left as they are, on the
-  reviewer's advice: read-only members that a deliberate downcast could change (Tasks 1 and 3), and `UpdateReplacesFieldsInPlace` without `DisambiguationId` (Task 2),
-  which another test covers.
+- **Task 1:** complete (`b0b3821..d0146ed`). One fix round of 5: link and exclusion order no longer rests on `HashSet` enumeration.
+- **Task 2:** complete (`e729bb8..79ec886`), review clean.
+- **Task 3:** complete (`2af521c..d76bb32`), review clean.
+- **Task 4:** complete (`c75b93b..6434251`), review clean.
+- **Task 5:** complete (`a180603..6fef75d`), review clean.
+- **Task 6:** complete (`b55d11e..9a5f0f7`), review clean. The C# port matches TagStudio 9.6.4 on all 300 graphs and 2,411 tags, and ignoring exclusions makes the test fail.
+- **Final review** (`1a02a22..9a5f0f7`): no defect that blocks a merge. One fix wave (`a50729c..3c0410d`) closed the deferred Minor findings, and its re-review was clean.
+- **Left as they are,** on the final reviewer's advice: read-only members that only a deliberate downcast could change, and `UpdateReplacesFieldsInPlace` without
+  `DisambiguationId`, which another test covers.
+- **Closing check** on `3c0410d`: a clean build with no warnings, and all 112 tests pass.
 
 ## Outstanding
 
