@@ -2,8 +2,10 @@ namespace Erdmier.TagStudioTagEditor.Infrastructure.Tests.Integration.Compositio
 
 public sealed class InfrastructureCompositionTests : IDisposable
 {
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "TagStudioTagEditorTests", Guid.NewGuid()
-                                                                                              .ToString(format: "N"));
+    private readonly string _root = Path.Combine(Path.GetTempPath(),
+                                                 path2: "TagStudioTagEditorTests",
+                                                 Guid.NewGuid()
+                                                     .ToString(format: "N"));
 
     public void Dispose()
     {

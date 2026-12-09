@@ -1,6 +1,9 @@
 # CLAUDE.md
+
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
 ## Project
+
 **TagStudio Tag Editor** — a native Windows desktop app for building, exploring and editing a [TagStudio](https://github.com/TagStudioDev/TagStudio) tag hierarchy as an interactive
 graph: tags are nodes, child-to-parent links are arrows, and the app places everything automatically. It turns a browser prototype made with Claude into a real application.
 Windows-only; .NET 11, C# 15, Avalonia 12 + Fluent 2 theme.
@@ -13,14 +16,16 @@ The solution is greenfield and being built milestone by milestone from the SDD. 
 - **Do not add any package** without asking the user.
 - **Do not invent scope.** Anything the SDD does not list is out of scope; propose it as a future option at most.
 - **Decisions marked "Recommended, awaiting confirmation"** (SDD §14.1) are not settled. Ask the user before building something that depends on one, and record the answer there.
+
 ## Authoritative Documents
+
 Work is organised into **epics** (e.g. `Epic-1-MVP`, `Epic-2-Follow-Ups`) made of numbered **milestones**. A milestone has a plan, sometimes a design spec, and a ledger, all
 sharing the same `milestone-<N>-<feature-name>` stem. Number milestones in creation order within the epic; a follow-up to milestone `<N>` that needs its own document is
 `<N>.1`, `<N>.2`, … Milestone 1 (Foundation) was delivered with the SDD and has no plan or ledger; the SDD's §13 lists the rest of Epic 1.
 
 - **SDD (authoritative spec):** [`Docs/Specs/1-tagstudio-tag-editor-master-design.md`](./Docs/Specs/1-tagstudio-tag-editor-master-design.md). Read the sections you touch before
-  writing code: §4 (architecture), §11 (errors and logging) and §12 (testing) apply to every change. When the SDD and any other document disagree, the SDD wins.
-  **Keep it current:** when a milestone changes behaviour, the architecture, the slice list, the view pairs, a file format, the settings, or the folder layout, amend the
+  writing code: §4 (architecture), §11 (errors and logging) and §12 (testing) apply to every change. When the SDD and any other document disagree, the SDD wins. **Keep it
+  current:** when a milestone changes behaviour, the architecture, the slice list, the view pairs, a file format, the settings, or the folder layout, amend the
   SDD in the same milestone — never let the code and the spec drift apart. Record new design decisions there.
 - **Milestone specs:** under `Docs/Specs/<Epic>/`, named `milestone-<N>-<feature-name>-design.md`, matching the plan it designs, with **no date prefix**; the date lives
   inside the file as a `**Date:** YYYY-MM-DD` line. The master SDD is the one spec that sits directly under `Docs/Specs/` rather than in an epic folder. Not every milestone
@@ -29,14 +34,16 @@ sharing the same `milestone-<N>-<feature-name>` stem. Number milestones in creat
   `**Date:** YYYY-MM-DD` line under the title. Each plan is an executable task list. **Tick each task's checkbox (`- [ ]` → `- [x]`) in the plan file as it is completed**,
   as part of working the plan — not in a clean-up pass afterwards.
 - **Plan ledgers:** under `Docs/Ledgers/<Epic>/`, named `milestone-<N>-ledger.md`, one per plan. Write the ledger *while* executing — it is the recovery map if context is
-  lost — and clean it into a readable document when the plan finishes. It must record, at minimum: every **ruling** taken without the user and what it costs if wrong;
-  **defects found in the plan itself**; **outstanding items** grouped by when they should be revisited; and any **incidents**.
+  lost — and clean it into a readable document when the plan finishes. It must record, at minimum: every **ruling** taken without the user and what it costs if wrong; **defects
+  found in the plan itself**; **outstanding items** grouped by when they should be revisited; and any **incidents**.
 - **Keep the solution view in sync:** [`Erdmier.TagStudioTagEditor.slnx`](./Erdmier.TagStudioTagEditor.slnx) lists every file under `Docs/` (in the top-level `/Docs/…` solution
   folders, which mirror the on-disk path — never under `/SolutionItems/`) and the root-level files under `/SolutionItems/`. **Whenever such a file is created, renamed,
   moved or deleted, update the `.slnx` to match** in the same commit, keeping milestone documents in milestone order. The user reads these documents through Rider's
   solution view, where an unregistered file is invisible; Rider's auto-sync is a convenience, not a guarantee.
 - **Design reference:** the prototype in *Design* below. It is a reference only; the SDD is the contract.
+
 ## Design
+
 [`Docs/UserInterfaceDesign/`](./Docs/UserInterfaceDesign/) holds three **read-only references**. Never edit them, and don't translate the JSX line by line:
 
 - [`Prototype/TagGraphApp.jsx`](./Docs/UserInterfaceDesign/Prototype/TagGraphApp.jsx) — the prototype, also live at https://claude.ai/artifact/7LaP3iyYqJX9LFYnP4mJj2. It settles
@@ -45,7 +52,9 @@ sharing the same `milestone-<N>-<feature-name>` stem. Number milestones in creat
 - [`Prototype/demo-tag-graph.json`](./Docs/UserInterfaceDesign/Prototype/demo-tag-graph.json) — a sample graph file: 28 tags and 28 links.
 
 SDD §14.2 lists where the spec and the prototype conflict, and which wins. Add to it when you find another.
+
 ## Executing a Plan
+
 Drive every plan with `superpowers:subagent-driven-development`. **Default to it without asking about the approach**; ask only for a "go" / "stop" to start.
 
 - **Start on a feature branch.** When a plan starts and it doesn't already have a feature branch, create one named `feat/<milestone plan name>` — the plan's file stem, e.g.
@@ -56,8 +65,8 @@ Drive every plan with `superpowers:subagent-driven-development`. **Default to it
   silently inherits the session's.
 - **Commit each task automatically** as it completes. Do not ask for per-task approval, and do not wait for a review of the work before committing — the task review happens
   against the committed diff. Say so in every implementer dispatch, or implementers following *Git Commits* below will leave their work uncommitted.
-- **Run semi-silently.** Do not narrate each task. Surface only: a real problem, a decision that needs the user's judgement, and anything the user must act on themselves.
-  **Report once, at the end**, with what was built, the commits, the build and test position, and the rulings taken on their behalf.
+- **Run semi-silently.** Do not narrate each task. Surface only: a real problem, a decision that needs the user's judgement, and anything the user must act on themselves. **Report
+  once, at the end**, with what was built, the commits, the build and test position, and the rulings taken on their behalf.
 - **Test the running app like a user.** Implementer and reviewer subagents may launch the app (`dotnet run --project Source/Presentation/Presentation.csproj`, or the `run`
   skill) and drive it as a user would — clicking through states, tabs and dialogues with computer use (desktop control, the `mcp__computer-use__*` tools) and taking
   screenshots — without asking first. Open only the demo graph or graph files made for the test — never the user's own graphs or TagStudio libraries.
@@ -70,7 +79,9 @@ Drive every plan with `superpowers:subagent-driven-development`. **Default to it
   defect with no sane path forward. Everything else is a ruling: decide it, record it in the ledger, keep going.
 - **Never let a subagent leave background work running.** Prohibit background commands and filesystem-wide searches (`Get-ChildItem C:\ -Recurse`, `find /`) in every
   dispatch; a task notification saying an agent "stopped with background work of its own still running" is a signal to investigate, not boilerplate.
+
 ## Common Commands
+
 > **Always run shell commands via PowerShell — never Bash.**
 
 - **Build:** prefer the Rider MCP build tool (`mcp__rider__build_solution_start`) when it is connected. Fallback: `dotnet build Erdmier.TagStudioTagEditor.slnx`.
@@ -83,7 +94,9 @@ Drive every plan with `superpowers:subagent-driven-development`. **Default to it
 - **Run the app:** `dotnet run --project Source/Presentation/Presentation.csproj`.
 - **Add a NuGet package:** add the `<PackageVersion>` to `Directory.Packages.props` (central package management) and a version-less `<PackageReference>` to the consuming
   `.csproj`. Never put a `Version` attribute on a `PackageReference`.
+
 ## Build File-Lock Errors
+
 Builds may fail with a **file lock error** (an output assembly or DLL that cannot be written because it is "in use"). Almost 10 times out of 10 this is **not** because the
 user has the app running — it is an artefact of the **Avalonia Preview plugin in Rider** holding a handle on the built output. Do the following, in order:
 
@@ -96,7 +109,9 @@ user has the app running — it is an artefact of the **Avalonia Preview plugin 
 
 **Never** get sidetracked troubleshooting the lock, running excessive diagnostic commands, or looping on retries. This is a known, benign artefact; a single question to the
 user is always cheaper than an investigation.
+
 ## Git Commits
+
 Use the **conventional commit** format with a **gitmoji** in the type scope: `type(emoji): subject`.
 
 Type→gitmoji map: `feat`→✨, `fix`→🐛, `refactor`→♻️, `style`→🎨, `docs`→📝, `chore`→🔧, `perf`→⚡, `test`→✅, `build`→📦, `ci`→👷.
@@ -114,7 +129,9 @@ Never skip hooks (`--no-verify`) or bypass signing (`--no-gpg-sign`). If signing
 milestone ledger cites — reachable from `main`, and keeps pure-rename commits separate so Git's rename detection and `git log --follow` stay reliable. Then check out `main`,
 bring it up to date, and delete the feature branch locally and on the remote. **Squash is reserved for special cases when needed** (for example, a branch whose commit
 subjects need tidying) and only when the user asks for it.
+
 ## Architecture (Summary)
+
 Clean Architecture + Vertical Slice Architecture + CQRS via source-generated `Mediator` (martinothamar). Handlers return `ErrorOr<T>`; expected failures are values, not exceptions.
 FluentValidation validators run as a Mediator pipeline behaviour. Immutable domain types; `Ardalis.SmartEnum` for richer enumerations. No database in the MVP: graphs are JSON files
 behind `IGraphStore`. Serilog file sinks under `%LOCALAPPDATA%\TagStudioTagEditor\Logs\`.
@@ -139,7 +156,9 @@ components: per screen region. `MainWindow.axaml` (under `Views/Shell/`) is chro
 control.
 
 **Threading (SDD §4.8):** layouts and file access run off the UI thread, every request carries a `CancellationToken`, and a newer layout cancels an older one.
+
 ## Conventions (Strict; Architecture Tests Enforce Many of These)
+
 - **One type per file. No exceptions.** Class, record, struct, interface, enum, delegate each in its own file, named after the type, in a folder mirroring the namespace.
 - **No file at any project root but the `.csproj`.** Every other file lives under a sub-folder mirroring its namespace (e.g. DI registration under
   `Common/Extensions/`). In Presentation, Avalonia's `Program.cs` and `app.manifest` live under `Core/`, and `App.axaml` with its code-behind under `Core/Views/`.
@@ -178,7 +197,9 @@ control.
   `NSubstitute` and `Xunit` as implicit usings from `Tests/Directory.Build.props`.
 - **Headless UI tests** run through `HeadlessSession` in `Presentation.Tests.Unit`. Never add `Avalonia.Headless.XUnit` (incompatible with xUnit v3 4.x) and never dispose the
   session (it deadlocks).
+
 ## Writing Rules for Claude
+
 - **Markdown hard-wrap at 180 characters.** When writing *or* editing any Markdown file, manually wrap prose at a maximum of 180 characters per line. The user's IDE
   hard-wraps at 180 but does not auto-repair the stray paragraph breaks that unwrapped edits leave behind, so emitting pre-wrapped Markdown saves a manual clean-up every time.
   Wrap prose and bullet text; leave fenced code blocks, tables, headings, and bare URLs intact on their own lines (never break a URL). To *verify* the wrap, measure line

@@ -1,4 +1,3 @@
-// The composition root is the one place in Presentation allowed to see Infrastructure, so its namespace stays out of Common/GlobalUsings.cs.
 using Erdmier.TagStudioTagEditor.Infrastructure.Common.Extensions;
 using Erdmier.TagStudioTagEditor.Infrastructure.Storage;
 
@@ -20,7 +19,7 @@ public static class PresentationCompositionRoot
         return services.BuildServiceProvider(new ServiceProviderOptions
         {
             ValidateOnBuild = true,
-            ValidateScopes = true
+            ValidateScopes  = true
         });
     }
 }

@@ -5,11 +5,7 @@ public static class SourceProjects
 {
     private const string RootNamespacePrefix = "Erdmier.TagStudioTagEditor.";
 
-    private static readonly string[] ExcludedDirectories =
-    [
-        "bin",
-        "obj"
-    ];
+    private static readonly string[] ExcludedDirectories = ["bin", "obj"];
 
     /// <summary>Every project under <c>Source/</c> and <c>Tests/</c>, identified by the presence of a <c>.csproj</c>.</summary>
     public static IReadOnlyList<SourceProject> All()

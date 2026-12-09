@@ -18,6 +18,5 @@ public sealed class AppDataPaths(string rootDirectory) : IAppDataPaths
 
     /// <summary>Builds the default locations under the current user's <c>%LOCALAPPDATA%</c>.</summary>
     /// <returns>The default <see cref="AppDataPaths" />.</returns>
-    public static AppDataPaths ForCurrentUser()
-        => new(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), FolderName));
+    public static AppDataPaths ForCurrentUser() => new(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), FolderName));
 }

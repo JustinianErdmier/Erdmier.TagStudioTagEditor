@@ -12,10 +12,7 @@ public static class ServiceCollectionExtensions
         {
             options.ServiceLifetime = ServiceLifetime.Singleton;
 
-            options.PipelineBehaviors =
-            [
-                typeof(ValidationBehaviour<,>)
-            ];
+            options.PipelineBehaviors = [typeof(ValidationBehaviour<,>)];
         });
 
         // Validators are stateless; singleton lifetime matches the Mediator so the behaviour resolves without a scope.

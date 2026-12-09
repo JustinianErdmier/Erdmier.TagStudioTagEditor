@@ -1,8 +1,6 @@
 namespace Erdmier.TagStudioTagEditor.Tests.Architecture.Layout;
 
-/// <summary>
-///     The only file at a project root is the <c>.csproj</c> (SDD §4.2). Everything else, Avalonia's start-up files included, lives under a folder that mirrors its namespace.
-/// </summary>
+/// <summary>The only file at a project root is the <c>.csproj</c> (SDD §4.2). Everything else, Avalonia's start-up files included, lives under a folder that mirrors its namespace.</summary>
 public sealed class ProjectRootFileTests
 {
     public static TheoryData<string> Projects

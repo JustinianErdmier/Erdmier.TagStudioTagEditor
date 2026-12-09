@@ -11,8 +11,7 @@ public sealed class LayerDependencyTests
                                  .GetResult();
 
         (result.FailingTypeNames
-         ??
-         []).ShouldBeEmpty();
+         ?? []).ShouldBeEmpty();
 
         result.IsSuccessful.ShouldBeTrue();
     }
@@ -26,8 +25,7 @@ public sealed class LayerDependencyTests
                                  .GetResult();
 
         (result.FailingTypeNames
-         ??
-         []).ShouldBeEmpty();
+         ?? []).ShouldBeEmpty();
 
         result.IsSuccessful.ShouldBeTrue();
     }
@@ -41,8 +39,7 @@ public sealed class LayerDependencyTests
                                  .GetResult();
 
         (result.FailingTypeNames
-         ??
-         []).ShouldBeEmpty();
+         ?? []).ShouldBeEmpty();
 
         result.IsSuccessful.ShouldBeTrue();
     }
@@ -58,8 +55,7 @@ public sealed class LayerDependencyTests
                                  .GetResult();
 
         (result.FailingTypeNames
-         ??
-         []).ShouldBeEmpty();
+         ?? []).ShouldBeEmpty();
 
         result.IsSuccessful.ShouldBeTrue();
     }
@@ -86,8 +82,7 @@ public sealed class LayerDependencyTests
                                  .GetResult();
 
         (result.FailingTypeNames
-         ??
-         []).ShouldBeEmpty();
+         ?? []).ShouldBeEmpty();
 
         result.IsSuccessful.ShouldBeTrue();
     }

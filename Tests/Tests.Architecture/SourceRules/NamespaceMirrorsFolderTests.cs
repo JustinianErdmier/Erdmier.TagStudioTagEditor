@@ -5,8 +5,7 @@ public sealed class NamespaceMirrorsFolderTests
     [ Fact ]
     public void DeclaredNamespaceEqualsRootNamespacePlusFolderPath()
     {
-        List<string> offenders =
-            [];
+        List<string> offenders = [];
 
         foreach (SourceProject project in SourceProjects.All())
         {

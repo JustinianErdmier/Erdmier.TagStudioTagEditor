@@ -4,6 +4,7 @@ namespace Erdmier.TagStudioTagEditor.Application.Tests.Unit.Common.Behaviours;
 public sealed class EchoCommandValidator : AbstractValidator<EchoCommand>
 {
     /// <summary>Initialises the rules.</summary>
-    public EchoCommandValidator() => RuleFor(command => command.Text)
-                                         .NotEmpty();
+    public EchoCommandValidator()
+        => RuleFor(command => command.Text)
+            .NotEmpty();
 }

@@ -3,7 +3,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 namespace Erdmier.TagStudioTagEditor.Presentation.Core.Views;
 
 /// <summary>The Avalonia application. Composes the service provider through <see cref="PresentationCompositionRoot" /> and shows the main window.</summary>
-public sealed partial class App : Avalonia.Application
+public sealed class App : Avalonia.Application
 {
     /// <inheritdoc />
     public override void Initialize() => AvaloniaXamlLoader.Load(this);

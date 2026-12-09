@@ -1,6 +1,9 @@
 namespace Erdmier.TagStudioTagEditor.Infrastructure.Common.Extensions;
 
-/// <summary>Registers the Infrastructure layer — file-system access, the clock, storage locations and logging — with the dependency-injection container. Only the composition root calls this.</summary>
+/// <summary>
+///     Registers the Infrastructure layer — file-system access, the clock, storage locations and logging — with the dependency-injection container. Only the composition root
+///     calls this.
+/// </summary>
 public static class ServiceCollectionExtensions
 {
     /// <summary>Adds the Infrastructure layer services to <paramref name="services" />, every location read from <paramref name="paths" />.</summary>

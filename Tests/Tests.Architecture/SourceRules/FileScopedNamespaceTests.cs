@@ -5,8 +5,7 @@ public sealed class FileScopedNamespaceTests
     [ Fact ]
     public void EveryTypeLivesInAFileScopedNamespace()
     {
-        List<string> offenders =
-            [];
+        List<string> offenders = [];
 
         foreach (SourceProject project in SourceProjects.All())
         {

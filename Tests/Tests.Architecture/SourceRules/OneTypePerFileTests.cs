@@ -7,8 +7,7 @@ public sealed class OneTypePerFileTests
     [ Fact ]
     public void EveryFileDeclaresAtMostOneTopLevelTypeNamedAfterTheFile()
     {
-        List<string> offenders =
-            [];
+        List<string> offenders = [];
 
         foreach (SourceProject project in SourceProjects.All())
         {
