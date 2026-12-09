@@ -12,7 +12,7 @@ public sealed class SaveGraphHandler(IGraphStore store, ILogger<SaveGraphHandler
 
         if (result.IsError)
         {
-            logger.LogWarning("Saving a graph failed with {Code}, reason {Reason}", result.FirstError.Code, result.FirstError.ReasonOrNull());
+            logger.LogWarning("Saving a graph failed with {Failure}", result.FirstError.ToLogText());
 
             return result;
         }

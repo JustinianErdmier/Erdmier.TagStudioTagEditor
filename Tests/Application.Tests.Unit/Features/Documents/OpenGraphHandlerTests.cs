@@ -2,6 +2,8 @@ namespace Erdmier.TagStudioTagEditor.Application.Tests.Unit.Features.Documents;
 
 public sealed class OpenGraphHandlerTests
 {
+    private const StringComparison Comparison = StringComparison.OrdinalIgnoreCase;
+
     private static readonly GraphLocation Location = new(@"C:\graphs\a.json");
     private static readonly GraphDocument Document = new(TagGraph.Empty, Layout: null);
 
@@ -13,7 +15,7 @@ public sealed class OpenGraphHandlerTests
     [ Fact ]
     public async Task SuccessPassesTheStoresValueThroughAndLogsInformation()
     {
-        OpenedGraph opened = new(Document, []);
+        OpenedGraph opened = new(SampleDocuments.ThreeTagsOneLink, []);
 
         _store.LoadAsync(Location, TestContext.Current.CancellationToken).Returns(opened);
 
@@ -21,7 +23,7 @@ public sealed class OpenGraphHandlerTests
 
         result.IsError.ShouldBeFalse();
         result.Value.ShouldBeSameAs(opened);
-        _logger.Entries.ShouldContain(entry => entry.Level == LogLevel.Information);
+        _logger.Entries.ShouldContain(entry => entry.Level == LogLevel.Information && entry.Text.Contains("3 tags") && entry.Text.Contains("1 links"));
         _logger.Entries.ShouldNotContain(entry => entry.Level == LogLevel.Warning);
     }
 
@@ -37,6 +39,16 @@ public sealed class OpenGraphHandlerTests
         result.IsError.ShouldBeTrue();
         result.FirstError.ShouldBe(error);
         _logger.Entries.ShouldContain(entry => entry.Level == LogLevel.Warning && entry.Text.Contains("GraphFile.ReadFailed") && entry.Text.Contains("disk on fire"));
+    }
+
+    [ Fact ]
+    public async Task AnErrorWithoutAReasonLeavesTheReasonOut()
+    {
+        _store.LoadAsync(Location, TestContext.Current.CancellationToken).Returns(GraphFileErrors.NotJson);
+
+        await CreateHandler().Handle(new OpenGraphCommand(Location), TestContext.Current.CancellationToken);
+
+        _logger.Entries.ShouldContain(entry => entry.Level == LogLevel.Warning && entry.Text.Contains("GraphFile.NotJson") && !entry.Text.Contains("reason", Comparison) && !entry.Text.Contains("null"));
     }
 
     [ Fact ]

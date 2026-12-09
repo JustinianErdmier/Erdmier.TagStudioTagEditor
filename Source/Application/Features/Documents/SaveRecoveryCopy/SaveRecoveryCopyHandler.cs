@@ -23,19 +23,19 @@ public sealed class SaveRecoveryCopyHandler(IGraphStore store,
         {
             Error failure = GraphFileErrors.WriteFailed(exception.Message);
 
-            logger.LogWarning("Saving a recovery copy failed with {Code}, reason {Reason}", failure.Code, failure.ReasonOrNull());
+            logger.LogWarning("Saving a recovery copy failed with {Failure}", failure.ToLogText());
 
             return failure;
         }
 
-        string fileName = $"recovery-{timeProvider.GetUtcNow().UtcDateTime:yyyyMMddTHHmmssZ}.json";
+        string fileName = $"recovery-{timeProvider.GetUtcNow().UtcDateTime.ToString("yyyyMMddTHHmmssZ", CultureInfo.InvariantCulture)}.json";
         string path = fileSystem.Path.Combine(paths.RecoveryDirectory, fileName);
 
         ErrorOr<Success> saved = await store.SaveAsync(command.Document, new GraphLocation(path), cancellationToken);
 
         if (saved.IsError)
         {
-            logger.LogWarning("Saving a recovery copy failed with {Code}, reason {Reason}", saved.FirstError.Code, saved.FirstError.ReasonOrNull());
+            logger.LogWarning("Saving a recovery copy failed with {Failure}", saved.FirstError.ToLogText());
 
             return saved.Errors;
         }

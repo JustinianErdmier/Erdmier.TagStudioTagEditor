@@ -4,7 +4,9 @@ public sealed class SaveRecoveryCopyHandlerTests
 {
     private const string RecoveryDirectory = @"C:\Data\Recovery";
 
-    private static readonly GraphDocument Document = new(TagGraph.Empty, Layout: null);
+    private const StringComparison Comparison = StringComparison.OrdinalIgnoreCase;
+
+    private static readonly GraphDocument Document = SampleDocuments.ThreeTagsOneLink;
 
     private readonly IGraphStore _store = Substitute.For<IGraphStore>();
     private readonly IAppDataPaths _paths = Substitute.For<IAppDataPaths>();
@@ -28,7 +30,7 @@ public sealed class SaveRecoveryCopyHandlerTests
         result.IsError.ShouldBeFalse();
         result.Value.ShouldBe(expected);
         fileSystem.Directory.Exists(RecoveryDirectory).ShouldBeTrue();
-        _logger.Entries.ShouldContain(entry => entry.Level == LogLevel.Information);
+        _logger.Entries.ShouldContain(entry => entry.Level == LogLevel.Information && entry.Text.Contains("3 tags") && entry.Text.Contains("1 links"));
     }
 
     [ Fact ]
@@ -58,13 +60,46 @@ public sealed class SaveRecoveryCopyHandlerTests
     }
 
     [ Fact ]
-    public async Task AFolderThatCannotBeMadeFails()
+    public async Task AStoreErrorWithoutAReasonLeavesTheReasonOut()
+    {
+        _store.SaveAsync(Document, Arg.Any<GraphLocation>(), TestContext.Current.CancellationToken).Returns(GraphFileErrors.NotJson);
+
+        await CreateHandler(new MockFileSystem()).Handle(new SaveRecoveryCopyCommand(Document), TestContext.Current.CancellationToken);
+
+        _logger.Entries.ShouldContain(entry => entry.Level == LogLevel.Warning && entry.Text.Contains("GraphFile.NotJson") && !entry.Text.Contains("reason", Comparison) && !entry.Text.Contains("null"));
+    }
+
+    [ Fact ]
+    public async Task TheFileNameIsTheSameInEveryCulture()
+    {
+        CultureInfo original = CultureInfo.CurrentCulture;
+
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo("th-TH");
+
+            _store.SaveAsync(Document, Arg.Any<GraphLocation>(), TestContext.Current.CancellationToken).Returns(Result.Success);
+
+            ErrorOr<string> result = await CreateHandler(new MockFileSystem()).Handle(new SaveRecoveryCopyCommand(Document), TestContext.Current.CancellationToken);
+
+            result.Value.ShouldBe(@"C:\Data\Recovery\recovery-20261209T112002Z.json");
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = original;
+        }
+    }
+
+    [ Theory ]
+    [ InlineData(typeof(IOException)) ]
+    [ InlineData(typeof(UnauthorizedAccessException)) ]
+    public async Task AFolderThatCannotBeMadeFails(Type exceptionType)
     {
         IFileSystem fileSystem = Substitute.For<IFileSystem>();
         IDirectory directory = Substitute.For<IDirectory>();
 
         fileSystem.Directory.Returns(directory);
-        directory.CreateDirectory(RecoveryDirectory).Returns(_ => throw new IOException("no room"));
+        directory.CreateDirectory(RecoveryDirectory).Returns(_ => throw (Exception) Activator.CreateInstance(exceptionType, "no room")!);
 
         ErrorOr<string> result = await CreateHandler(fileSystem).Handle(new SaveRecoveryCopyCommand(Document), TestContext.Current.CancellationToken);
 
@@ -72,6 +107,6 @@ public sealed class SaveRecoveryCopyHandlerTests
         result.FirstError.Code.ShouldBe("GraphFile.WriteFailed");
         result.FirstError.Metadata![ GraphFileErrors.ReasonKey ].ShouldBe("no room");
         await _store.DidNotReceiveWithAnyArgs().SaveAsync(default!, default!, TestContext.Current.CancellationToken);
-        _logger.Entries.ShouldContain(entry => entry.Level == LogLevel.Warning);
+        _logger.Entries.ShouldContain(entry => entry.Level == LogLevel.Warning && entry.Text.Contains("GraphFile.WriteFailed") && entry.Text.Contains("no room"));
     }
 }

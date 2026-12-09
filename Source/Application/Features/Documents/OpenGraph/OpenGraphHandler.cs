@@ -12,7 +12,7 @@ public sealed class OpenGraphHandler(IGraphStore store, ILogger<OpenGraphHandler
 
         if (result.IsError)
         {
-            logger.LogWarning("Opening a graph failed with {Code}, reason {Reason}", result.FirstError.Code, result.FirstError.ReasonOrNull());
+            logger.LogWarning("Opening a graph failed with {Failure}", result.FirstError.ToLogText());
 
             return result;
         }
