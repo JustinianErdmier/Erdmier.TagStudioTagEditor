@@ -372,7 +372,7 @@ The graph is Task 5's large graph, in `LayoutSamples`, on a 1280 × 700 canvas.
 **Files:**
 - Modify: `Docs/Specs/1-tagstudio-tag-editor-master-design.md`
 
-- [ ] **Step 1: Amend.**
+- [x] **Step 1: Amend.**
   - *Revision History:* a row for milestone 4.
   - *§4.5:* `ILayoutEngine`'s implementation is `LayoutEngine`, registered by Application. *§4.8:* drop "(milestone 4)".
   - *§8.1:* the contract as built; what `Routes` holds; a position is a centre.
@@ -381,8 +381,8 @@ The graph is Task 5's large graph, in `LayoutSamples`, on a 1280 × 700 canvas.
   - *§12.2 or a new subsection:* the layout baseline fixture. *§12.3:* the demo's canvas is 1280 × 700, and D16 compares totals.
   - *§14.2:* **C14**, the warm run: the spec's forces against the spec's limits. *§14.3:* the NFR-1 risk, now measured.
   - *Appendix A:* the rulings below that survive review.
-- [ ] **Step 2: Check the wrap** (180 characters, PowerShell `[string].Length`; tables exempt).
-- [ ] **Step 3: Commit.** `docs(📝): align the SDD with the layout engine`
+- [x] **Step 2: Check the wrap** (180 characters, PowerShell `[string].Length`; tables exempt).
+- [x] **Step 3: Commit.** `docs(📝): align the SDD with the layout engine`
 
 ## After Task 7 (controller)
 

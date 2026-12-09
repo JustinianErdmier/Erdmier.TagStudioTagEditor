@@ -63,6 +63,7 @@ None yet.
   - Minor, deferred: the large-layout cancellation test could, in theory, fail at random; a failure inside a test's own thread would crash the test run.
 - **Task 6:** complete (`07f7212..dd2c6ea`, review clean after fix round 1 of 5: it missed the 2 s budget). Two reviewers found the results bit-for-bit equal to all-pairs runs.
   - Minors, deferred: two stale comments, spaced indexers in `OverlapPassTests`, and some lines past 180 characters.
+- **Task 7:** complete (the SDD). Reviewed with the whole branch.
 
 ## Outstanding
 
