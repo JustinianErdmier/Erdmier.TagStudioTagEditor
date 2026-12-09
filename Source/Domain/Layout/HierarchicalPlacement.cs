@@ -8,7 +8,7 @@ internal sealed class HierarchicalPlacement
 {
     private const double RowGap = 130;
     private const double PlaceholderWidth = 14;
-    private const double ItemHeight = 30;
+    private const double PlaceholderHeight = 30;
     private const double Gap = LayoutRules.TagGap;
     private const double BandCap = 60;
     private const int    Sweeps = 12;
@@ -136,37 +136,13 @@ internal sealed class HierarchicalPlacement
             rowLists[_depth[i]].Add(i);
         }
 
-        // A link that skips rows gets a narrow placeholder in each row it crosses, child's side first, so the ordering reserves a gap for it to pass through. Links whose ends
-        // are 0 or 1 rows apart get none, whichever way they point.
         List<int> pairFirst = [];
         List<int> pairSecond = [];
         int       next = _tagCount;
 
         for (int e = 0; e < _links.Length; e++)
         {
-            int childDepth = _depth[_linkChild[e]];
-            int parentDepth = _depth[_linkParent[e]];
-            int step = parentDepth > childDepth ? 1 : -1;
-            int previous = _linkChild[e];
-
-            _firstPlaceholder[e] = next;
-
-            for (int row = childDepth + step; row != parentDepth && Math.Abs(parentDepth - childDepth) > 1; row += step)
-            {
-                int placeholder = next++;
-
-                _depth[placeholder] = row;
-                _w[placeholder] = PlaceholderWidth;
-                _h[placeholder] = ItemHeight;
-                rowLists[row].Add(placeholder);
-                pairFirst.Add(previous);
-                pairSecond.Add(placeholder);
-                _placeholderCount[e]++;
-                previous = placeholder;
-            }
-
-            pairFirst.Add(previous);
-            pairSecond.Add(_linkParent[e]);
+            AddPlaceholders(e, rowLists, pairFirst, pairSecond, ref next);
         }
 
         _rows = rowLists.Select(row => row.ToArray()).ToArray();
@@ -230,6 +206,35 @@ internal sealed class HierarchicalPlacement
         }
 
         return routes;
+    }
+
+    // A link that skips rows gets a narrow placeholder in each row it crosses, child's side first, so the ordering reserves a gap for it to pass through; each joins its row
+    // after the tags. Links whose ends are 0 or 1 rows apart get none, whichever way they point. The pairs are the links between items that are laid down, in order.
+    private void AddPlaceholders(int e, List<int>[] rowLists, List<int> pairFirst, List<int> pairSecond, ref int next)
+    {
+        int childDepth = _depth[_linkChild[e]];
+        int parentDepth = _depth[_linkParent[e]];
+        int step = parentDepth > childDepth ? 1 : -1;
+        int previous = _linkChild[e];
+
+        _firstPlaceholder[e] = next;
+
+        for (int row = childDepth + step; row != parentDepth && Math.Abs(parentDepth - childDepth) > 1; row += step)
+        {
+            int placeholder = next++;
+
+            _depth[placeholder] = row;
+            _w[placeholder] = PlaceholderWidth;
+            _h[placeholder] = PlaceholderHeight;
+            rowLists[row].Add(placeholder);
+            pairFirst.Add(previous);
+            pairSecond.Add(placeholder);
+            _placeholderCount[e]++;
+            previous = placeholder;
+        }
+
+        pairFirst.Add(previous);
+        pairSecond.Add(_linkParent[e]);
     }
 
     private void ReadNeighbours(List<int> first, List<int> second)
@@ -309,7 +314,8 @@ internal sealed class HierarchicalPlacement
         }
     }
 
-    // The mean x of an item's neighbours: above (-1), below (1) or either (0) relative to the row it is in; the fallback when it has none.
+    // The mean x of an item's neighbours, or the fallback when it has none. The direction picks which neighbours count, by their depth against rowDepth (the depth of the row the
+    // item is being placed in): those above it (-1), those below it (1), or all of them (0, when rowDepth is not used).
     private double Mean(int item, double fallback, int rowDepth, int direction)
     {
         double sum = 0;

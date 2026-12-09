@@ -13,7 +13,10 @@ internal static class TagDepths
     /// closes a loop and is skipped. A tag's depth is the longest chain of parents over the links left.
     /// </summary>
     /// <param name="graph">The graph.</param>
-    /// <returns>The depth of every tag by ID; a tag with no parent, or one reachable only through a loop, is at 0.</returns>
+    /// <returns>
+    /// The depth of every tag by ID. A tag with no parent is at 0. In a loop only the tag the walk starts from begins at 0, and a walk that starts later can push even that tag
+    /// further down.
+    /// </returns>
     public static IReadOnlyDictionary<int, int> Of(TagGraph graph)
     {
         IReadOnlyList<Tag>     tags = graph.Tags;
