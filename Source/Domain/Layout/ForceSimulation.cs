@@ -110,7 +110,7 @@ internal sealed class ForceSimulation
 
         MovedTags moved = new(_count);
 
-        _overlapPass = new OverlapPass(_x, _y, _w, _h, _edgeChild, _edgeParent, _linkStart, _linkItems, moved);
+        _overlapPass = new OverlapPass(_x, _y, _w, _h, _edgeChild, _edgeParent, moved);
         _lineClearing = new LineClearing(_x, _y, _w, _h, _edgeChild, _edgeParent, _linkStart, _linkItems, moved, cancellationToken);
         _repulsion = new Repulsion(_x, _y, _vx, _vy, _anchored, _spring, _reach);
     }
@@ -216,7 +216,7 @@ internal sealed class ForceSimulation
         }
     }
 
-    // The links by end, and the links of each tag in link order, so that the segments of a moved tag's links can be set again.
+    // The links by end, and the links of each tag in link order, so that line clearing can find the links of a tag that has moved.
     private void ReadLinks(TagGraph graph, Dictionary<int, int> indexOf)
     {
         IReadOnlyList<TagLink> links = graph.Links;
@@ -229,7 +229,7 @@ internal sealed class ForceSimulation
 
             _edgeChild[e] = child;
             _edgeParent[e] = parent;
-            _directed.Add(TagPairs.Key(child, parent));
+            _directed.Add(PairKey(child, parent));
             linkCounts[child + 1]++;
             linkCounts[parent + 1]++;
         }
@@ -341,7 +341,7 @@ internal sealed class ForceSimulation
             foreach (int c in _groups[i])
             {
                 // A direct parent is already pulled by its link.
-                if (c == i || _directed.Contains(TagPairs.Key(i, c)))
+                if (c == i || _directed.Contains(PairKey(i, c)))
                 {
                     continue;
                 }
@@ -356,6 +356,8 @@ internal sealed class ForceSimulation
             }
         }
     }
+
+    private static long PairKey(int first, int second) => ((long) first << 32) | (uint) second;
 
     // Centring (or, for a held tag, the pull home), the step cap and the move.
     private void Step(double temperature)

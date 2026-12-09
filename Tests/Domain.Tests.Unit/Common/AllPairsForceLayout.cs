@@ -1,8 +1,8 @@
 namespace Erdmier.TagStudioTagEditor.Domain.Tests.Unit.Common;
 
 /// <summary>
-/// The Force-Directed layout as the prototype wrote it, fresh or warm: every pair looked at, no grid, groups, line clearing and curved links all on. The referee for the
-/// grid version, which must give exactly the same positions. Keep it plain; do not make it faster.
+/// The Force-Directed layout as the prototype wrote it, fresh or warm: every pair looked at, no scans over packed arrays, groups, line clearing and curved links all on. The referee for the
+/// packed-scan version, which must give exactly the same positions. Keep it plain; do not make it faster.
 /// </summary>
 public static class AllPairsForceLayout
 {

@@ -4,28 +4,38 @@ using System.Runtime.Intrinsics;
 namespace Erdmier.TagStudioTagEditor.Domain.Layout;
 
 /// <summary>
-/// One overlap pass in the prototype's order: each tag in turn, against every tag after it. It is a plain scan over packed arrays, which for a few hundred tags costs less than a
-/// grid's bookkeeping (§8.8) and needs no lists: after a push the scan carries on from the next tag against the pushed tag's new position, exactly as the all-pairs version does.
-/// Four tags at a time are rejected with vector comparisons that can only reject a pair the exact test would also leave alone; the exact test, in scalar code, decides. A pair
-/// neither tag of which has moved since the previous pass started was clear then and is clear now, so it is skipped: a tag that has not moved is checked only against those
-/// that have (<see cref="RecentTags" />). The floating-point expressions keep the prototype's operator order; do not tidy them.
+/// One overlap pass in the prototype's order: each tag in turn, against every tag after it, at the positions they have at that moment. Which pairs may be close enough to push is
+/// held as one bit a pair, worked out from where each tag was when it was last <em>anchored</em>, with room for both to drift. A tag is anchored again as soon as it has drifted
+/// further, so the bits never miss a pair the exact test would push, and setting them again is rare. A pair neither tag of which has moved since the previous pass started was clear
+/// then and is clear now, so it is skipped. The floating-point expressions keep the prototype's operator order; do not tidy them.
 /// </summary>
 internal sealed class OverlapPass
 {
     private const double OverlapShare = 0.52;
     private const double SettleTolerance = 0.01;
     private const int    Lanes = 4;
+    private const int    BitsPerWord = 64;
+
+    // How far a tag may drift from its anchor, either way, before it is anchored again; and the room that leaves between two tags, with a pixel over for rounding.
+    private const double Drift = 12;
+    private const double DriftRoom = 2 * Drift + 1;
 
     private readonly int       _count;
+    private readonly int       _words;
     private readonly double[]  _x;
     private readonly double[]  _y;
-    private readonly double[]  _halfWidth;
-    private readonly double[]  _halfHeight;
-    private readonly int[]     _linkStart;
-    private readonly int[]     _neighbours;
-    private readonly bool[]    _linkedToCurrent;
     private readonly MovedTags _moved;
-    private readonly RecentTags _recent;
+
+    // Padded to a whole number of words, so that a row of bits is worked out in whole vectors.
+    private readonly double[] _anchorX;
+    private readonly double[] _anchorY;
+    private readonly double[] _halfWidth;
+    private readonly double[] _halfHeight;
+
+    // A row of words for each tag: the tags that may be near it, the tags linked to it; and one row of the tags that have moved since the previous pass started.
+    private readonly ulong[] _near;
+    private readonly ulong[] _linked;
+    private readonly ulong[] _recent;
 
     /// <summary>Sets a pass up on the arrays of a run.</summary>
     /// <param name="x">The centres' X, by tag; shared with the run.</param>
@@ -34,201 +44,227 @@ internal sealed class OverlapPass
     /// <param name="height">The tags' heights.</param>
     /// <param name="edgeChild">Each link's child, as a tag index.</param>
     /// <param name="edgeParent">Each link's parent, as a tag index.</param>
-    /// <param name="linkStart">Where each tag's links start in <paramref name="linkItems" />, with one more entry at the end.</param>
-    /// <param name="linkItems">The links of each tag.</param>
     /// <param name="moved">Where moves are noted; shared with line clearing.</param>
-    public OverlapPass(double[] x, double[] y, double[] width, double[] height, int[] edgeChild, int[] edgeParent, int[] linkStart, int[] linkItems, MovedTags moved)
+    public OverlapPass(double[] x, double[] y, double[] width, double[] height, int[] edgeChild, int[] edgeParent, MovedTags moved)
     {
         _count = x.Length;
+        _words = moved.WordCount;
         _x = x;
         _y = y;
-        _linkStart = linkStart;
         _moved = moved;
-        _halfWidth = new double[_count];
-        _halfHeight = new double[_count];
-        _linkedToCurrent = new bool[_count];
-        _neighbours = new int[linkItems.Length];
+
+        int padded = _words * BitsPerWord;
+
+        _anchorX = new double[padded];
+        _anchorY = new double[padded];
+        _halfWidth = new double[padded];
+        _halfHeight = new double[padded];
+        _near = new ulong[_count * _words];
+        _linked = new ulong[_count * _words];
+        _recent = new ulong[_words];
 
         for (int i = 0; i < _count; i++)
         {
             // Halving is exact, so these are the same numbers as width / 2 in the prototype's expressions.
             _halfWidth[i] = width[i] / 2;
             _halfHeight[i] = height[i] / 2;
-
-            for (int slot = linkStart[i]; slot < linkStart[i + 1]; slot++)
-            {
-                int link = linkItems[slot];
-
-                _neighbours[slot] = edgeChild[link] == i ? edgeParent[link] : edgeChild[link];
-            }
-
-            // Plain integers, so the order of equal values cannot show; this is not a keyed sort.
-            _neighbours.AsSpan(linkStart[i], linkStart[i + 1] - linkStart[i]).Sort();
         }
 
-        _recent = new RecentTags(x, y, _halfWidth, _halfHeight, moved.WordCount);
+        for (int e = 0; e < edgeChild.Length; e++)
+        {
+            Set(_linked.AsSpan(edgeChild[e] * _words, _words), edgeParent[e]);
+            Set(_linked.AsSpan(edgeParent[e] * _words, _words), edgeChild[e]);
+        }
     }
 
     /// <summary>Runs one pass.</summary>
     /// <param name="settle">Whether this is a pass of the final settle: pairs are pushed fully apart, and a gap under 0.01 px is left alone.</param>
-    /// <param name="skipUnmovedPairs">Whether to skip a pair neither tag of which has moved since the previous pass started.</param>
+    /// <param name="skipUnmovedPairs">Whether to skip a pair neither tag of which has moved since the previous pass started; only in the settle, and not in its first pass.</param>
     /// <returns>Whether any pair was pushed.</returns>
     public bool Run(bool settle, bool skipUnmovedPairs)
     {
         // What moved since the previous pass started; from here on, moves are noted for the next pass too.
-        _recent.Begin(_moved, skipUnmovedPairs);
+        _moved.TakeInto(_recent);
 
-        double tolerance = settle ? SettleTolerance : 0;
-        bool   moved = false;
+        if (skipUnmovedPairs)
+        {
+            for (int i = 0; i < _count; i++)
+            {
+                AnchorIfDrifted(i);
+            }
+        }
+        else
+        {
+            _x.CopyTo(_anchorX, 0);
+            _y.CopyTo(_anchorY, 0);
+
+            for (int i = 0; settle && i < _count; i++)
+            {
+                Anchor(i);
+            }
+        }
+
+        bool moved = false;
 
         for (int i = 0; i < _count; i++)
         {
-            // A tag that has moved is checked against all those after it; one that has not, only against those that have.
-            bool every = !skipUnmovedPairs || _recent.Contains(i);
-            int  j = i;
-            int  recentSlot = every ? 0 : _recent.FirstAfter(i);
-            int  linkedSlot = _linkStart[i];
-            int  nearJ = -1;
-            bool linksMarked = false;
+            // A tag that has moved is checked against all those near it; one that has not, only against those that have.
+            bool every = !skipUnmovedPairs || Has(_recent, i);
 
-            while (true)
+            for (int word = i >> 6; word < _words; word++)
             {
-                if (every)
+                ulong after = word == i >> 6 ? After(i) : ulong.MaxValue;
+
+                while (true)
                 {
-                    // The next tag, in index order, that is either near i or linked to it. Near is looked for once, and again only after a push has moved i.
-                    if (nearJ <= j)
+                    // Read again each time, because a push can change them.
+                    ulong bits = (settle ? _near[i * _words + word] : WordOfNear(i, word, 0)) & after;
+
+                    if (!every)
                     {
-                        nearJ = NextNear(i, j + 1);
+                        bits &= _recent[word];
                     }
 
-                    while (linkedSlot < _linkStart[i + 1] && _neighbours[linkedSlot] <= j)
-                    {
-                        linkedSlot++;
-                    }
-
-                    j = linkedSlot < _linkStart[i + 1] ? Math.Min(nearJ, _neighbours[linkedSlot]) : nearJ;
-                }
-                else
-                {
-                    // The next of those that have moved that may be near i; the widest gap a pair keeps is the linked one.
-                    recentSlot = _recent.NextNear(recentSlot, i, LayoutRules.LinkedGap);
-
-                    if (recentSlot >= _recent.Count)
+                    if (bits == 0)
                     {
                         break;
                     }
 
-                    j = _recent.TagAt(recentSlot++);
-                }
+                    int j = (word << 6) + BitOperations.TrailingZeroCount(bits);
 
-                if (j >= _count)
-                {
-                    break;
-                }
-
-                if (!linksMarked)
-                {
-                    // The tags linked to i keep the wider gap.
-                    SetLinked(i, true);
-
-                    linksMarked = true;
-                }
-
-                double dx = _x[i] - _x[j];
-                double dy = _y[i] - _y[j];
-                double pad = _linkedToCurrent[j] ? LayoutRules.LinkedGap : LayoutRules.TagGap;
-                double ox = _halfWidth[i] + _halfWidth[j] + pad - Math.Abs(dx);
-                double oy = _halfHeight[i] + _halfHeight[j] + pad - Math.Abs(dy);
-
-                if (ox > tolerance && oy > tolerance)
-                {
-                    moved = true;
-
-                    if (ox < oy)
+                    if (Push(i, j, settle))
                     {
-                        double s = dx >= 0 ? 1 : -1;
-                        double share = settle ? ox / 2 + SettleTolerance : ox * OverlapShare;
+                        Follow(i, settle);
+                        Follow(j, settle);
 
-                        _x[i] += s * share;
-                        _x[j] -= s * share;
-                    }
-                    else
-                    {
-                        double s = dy >= 0 ? 1 : -1;
-                        double share = settle ? oy / 2 + SettleTolerance : oy * OverlapShare;
-
-                        _y[i] += s * share;
-                        _y[j] -= s * share;
+                        moved = true;
+                        every = true;
                     }
 
-                    _moved.Mark(i);
-                    _moved.Mark(j);
-
-                    if (skipUnmovedPairs)
-                    {
-                        _recent.Moved(i);
-                        _recent.Moved(j);
-                    }
-
-                    every = true;
-                    nearJ = -1;
+                    after = After(j);
                 }
-            }
-
-            if (linksMarked)
-            {
-                SetLinked(i, false);
             }
         }
 
         return moved;
     }
 
-    private void SetLinked(int tag, bool linked)
+    // Notes that a tag has been pushed. Before the settle every push moves the anchor too, so that a tag's neighbours are found from where the tags are.
+    private void Follow(int tag, bool settle)
     {
-        for (int slot = _linkStart[tag]; slot < _linkStart[tag + 1]; slot++)
+        _moved.Mark(tag);
+        Set(_recent, tag);
+
+        if (settle)
         {
-            _linkedToCurrent[_neighbours[slot]] = linked;
+            AnchorIfDrifted(tag);
+        }
+        else
+        {
+            _anchorX[tag] = _x[tag];
+            _anchorY[tag] = _y[tag];
         }
     }
 
-    // The first tag from here on that the exact test could push i against: it is cheap, and it never rejects a pair the exact test would push, because the gap the pair keeps is
-    // at least the plain one (linked tags are looked for separately) and the exact test's overlaps are no larger than these. The tag count when there is none.
-    private int NextNear(int i, int from)
+    // The bits of a word that are for tags after this one.
+    private static ulong After(int tag) => ulong.MaxValue << (tag & 63) << 1;
+
+    private static bool Has(ReadOnlySpan<ulong> row, int tag) => (row[tag >> 6] & (1UL << tag)) != 0;
+
+    private static void Set(Span<ulong> row, int tag) => row[tag >> 6] |= 1UL << tag;
+
+    // The prototype's test of one pair, with its push.
+    private bool Push(int i, int j, bool settle)
     {
-        double xi = _x[i];
-        double yi = _y[i];
-        double gap = LayoutRules.TagGap;
-        int    j = from;
+        double tolerance = settle ? SettleTolerance : 0;
+        double dx = _x[i] - _x[j];
+        double dy = _y[i] - _y[j];
+        double pad = Has(_linked.AsSpan(i * _words, _words), j) ? LayoutRules.LinkedGap : LayoutRules.TagGap;
+        double ox = _halfWidth[i] + _halfWidth[j] + pad - Math.Abs(dx);
+        double oy = _halfHeight[i] + _halfHeight[j] + pad - Math.Abs(dy);
 
-        Vector256<double> centreX = Vector256.Create(xi);
-        Vector256<double> centreY = Vector256.Create(yi);
-        Vector256<double> halfWidth = Vector256.Create(_halfWidth[i]);
-        Vector256<double> halfHeight = Vector256.Create(_halfHeight[i]);
-        Vector256<double> vectorGap = Vector256.Create(gap);
-
-        for (; j + Lanes <= _count; j += Lanes)
+        // Written this way round so that not-a-number is left alone, as in the prototype.
+        if (!(ox > tolerance && oy > tolerance))
         {
-            Vector256<double> reachX = halfWidth + Vector256.Create(_halfWidth.AsSpan(j, Lanes)) + vectorGap;
-            Vector256<double> reachY = halfHeight + Vector256.Create(_halfHeight.AsSpan(j, Lanes)) + vectorGap;
-            Vector256<double> near = Vector256.LessThan(Vector256.Abs(centreX - Vector256.Create(_x.AsSpan(j, Lanes))), reachX)
-                                   & Vector256.LessThan(Vector256.Abs(centreY - Vector256.Create(_y.AsSpan(j, Lanes))), reachY);
-            uint              mask = near.ExtractMostSignificantBits();
-
-            if (mask != 0)
-            {
-                return j + BitOperations.TrailingZeroCount(mask);
-            }
+            return false;
         }
 
-        for (; j < _count; j++)
+        if (ox < oy)
         {
-            if (Math.Abs(xi - _x[j]) < _halfWidth[i] + _halfWidth[j] + gap && Math.Abs(yi - _y[j]) < _halfHeight[i] + _halfHeight[j] + gap)
-            {
-                return j;
-            }
+            double s = dx >= 0 ? 1 : -1;
+            double share = settle ? ox / 2 + SettleTolerance : ox * OverlapShare;
+
+            _x[i] += s * share;
+            _x[j] -= s * share;
+        }
+        else
+        {
+            double s = dy >= 0 ? 1 : -1;
+            double share = settle ? oy / 2 + SettleTolerance : oy * OverlapShare;
+
+            _y[i] += s * share;
+            _y[j] -= s * share;
         }
 
-        return _count;
+        return true;
+    }
+
+    private void AnchorIfDrifted(int tag)
+    {
+        if (!(Math.Abs(_x[tag] - _anchorX[tag]) <= Drift && Math.Abs(_y[tag] - _anchorY[tag]) <= Drift))
+        {
+            Anchor(tag);
+        }
+    }
+
+    // Anchors a tag where it is, and sets its bit against every other tag again.
+    private void Anchor(int tag)
+    {
+        _anchorX[tag] = _x[tag];
+        _anchorY[tag] = _y[tag];
+
+        ulong tagBit = 1UL << tag;
+
+        for (int word = 0; word < _words; word++)
+        {
+            int   slot = tag * _words + word;
+            ulong near = WordOfNear(tag, word, DriftRoom);
+
+            // Only the bits that change need setting in the other tags' rows.
+            for (ulong changed = near ^ _near[slot]; changed != 0; changed &= changed - 1)
+            {
+                _near[((word << 6) + BitOperations.TrailingZeroCount(changed)) * _words + (tag >> 6)] ^= tagBit;
+            }
+
+            _near[slot] = near;
+        }
+    }
+
+    // One word of the tags that may be near a tag, going by their anchors. The bits of the padding are never set.
+    private ulong WordOfNear(int tag, int word, double room)
+    {
+        Vector256<double> centreX = Vector256.Create(_anchorX[tag]);
+        Vector256<double> centreY = Vector256.Create(_anchorY[tag]);
+        Vector256<double> reachX = Vector256.Create(_halfWidth[tag]);
+        Vector256<double> reachY = Vector256.Create(_halfHeight[tag]);
+        Vector256<double> gap = Vector256.Create(LayoutRules.TagGap + room);
+        ulong             far = 0;
+
+        ReadOnlySpan<double> x = _anchorX.AsSpan(word << 6, BitsPerWord);
+        ReadOnlySpan<double> y = _anchorY.AsSpan(word << 6, BitsPerWord);
+        ReadOnlySpan<double> w = _halfWidth.AsSpan(word << 6, BitsPerWord);
+        ReadOnlySpan<double> h = _halfHeight.AsSpan(word << 6, BitsPerWord);
+
+        for (int bit = 0; bit < BitsPerWord; bit += Lanes)
+        {
+            Vector256<double> apart = Vector256.GreaterThanOrEqual(Vector256.Abs(centreX - Vector256.Create(x.Slice(bit, Lanes))), reachX + Vector256.Create(w.Slice(bit, Lanes)) + gap)
+                                    | Vector256.GreaterThanOrEqual(Vector256.Abs(centreY - Vector256.Create(y.Slice(bit, Lanes))), reachY + Vector256.Create(h.Slice(bit, Lanes)) + gap);
+
+            far |= (ulong) apart.ExtractMostSignificantBits() << bit;
+        }
+
+        ulong near = ~far | _linked[tag * _words + word];
+
+        return word == _words - 1 && (_count & 63) != 0 ? near & ((1UL << _count) - 1) : near;
     }
 }

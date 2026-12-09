@@ -55,39 +55,39 @@ public sealed class ForceDirectedLayoutTests
     {
         TagGraph graph = request.Graph;
 
-        LayoutResult                   grid = ForceDirectedLayout.Run(request, CancellationToken.None);
+        LayoutResult                   scanned = ForceDirectedLayout.Run(request, CancellationToken.None);
         IReadOnlyDictionary<int, Point2> everyPair = AllPairsForceLayout.Run(request);
 
-        grid.Positions.Count.ShouldBe(everyPair.Count);
+        scanned.Positions.Count.ShouldBe(everyPair.Count);
 
         foreach (Tag tag in graph.Tags)
         {
             // Exact: not within a tolerance, the same bits.
-            grid.Positions[tag.Id].ShouldBe(everyPair[tag.Id]);
+            scanned.Positions[tag.Id].ShouldBe(everyPair[tag.Id]);
         }
     }
 
     [ Theory ]
     [ MemberData(nameof(Numbers)) ]
-    public void TheGridMatchesEveryPair(int number)
+    public void ThePackedScansMatchEveryPair(int number)
     {
         ShouldMatchEveryPair(LayoutSamples.Graph(number));
     }
 
     [ Fact ]
-    public void TheGridMatchesEveryPairOnSixtyTags()
+    public void ThePackedScansMatchEveryPairOnSixtyTags()
     {
         ShouldMatchEveryPair(SixtyTags());
     }
 
     [ Fact ]
-    public void TheScansMatchEveryPairOnOneHundredAndFiftyTags()
+    public void ThePackedScansMatchEveryPairOnOneHundredAndFiftyTags()
     {
         ShouldMatchEveryPair(OneHundredAndFiftyTags());
     }
 
     [ Fact ]
-    public void TheGridMatchesEveryPairInAWarmRun()
+    public void ThePackedScansMatchEveryPairInAWarmRun()
     {
         // A new tag under 1010: the new tag starts from its parent, its neighbours are free, and the rest only feel the pull home.
         TagGraph before = DemoGraph.Load();
