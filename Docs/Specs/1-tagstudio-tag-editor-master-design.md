@@ -19,6 +19,7 @@
 |------------|------------------------------------------------------------------------------------------------------------------------------------------|
 | 2026-12-09 | First draft, written with the foundation wiring (milestone 1). Rulings taken without the owner are in [Appendix A](#appendix-a-rulings). |
 | 2026-12-09 | Milestone 2 (domain model): aligned §1.3, §5, §7.7, D13 and §14.2 with the code and with TagStudio 9.6.4 (C10–C12).                      |
+| 2026-12-09 | Milestone 3 (graph file): aligned §4.5, §5.6, §6, §11.2 and §14.2 (C13) with the code; added `IDemoGraphSource`.                         |
 
 ## Table of Contents
 
@@ -231,6 +232,7 @@ Application declares the seams in `Common/Abstractions/`; Infrastructure impleme
 | `TimeProvider`                       | Timestamps (UTC) and timers           | `TimeProvider.System`                                 |
 | `IAppDataPaths`                      | The per-user locations (§4.7)         | `AppDataPaths`                                        |
 | `IGraphStore`                        | Load and save a graph document (§6.1) | `JsonGraphStore`; a TagStudio library store in Epic 2 |
+| `IDemoGraphSource`                   | The demo graph that ships (§5.6)      | `EmbeddedDemoGraphSource`                             |
 
 Domain declares `ILayoutEngine` (§8.1). Presentation keeps its own seams in `Presentation/Common/`: `IDialogService` (file pickers, confirmations, the tag editor), `IToastService`,
 `ILabelMeasurer` (text widths; §8.2) and `IUiDispatcher`.
@@ -407,8 +409,8 @@ set. They mirror TagStudio's `TagCache.with_descendants` and `with_ancestors`, w
 
 A TagStudio library's built-in tags are Archived (0, hidden), Favorite (1) and Meta Tags (2, a category). A new graph is empty (D7); the demo graph includes all three.
 
-The demo graph has 28 tags and 28 links, taken from the prototype's `INITIAL_TAGS` and `INITIAL_EDGES`. It ships as an embedded copy of
-[`demo-tag-graph.json`](../UserInterfaceDesign/Prototype/demo-tag-graph.json).
+The demo graph has 28 tags and 28 links, taken from the prototype's `INITIAL_TAGS` and `INITIAL_EDGES`. It ships embedded in Infrastructure, straight from the prototype's file,
+[`demo-tag-graph.json`](../UserInterfaceDesign/Prototype/demo-tag-graph.json), and `IDemoGraphSource` (§4.5) reads it with the same reader as any graph file.
 
 ## 6. Persistence
 
@@ -417,7 +419,7 @@ The demo graph has 28 tags and 28 links, taken from the prototype's `INITIAL_TAG
 ```csharp
 public interface IGraphStore
 {
-    GraphStoreDescription Describe();                 // kind, display name and file-picker filter
+    GraphStoreDescription Describe();                 // kind, file pattern and default file name
 
     Task<ErrorOr<OpenedGraph>> LoadAsync(GraphLocation location, CancellationToken cancellationToken);
 
@@ -425,8 +427,13 @@ public interface IGraphStore
 }
 ```
 
-`GraphDocument` is `(TagGraph Graph, LayoutKind Layout, IPreservedData? Preserved)`. `Preserved` is opaque to everything but the store that made it: a store puts there whatever it
-must write back unchanged (a TagStudio tag's colour and icon, say). The JSON store leaves it null. `OpenedGraph` is the document plus the list of repairs.
+`GraphDocument` is `(TagGraph Graph, LayoutKind? Layout, IPreservedData? Preserved)`. A null `Layout` leaves the current layout alone (§6.2). `Preserved` is opaque to everything
+but the store that made it: a store puts there whatever it must write back unchanged (a TagStudio tag's colour and icon, say). The JSON store leaves it null. `OpenedGraph` is the
+document plus the list of repairs.
+
+`GraphStoreDescription` is `(Kind, FilePattern, DefaultFileName)`, for example `json`, `*.json` and `tag-graph.json`. It holds no display name: Presentation supplies that (§9.7).
+
+A repair is a `GraphRepair`: a kind and, for two kinds, a subject (a tag's ID or name). Application returns codes and data, never wording; Presentation words each repair (§6.3).
 
 ### 6.2 The Graph File (FR-17)
 
@@ -448,11 +455,12 @@ One UTF-8 JSON file, interchangeable with the prototype in both directions:
 
 - `edges[].from` is the child and `to` the parent. Property names are camelCase; indentation is two spaces.
 - `layout` selects that layout on open. A missing or unknown value leaves the current layout alone.
+  A null layout (`GraphDocument.Layout`) is left out of the file when saving.
 - Unknown properties, including the older `positions` and `entryCount`, are ignored on open and not written back.
 - `savedAt` keeps the prototype's name, without the house `Utc` suffix, because it is a published format. It is always UTC.
 
-**Saving.** Write atomically: a temporary file in the same folder, then `File.Move(overwrite: true)`. Afterwards clear the unsaved flag, show the file name in the title and show a
-success toast.
+**Saving.** Write atomically: a temporary file in the same folder, named like the target plus a GUID and `.tmp`, then `File.Move(overwrite: true)`. Afterwards clear the unsaved
+flag, show the file name in the title and show a success toast.
 
 - **Save (`Ctrl+S`)** writes to the current file. With no current file it behaves as Save As.
 - **Save As (`Ctrl+Shift+S`, D5)** shows a dialogue filtered to `*.json`, defaulting to `tag-graph.json`.
@@ -462,25 +470,29 @@ success toast.
 
 The file is refused with one of these messages in an error toast, and the current graph is left untouched:
 
-| Code                     | Condition                          | Message                                                                |
-|--------------------------|------------------------------------|------------------------------------------------------------------------|
-| `GraphFile.NotJson`      | Not valid JSON                     | This file isn't valid JSON.                                            |
-| `GraphFile.WrongFormat`  | `format` missing or different      | This isn't a tag graph file (missing "format": "tagstudio-tag-graph"). |
-| `GraphFile.NewerVersion` | `version` not a number, or above 1 | This file was saved by a newer version ({version}) of the tag graph.   |
-| `GraphFile.NoTags`       | `tags` missing or not an array     | This file has no tag list.                                             |
-| `GraphFile.DuplicateId`  | Two tags share an ID               | Two tags share the ID {id}.                                            |
+| Code                     | Condition                                      | Message                                                                |
+|--------------------------|------------------------------------------------|------------------------------------------------------------------------|
+| `GraphFile.NotJson`      | Not valid JSON, or text that cannot be decoded | This file isn't valid JSON.                                            |
+| `GraphFile.WrongFormat`  | `format` missing or different                  | This isn't a tag graph file (missing "format": "tagstudio-tag-graph"). |
+| `GraphFile.NewerVersion` | `version` not a number, or above 1             | This file was saved by a newer version ({version}) of the tag graph.   |
+| `GraphFile.NoTags`       | `tags` missing or not an array                 | This file has no tag list.                                             |
+| `GraphFile.DuplicateId`  | Two tags share an ID                           | Two tags share the ID {id}.                                            |
 
 Anything else opens. Repairs are listed once each in a warning toast ("Fixed while opening: …"):
 
 | Problem                                    | Repair       | Wording                                                  |
 |--------------------------------------------|--------------|----------------------------------------------------------|
-| No valid non-negative integer ID           | Tag skipped  | skipped a tag without a valid ID                         |
+| No valid non-negative `int` ID             | Tag skipped  | skipped a tag without a valid ID                         |
 | Empty name                                 | Tag skipped  | skipped tag {id}, which has no name                      |
 | Link to a missing tag                      | Link skipped | skipped a link to a missing tag                          |
 | Link from a tag to itself                  | Link skipped | skipped a tag set as its own parent                      |
 | Duplicate link                             | Dropped      | (silent)                                                 |
 | `disambiguationId` is not a parent         | Cleared      | cleared {name}'s disambiguation (not one of its parents) |
 | Non-integer exclusions, non-string aliases | Dropped      | (silent)                                                 |
+
+{version} is the number as written, or `unknown` when `version` is not a number. IDs are `int`s: a whole number from 0 to 2,147,483,647, in any notation (`1006.0` and `1e3`
+count), and a tag with a larger ID is skipped like one without an ID. Text that cannot be decoded (a lone surrogate, say) makes the file `NotJson`, rather than opening it with
+replacement characters that a save would keep. A flag (`isCategory`, `isHidden`) is true only when it is `true`: `"yes"` and `1` are false (C13).
 
 The reader works on a `JsonDocument`, not on strict deserialisation, because one wrongly typed field must not refuse the whole file.
 
@@ -926,7 +938,7 @@ recovery file is an ordinary graph file.
 Serilog behind `Microsoft.Extensions.Logging`, writing `Logs\app-yyyyMMdd.log`, rolling daily, seven files kept, every line stamped in UTC.
 
 - **Information**: a graph opened or saved (tag and link counts); each layout's kind, size and duration.
-- **Warning**: a refused file, repairs made on open, a failed save.
+- **Warning**: a refused file, repairs made on open (by kind and count only, never the subject, which can be a tag's name), a failed save.
 - **Error**: unexpected exceptions.
 
 Tag names, aliases and file contents are never logged: a tag library is personal.
@@ -1059,6 +1071,7 @@ Between the design spec and the prototype, within the spec, and with TagStudio i
 | C10 | The design spec and SDD cite `tile_list.py` and `tag_cache.py` for 9.6.4; they exist only on `main`.                                                                                                                               | The 9.6.4 equivalents are cited.                                                  |
 | C11 | R-6 clears a deleted tag from other tags' exclusions. TagStudio's `main` does so; 9.6.4's `Library.remove_tag` does not.                                                                                                           | R-6 stands: this app can reuse the highest ID, so a stale one could bind wrongly. |
 | C12 | 9.6.4 ignores a disambiguating parent whose ID is 0 (`if tag.disambiguation_id:`).                                                                                                                                                 | R-3 stands: tag 0 is a parent like any other.                                     |
+| C13 | The prototype reads a flag like JavaScript: `"isCategory": "yes"` or `1` is true.                                                                                                                                                  | Only `true` is true. The prototype itself only ever writes `true` or `false`.     |
 
 The measurements behind C1–C3 ran the prototype's own layout code in Node, with label widths estimated at 6.2 px a character, so treat the figures as close, not exact.
 
@@ -1077,17 +1090,21 @@ The measurements behind C1–C3 ran the prototype's own layout code in Node, wit
 
 Decisions taken while writing this draft, and what each costs if wrong.
 
-| Ruling                                                                                                            | Cost if wrong                           |
-|-------------------------------------------------------------------------------------------------------------------|-----------------------------------------|
-| The product is *TagStudio Tag Editor*, from the repository name.                                                  | A rename before release.                |
-| The owner's four-layer scaffold replaces the spec's four-project split; layouts live in Domain.                   | Moving one folder into its own project. |
-| `Domain.Tests.Unit` is created with the first domain type, since an empty xUnit v3 project fails the test run.    | None.                                   |
-| Search, lens and categories are Domain functions, not Mediator slices.                                            | Wrapping a few functions.               |
-| The window is 1280 × 800, and at least 960 × 600.                                                                 | Two numbers.                            |
-| A resize waits 150 ms before re-running the layout.                                                               | One number.                             |
-| Tag names never appear in the log.                                                                                | Harder diagnosis of a user's problem.   |
-| `HeadlessSession` over `Avalonia.Headless`, rather than downgrading xUnit.                                        | Rewriting one file.                     |
-| The design spec, the prototype and the demo file are kept in `Docs/UserInterfaceDesign/` as read-only references. | Deleting them.                          |
+| Ruling                                                                                                            | Cost if wrong                                     |
+|-------------------------------------------------------------------------------------------------------------------|---------------------------------------------------|
+| The product is *TagStudio Tag Editor*, from the repository name.                                                  | A rename before release.                          |
+| The owner's four-layer scaffold replaces the spec's four-project split; layouts live in Domain.                   | Moving one folder into its own project.           |
+| `Domain.Tests.Unit` is created with the first domain type, since an empty xUnit v3 project fails the test run.    | None.                                             |
+| Search, lens and categories are Domain functions, not Mediator slices.                                            | Wrapping a few functions.                         |
+| The window is 1280 × 800, and at least 960 × 600.                                                                 | Two numbers.                                      |
+| A resize waits 150 ms before re-running the layout.                                                               | One number.                                       |
+| Tag names never appear in the log.                                                                                | Harder diagnosis of a user's problem.             |
+| `HeadlessSession` over `Avalonia.Headless`, rather than downgrading xUnit.                                        | Rewriting one file.                               |
+| The design spec, the prototype and the demo file are kept in `Docs/UserInterfaceDesign/` as read-only references. | Deleting them.                                    |
+| A file holding text that cannot be decoded is refused.                                                            | One decoding step.                                |
+| A tag whose ID is above `int.MaxValue` is skipped, with the usual repair.                                         | Wider IDs throughout. TagStudio never gets there. |
+| The log may hold a file's path, inside an error's reason, but never its contents.                                 | Dropping one log parameter.                       |
+| Saving an empty graph is allowed in the store; the UI disables Save (§6.2).                                       | One validator.                                    |
 
 ## Appendix B: Constants
 
