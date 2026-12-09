@@ -29,6 +29,10 @@ None yet.
 
 ## Progress
 
+- **Task 1:** complete (`c93ca60..8521e9c`, review clean after fix round 1 of 5: two required repair cases were untested).
+  - Minor, deferred: an ID such as `1e-30` rounds to 0 in `decimal` and opens as tag 0.
+  - Minor, deferred: uneven column alignment at `GraphFileReader.cs:67-70`.
+
 ## Outstanding
 
 - **Owner:** `CLAUDE.md` still says `Domain.Tests.Unit` is yet to come, and its `Tests/` tree leaves it out (from milestone 2).

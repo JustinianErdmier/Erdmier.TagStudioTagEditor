@@ -132,7 +132,7 @@ public static class GraphFileReader { public static Task<ErrorOr<OpenedGraph>> R
 - A link's checks run in this order: missing tag (or an end that is not an integer), self-link, duplicate. Disambiguation is checked last, against the links that were kept.
 - Equal repairs are listed once, in the order first found.
 
-- [ ] **Step 1: Write the failing tests.** Each builds its JSON as text and reads it from a `MemoryStream`.
+- [x] **Step 1: Write the failing tests.** Each builds its JSON as text and reads it from a `MemoryStream`.
   - `GraphFileReaderTests`:
     - `ReadsEveryField`: SDD §6.2's example plus tag 1007 gives every field, the link 1006→1007, `LayoutKind.ForceDirected` and no repairs.
     - `OrderIsKept`: tags 5, 3, 9 and two links come back in file order.
@@ -158,10 +158,10 @@ public static class GraphFileReader { public static Task<ErrorOr<OpenedGraph>> R
     - `WronglyTypedFieldsDoNotRefuseTheFile`: shorthand `5`, aliases `"a"`, `isCategory` `"yes"`, `isHidden` `1`, `exclusionIds` `{}`, and `edges` `7` → one tag, all defaults,
       no repairs.
     - `RepairsComeInOrderAndOnce`: one file with every kind, some twice.
-- [ ] **Step 2: Run the Infrastructure tests.** Expect a compile failure.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run the Infrastructure tests, then the architecture tests.** Expect both to pass.
-- [ ] **Step 5: Commit.** `feat(✨): read and repair tag graph files`
+- [x] **Step 2: Run the Infrastructure tests.** Expect a compile failure.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run the Infrastructure tests, then the architecture tests.** Expect both to pass.
+- [x] **Step 5: Commit.** `feat(✨): read and repair tag graph files`
 
 ### Task 2: The JSON store and the demo graph
 
