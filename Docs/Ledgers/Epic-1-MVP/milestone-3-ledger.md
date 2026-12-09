@@ -1,0 +1,38 @@
+# Milestone 3 — Graph File Ledger
+
+**Date:** 2026-12-09
+
+Plan: [`Docs/Plans/Epic-1-MVP/milestone-3-graph-file.md`](../../Plans/Epic-1-MVP/milestone-3-graph-file.md) · Branch: `feat/milestone-3-graph-file`
+
+## Pre-Flight Scan
+
+| Tasks      | Produces → consumes                                                       | Finding     |
+|------------|---------------------------------------------------------------------------|-------------|
+| 1 → 2      | `GraphFileReader`, `GraphFileFormat`, `IGraphStore` → the store and the demo | Consistent. |
+| 1, 2 → 3   | `IGraphStore`, `IDemoGraphSource` → document slices                       | Consistent. |
+| 2, 3 → 4   | Registrations and document slices → `MediatorTests`                       | Consistent. |
+| 1–4 → 5    | The built interfaces → SDD amendments                                     | Consistent. |
+| Each alone | Its tests against its interfaces                                          | Consistent. |
+
+## Rulings
+
+- **R1.** `GraphDocument.Layout` can be null, because §6.2 says a missing layout leaves the current one alone. Cost if wrong: One property's type.
+- **R2.** A file holding text that cannot be decoded is refused, not opened with replacement characters that a save would keep. Cost if wrong: One decoding step.
+- **R3.** A tag whose ID is above `int.MaxValue` is skipped, with the usual repair message. Cost if wrong: Wider IDs throughout the app. TagStudio never gets there.
+- **R4.** Repairs and errors carry data, not wording: §9.7 puts all text in Presentation (milestone 6). Cost if wrong: None.
+- **R5.** The log may hold a file's path, inside an error's reason, but never its contents. Cost if wrong: Dropping one log parameter.
+- **R6.** Saving an empty graph is allowed here; the UI disables Save (§6.2). Cost if wrong: One validator.
+
+## Plan Defects
+
+None yet.
+
+## Progress
+
+## Outstanding
+
+- **Owner:** `CLAUDE.md` still says `Domain.Tests.Unit` is yet to come, and its `Tests/` tree leaves it out (from milestone 2).
+
+## Incidents
+
+None yet.
