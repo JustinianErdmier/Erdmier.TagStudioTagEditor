@@ -42,7 +42,7 @@ public static class GraphFileErrors
         Error.Failure("GraphFile.ReadFailed", "The file could not be read.", new Dictionary<string, object> { [ ReasonKey ] = reason });
 
     /// <summary>The file could not be written.</summary>
-    /// <param name="reason">The reason, for the log.</param>
+    /// <param name="reason">The reason, shown to the user and logged.</param>
     /// <returns>A failure carrying <see cref="ReasonKey" />.</returns>
     public static Error WriteFailed(string reason) =>
         Error.Failure("GraphFile.WriteFailed", "The file could not be written.", new Dictionary<string, object> { [ ReasonKey ] = reason });

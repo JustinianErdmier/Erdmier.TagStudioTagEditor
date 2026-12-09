@@ -1,7 +1,3 @@
-using System.Globalization;
-using System.Text.Encodings.Web;
-using System.Text.Json;
-
 namespace Erdmier.TagStudioTagEditor.Infrastructure.GraphFiles;
 
 /// <summary>Writes a graph file: UTF-8 without a byte-order mark, indented by two spaces, with <c>\n</c> line ends (SDD §6.2).</summary>

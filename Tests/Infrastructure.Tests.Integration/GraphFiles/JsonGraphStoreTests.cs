@@ -1,7 +1,3 @@
-using System.Globalization;
-using System.Text;
-using System.Text.Json;
-
 namespace Erdmier.TagStudioTagEditor.Infrastructure.Tests.Integration.GraphFiles;
 
 public sealed class JsonGraphStoreTests : IDisposable
@@ -100,6 +96,12 @@ public sealed class JsonGraphStoreTests : IDisposable
         ErrorOr<OpenedGraph> loaded = await Store().LoadAsync(location, CancellationToken.None);
 
         loaded.IsError.ShouldBeFalse();
+        // Relaxed escaping keeps é and ' literal in the file; the emoji is not asserted, as its escaping is not part of the contract.
+        string text = await File.ReadAllTextAsync(location.Path, TestContext.Current.CancellationToken);
+
+        text.ShouldContain("é");
+        text.ShouldContain("'");
+
         loaded.Value.Repairs.ShouldBeEmpty();
         loaded.Value.Document.Layout.ShouldBe(LayoutKind.Circular);
         loaded.Value.Document.Graph.Links.ShouldBe(graph.Links);
@@ -237,6 +239,7 @@ public sealed class JsonGraphStoreTests : IDisposable
 
         result.IsError.ShouldBeTrue();
         result.FirstError.Code.ShouldBe("GraphFile.WriteFailed");
+        ((string) result.FirstError.Metadata![ GraphFileErrors.ReasonKey ]).ShouldNotContain(".tmp");
     }
 
     [ Fact ]

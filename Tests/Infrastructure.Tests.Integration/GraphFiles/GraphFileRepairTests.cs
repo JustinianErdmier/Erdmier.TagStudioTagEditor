@@ -13,6 +13,7 @@ public sealed class GraphFileRepairTests
                                   GraphJson.Tag("1.5", "C"),
                                   GraphJson.Tag("\"7\"", "D"),
                                   GraphJson.Tag("2147483648", "E"),
+                                  GraphJson.Tag("1e-30", "F"),
                                   "null",
                                   GraphJson.Tag("1", "Kept"));
 

@@ -1,5 +1,3 @@
-using System.Text.Json.Serialization;
-
 namespace Erdmier.TagStudioTagEditor.Infrastructure.GraphFiles;
 
 /// <summary>A graph file as it is written (SDD §6.2). The parameter order is the property order in the file.</summary>

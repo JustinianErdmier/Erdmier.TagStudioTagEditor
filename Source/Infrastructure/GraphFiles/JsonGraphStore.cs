@@ -31,14 +31,22 @@ public sealed class JsonGraphStore(IFileSystem fileSystem, TimeProvider timeProv
 
         try
         {
-            await fileSystem.File.WriteAllBytesAsync(tempPath, bytes, cancellationToken);
+            // The bytes are flushed to disk before the move: without that, a power cut after the move can leave the target empty and the old file gone.
+            await using (FileSystemStream stream = fileSystem.FileStream.New(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                await stream.WriteAsync(bytes, cancellationToken);
+
+                stream.Flush(flushToDisk: true);
+            }
+
             fileSystem.File.Move(tempPath, location.Path, overwrite: true);
 
             return Result.Success;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            return GraphFileErrors.WriteFailed(exception.Message);
+            // The reason is shown to the user, so it must not name the temporary file.
+            return GraphFileErrors.WriteFailed(exception.Message.Replace(tempPath, location.Path, StringComparison.OrdinalIgnoreCase));
         }
         finally
         {

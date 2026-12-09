@@ -1,6 +1,3 @@
-using System.Globalization;
-using System.Text.Json;
-
 namespace Erdmier.TagStudioTagEditor.Infrastructure.GraphFiles;
 
 /// <summary>Reads a graph file, repairing what can be repaired and refusing the rest (SDD §6.3).</summary>
@@ -66,8 +63,8 @@ public static class GraphFileReader
 
         List<GraphRepair>    repairs   = [];
         HashSet<GraphRepair> repairSet = [];
-        List<Tag>         tags    = [];
-        HashSet<int>      ids     = [];
+        List<Tag>            tags      = [];
+        HashSet<int>         ids       = [];
 
         foreach (JsonElement element in tagList.EnumerateArray())
         {
@@ -97,7 +94,7 @@ public static class GraphFileReader
             tags.Add(ReadTag(element, id, name));
         }
 
-        List<TagLink> links    = ReadLinks(root, ids, repairs, repairSet);
+        List<TagLink>    links   = ReadLinks(root, ids, repairs, repairSet);
         HashSet<TagLink> linkSet = [ ..links ];
 
         for (int index = 0; index < tags.Count; index++)
@@ -243,8 +240,8 @@ public static class GraphFileReader
         value = 0;
 
         if (element.ValueKind != JsonValueKind.Number ||
-            !element.TryGetDecimal(out decimal number) ||
-            number != decimal.Truncate(number) ||
+            !element.TryGetDouble(out double number) ||
+            number != Math.Truncate(number) ||
             number < int.MinValue ||
             number > int.MaxValue)
         {
