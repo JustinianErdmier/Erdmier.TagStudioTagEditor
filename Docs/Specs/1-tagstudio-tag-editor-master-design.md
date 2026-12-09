@@ -459,8 +459,8 @@ One UTF-8 JSON file, interchangeable with the prototype in both directions:
 - Unknown properties, including the older `positions` and `entryCount`, are ignored on open and not written back.
 - `savedAt` keeps the prototype's name, without the house `Utc` suffix, because it is a published format. It is always UTC.
 
-**Saving.** Write atomically: a temporary file in the same folder, named like the target plus a GUID and `.tmp`, then `File.Move(overwrite: true)`. Afterwards clear the unsaved
-flag, show the file name in the title and show a success toast.
+**Saving.** Write atomically: a temporary file in the same folder, named like the target plus a GUID and `.tmp`, flushed to disk, then `File.Move(overwrite: true)`. Afterwards
+clear the unsaved flag, show the file name in the title and show a success toast.
 
 - **Save (`Ctrl+S`)** writes to the current file. With no current file it behaves as Save As.
 - **Save As (`Ctrl+Shift+S`, D5)** shows a dialogue filtered to `*.json`, defaulting to `tag-graph.json`.
@@ -480,15 +480,15 @@ The file is refused with one of these messages in an error toast, and the curren
 
 Anything else opens. Repairs are listed once each in a warning toast ("Fixed while opening: …"):
 
-| Problem                                    | Repair       | Wording                                                  |
-|--------------------------------------------|--------------|----------------------------------------------------------|
-| No valid non-negative `int` ID             | Tag skipped  | skipped a tag without a valid ID                         |
-| Empty name                                 | Tag skipped  | skipped tag {id}, which has no name                      |
-| Link to a missing tag                      | Link skipped | skipped a link to a missing tag                          |
-| Link from a tag to itself                  | Link skipped | skipped a tag set as its own parent                      |
-| Duplicate link                             | Dropped      | (silent)                                                 |
-| `disambiguationId` is not a parent         | Cleared      | cleared {name}'s disambiguation (not one of its parents) |
-| Non-integer exclusions, non-string aliases | Dropped      | (silent)                                                 |
+| Problem                                                      | Repair       | Wording                                                  |
+|--------------------------------------------------------------|--------------|----------------------------------------------------------|
+| No valid non-negative `int` ID                               | Tag skipped  | skipped a tag without a valid ID                         |
+| Empty name                                                   | Tag skipped  | skipped tag {id}, which has no name                      |
+| Link to a missing tag                                        | Link skipped | skipped a link to a missing tag                          |
+| Link from a tag to itself                                    | Link skipped | skipped a tag set as its own parent                      |
+| Duplicate link                                               | Dropped      | (silent)                                                 |
+| `disambiguationId` is not a parent                           | Cleared      | cleared {name}'s disambiguation (not one of its parents) |
+| Non-integer exclusions or disambiguation, non-string aliases | Dropped      | (silent)                                                 |
 
 {version} is the number as written, or `unknown` when `version` is not a number. IDs are `int`s: a whole number from 0 to 2,147,483,647, in any notation (`1006.0` and `1e3`
 count), and a tag with a larger ID is skipped like one without an ID. Text that cannot be decoded (a lone surrogate, say) makes the file `NotJson`, rather than opening it with
@@ -938,7 +938,7 @@ recovery file is an ordinary graph file.
 Serilog behind `Microsoft.Extensions.Logging`, writing `Logs\app-yyyyMMdd.log`, rolling daily, seven files kept, every line stamped in UTC.
 
 - **Information**: a graph opened or saved (tag and link counts); each layout's kind, size and duration.
-- **Warning**: a refused file, repairs made on open (by kind and count only, never the subject, which can be a tag's name), a failed save.
+- **Warning**: a refused file, repairs made on open (by kind and distinct count only, never the subject, which can be a tag's name), a failed save.
 - **Error**: unexpected exceptions.
 
 Tag names, aliases and file contents are never logged: a tag library is personal.
