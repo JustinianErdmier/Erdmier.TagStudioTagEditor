@@ -291,7 +291,7 @@ Each handler calls the matching `TagGraph` operation, logs any error's code at W
 **Files:**
 - Modify: `Docs/Specs/1-tagstudio-tag-editor-master-design.md`
 
-- [ ] **Step 1: Amend the SDD.**
+- [x] **Step 1: Amend the SDD.**
   - Revision History: a row for this milestone.
   - §4.5: add `IDemoGraphSource` (`EmbeddedDemoGraphSource`).
   - §5.6: the demo graph is embedded in Infrastructure, straight from the prototype's file.
@@ -306,8 +306,8 @@ Each handler calls the matching `TagGraph` operation, logs any error's code at W
     |-----|-----------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------|
     | C13 | The prototype reads a flag like JavaScript: `"isCategory": "yes"` or `1` is true.                         | Only `true` is true. The prototype itself only ever writes `true` or `false`.            |
   - Appendix A: the rulings below that survive.
-- [ ] **Step 2: Check the wrap.** No prose line over 180 characters, measured with PowerShell's `[string].Length`.
-- [ ] **Step 3: Commit.** `docs(📝): align the SDD with the graph file`
+- [x] **Step 2: Check the wrap.** No prose line over 180 characters, measured with PowerShell's `[string].Length`.
+- [x] **Step 3: Commit.** `docs(📝): align the SDD with the graph file`
 
 ---
 

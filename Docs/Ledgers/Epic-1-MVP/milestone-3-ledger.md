@@ -42,6 +42,7 @@ None yet.
   - Minor, deferred, all in `MediatorTests.cs`: exclusions are only compared when empty; the log test does not assert the sensitive paths logged, and its file name would
     trip it falsely; the recovery test compares little; `UpdateTagCommand` is never sent; a needless encoding and `using`.
   - Minor, deferred: `Editing` usings out of order in the Application tests' `GlobalUsings.cs`.
+- **Task 5:** built (`ba71e49..bc976fc`); reviewed with the whole branch.
 
 ## Outstanding
 
