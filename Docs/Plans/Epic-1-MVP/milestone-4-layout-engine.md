@@ -330,7 +330,7 @@ public sealed class BackgroundBehaviour<TMessage, TResponse> : IPipelineBehavior
 **The large graph** (add it to `LayoutSamples`; Task 6 uses it too): 500 tags of IDs 1000 up. From `new Random(7)`: each width 50 + 15 × `Next(7)`; every 25th tag is a category;
 1,000 distinct links, each from tag `a = 1 + Next(499)` to tag `Next(a)`, both counted from 0.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - `LayoutEngineTests`: each kind gives its own layout's result; `CancellingStopsALargeLayout`: the large graph (above), cancelled after
     100 ms, throws within a further 500 ms, for Force-Directed and for Hierarchical.
   - `FitCalculatorTests`: one 100 × 30 tag at (0, 0) in 800 × 600 → zoom 3, its box and marker room centred; two tags 10,000 px apart → zoom 0.5, centred; nothing → (1, 0, 0); a
@@ -341,10 +341,10 @@ public sealed class BackgroundBehaviour<TMessage, TResponse> : IPipelineBehavior
   - `ArrangeGraphHandlerTests`: passes the request and token to the engine, and its result back; cancellation propagates.
   - `MediatorTests`: `ArrangesTheDemo` (28 positions) and `HandlersRunInTheBackground` (an `ILayoutEngine` registered after `AddApplication`, sent from a dedicated `Thread`,
     records a thread-pool thread).
-- [ ] **Step 2: Run the Domain, Application and Infrastructure tests.** Expect compile failures.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run all four test projects** (architecture included). Expect all to pass.
-- [ ] **Step 5: Commit.** `feat(✨): run layouts through Mediator in the background`
+- [x] **Step 2: Run the Domain, Application and Infrastructure tests.** Expect compile failures.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run all four test projects** (architecture included). Expect all to pass.
+- [x] **Step 5: Commit.** `feat(✨): run layouts through Mediator in the background`
 
 ### Task 6: Meet and record the performance budget
 

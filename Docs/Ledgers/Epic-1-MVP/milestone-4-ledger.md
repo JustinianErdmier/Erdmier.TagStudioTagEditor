@@ -29,6 +29,8 @@ Plan: [`Docs/Plans/Epic-1-MVP/milestone-4-layout-engine.md`](../../Plans/Epic-1-
 - **R9.** `SpatialGrid` collects every index in a box, rather than finding the next one: asking again and again was slow in crowded places. Cost if wrong: None.
 - **R10.** Hierarchical is also pinned to the prototype's own positions on six graphs, although §14.3 prefers invariants: the invariants alone let three of its steps be
   deleted unnoticed. Cost if wrong: One fixture.
+- **R11.** Fit keeps §8.7's limit of 20 steps, so a small graph can, rarely, keep a tag under the legend above 50% zoom. §12.3 says otherwise and is amended. Cost if wrong:
+  One constant.
 
 ## Plan Defects
 
@@ -53,6 +55,10 @@ None yet.
 - **Task 4:** complete (`f017c62..325e001`, review clean after fix round 1 of 5: three steps could be deleted without a test failing). The reviewer found it bit-for-bit equal to the
   prototype on 900 graphs.
   - Minor, deferred: a missing space at `LayoutInvariantTests.cs:84`.
+- **Task 5:** complete (`55b6d5c..b9aa35d`, review clean; its one Important was a contradiction in the SDD, settled by R11).
+  - Minor, deferred: Fit's unclamped zoom and legend steps are loosely tested.
+  - Minor, deferred: no test shows that `BackgroundBehaviour` passes the token on, or that it is outermost.
+  - Minor, deferred: the large-layout cancellation test could, in theory, fail at random; a failure inside a test's own thread would crash the test run.
 
 ## Outstanding
 
