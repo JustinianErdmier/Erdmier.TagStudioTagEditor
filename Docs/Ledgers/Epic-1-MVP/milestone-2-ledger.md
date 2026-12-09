@@ -48,6 +48,11 @@ Plan: [`Docs/Plans/Epic-1-MVP/milestone-2-domain-model.md`](../../Plans/Epic-1-M
   - Minor, deferred: the `_categories` field is declared after the constructor that assigns it.
   - Minor, deferred: no test that a stale exclusion stays out of `OptedOut`, or of one shown and one excluded category together.
   - Minor, deferred: a 5,000-tag chain may be too short to catch a recursive version.
+- **Task 4:** complete (`c75b93b..6434251`, review clean).
+  - Minor, deferred: `ChildTagsAreListedApart` would pass if only direct children were found.
+  - Minor, deferred: no lens test for a category that excludes itself.
+  - Minor, deferred: `FindsByEachField` checks five cases in one fact, so the first failure hides the rest.
+  - Minor, deferred: uneven column alignment in `CategoryLens.cs`.
 
 ## Outstanding
 

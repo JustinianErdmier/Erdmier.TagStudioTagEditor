@@ -309,7 +309,7 @@ public static class DemoGraph { public static TagGraph Load(); }     // a minima
 
 Matching is `Contains(…, StringComparison.OrdinalIgnoreCase)` on the trimmed query. A blank query matches nothing.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - Search:
     - `FindsByEachField`: one case each for name, display name, shorthand and alias, in the wrong case.
     - `TheQueryIsTrimmed`: `"  jinx "` finds Jinx.
@@ -325,10 +325,10 @@ Matching is `Contains(…, StringComparison.OrdinalIgnoreCase)` on the trimmed q
   - Lens, built by hand:
     - `AnOptedOutTagOnThePathOfAMember`: category 1 ← 2 (excludes 1) ← 3: `Members {1, 3}`, `OptedOut {2}`, `OnPath {1, 2, 3}`.
     - `NoLensForAMissingTagOrAPlainTag`: both give `null`.
-- [ ] **Step 2: Run the Domain tests.** Expect a compile failure.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run the Domain tests, then the architecture tests.** Expect both to pass.
-- [ ] **Step 5: Commit.** `feat(✨): add tag search and the category lens`
+- [x] **Step 2: Run the Domain tests.** Expect a compile failure.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run the Domain tests, then the architecture tests.** Expect both to pass.
+- [x] **Step 5: Commit.** `feat(✨): add tag search and the category lens`
 
 ### Task 5: Bring the SDD up to date
 
