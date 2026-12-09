@@ -171,7 +171,7 @@
         {"childId":1013,"parentId":1007},
         {"childId":1013,"parentId":1008}
       ],
-      "forceDirectedLinesThroughTags": 1,
+      "forceDirectedLinesThroughTags": 2,
       "hierarchicalLinesThroughTags": 0
     },
     {
@@ -1149,7 +1149,7 @@
         {"childId":1010,"parentId":1002},
         {"childId":1010,"parentId":1009}
       ],
-      "forceDirectedLinesThroughTags": 0,
+      "forceDirectedLinesThroughTags": 1,
       "hierarchicalLinesThroughTags": 0
     },
     {
@@ -1380,7 +1380,7 @@
         {"childId":1012,"parentId":1009},
         {"childId":1012,"parentId":1010}
       ],
-      "forceDirectedLinesThroughTags": 0,
+      "forceDirectedLinesThroughTags": 2,
       "hierarchicalLinesThroughTags": 0
     },
     {

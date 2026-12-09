@@ -122,7 +122,8 @@ function measure(graph) {
     const displayNames = Object.fromEntries(tags.map(tag => [tag.id, prototype.getDisplayName(tag, tags)]));
     const tagsById = new Map(tags.map(tag => [tag.id, tag]));
     const parents = prototype.parentsMap(edges);
-    const groups = new Map(tags.map(tag => [tag.id, [...prototype.getTagCategories(tag, tagsById, parents).shown]]));
+    // Each tag's category IDs are sorted ascending, as the C# port sums them: the order of the sum changes the last digit of a force, and these layouts amplify it.
+    const groups = new Map(tags.map(tag => [tag.id, [...prototype.getTagCategories(tag, tagsById, parents).shown].sort((a, b) => a - b)]));
 
     const force = prototype.forceLayout(tags, edges, CANVAS_WIDTH, CANVAS_HEIGHT, displayNames, { groups, avoidLines: true, curved: true });
     const hierarchical = prototype.hierLayout(tags, edges, CANVAS_WIDTH, CANVAS_HEIGHT, displayNames, { curved: true });
