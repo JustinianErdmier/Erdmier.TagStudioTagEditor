@@ -38,6 +38,10 @@ None yet.
   - Minor, deferred: no test pins the relaxed escaping (`é` and `'` written as they are).
 - **Task 3:** complete (`ce5c998..196935b`, review clean after fix round 1 of 5: a recovery copy's name followed the user's regional calendar).
   - Minor, deferred: a constant between two static fields in `SaveGraphHandlerTests.cs`.
+- **Task 4:** complete (`0ea38e6..6d9063b`, review clean).
+  - Minor, deferred, all in `MediatorTests.cs`: exclusions are only compared when empty; the log test does not assert the sensitive paths logged, and its file name would
+    trip it falsely; the recovery test compares little; `UpdateTagCommand` is never sent; a needless encoding and `using`.
+  - Minor, deferred: `Editing` usings out of order in the Application tests' `GlobalUsings.cs`.
 
 ## Outstanding
 

@@ -274,17 +274,17 @@ public sealed record DeleteTagCommand(TagGraph Graph, int TagId) : ICommand<Erro
 
 Each handler calls the matching `TagGraph` operation, logs any error's code at Warning (SDD §11.1) and returns the result. The rules stay in Domain: no validators.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - Each handler: one success, and one error returned unchanged and logged at Warning without the tag's name. Deleting tag 2 gives `Tag.BuiltIn` (R-5).
   - `MediatorTests`, with `AddInfrastructure` + `AddApplication` on a temporary root, sending real messages through `IMediator`:
     - `SaveThenOpenRestoresTheGraph` (AS-8): load the demo, delete tag 1027, create a tag, save, open: same tags and links, by field.
     - `ARefusedFileIsAnErrorValue` (AS-9): opening `{}` gives `GraphFile.WrongFormat`.
     - `ARecoveryCopyOpensLikeAnyGraph`: save a recovery copy of the demo, then open the path returned.
     - `LogsHoldNoTagNames`: after saving and opening a graph with a tag named `Zanzibar` and a repair that names it, then disposing the provider, no file in `Logs` contains it.
-- [ ] **Step 2: Run the Application and Infrastructure tests.** Expect a compile failure.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run the Application, Infrastructure and architecture tests.** Expect all to pass.
-- [ ] **Step 5: Commit.** `feat(✨): add the editing slices`
+- [x] **Step 2: Run the Application and Infrastructure tests.** Expect a compile failure.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run the Application, Infrastructure and architecture tests.** Expect all to pass.
+- [x] **Step 5: Commit.** `feat(✨): add the editing slices`
 
 ### Task 5: Bring the SDD up to date
 
