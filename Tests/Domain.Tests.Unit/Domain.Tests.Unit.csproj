@@ -9,4 +9,8 @@
         <ProjectReference Include="..\..\Source\Domain\Domain.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+        <None Include="..\..\Docs\UserInterfaceDesign\Prototype\demo-tag-graph.json" Link="Fixtures\demo-tag-graph.json" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
 </Project>
