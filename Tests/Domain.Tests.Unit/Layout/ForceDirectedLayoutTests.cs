@@ -30,6 +30,25 @@ public sealed class ForceDirectedLayoutTests
         return TagGraph.From(tags, links);
     }
 
+    // 150 tags and 300 links of the same kind: crowded enough on the 1280 × 700 canvas for the final settle to run many overlap passes and line clearing to push often.
+    private static TagGraph OneHundredAndFiftyTags()
+    {
+        Random random = new(11);
+
+        Tag[]            tags = Enumerable.Range(0, 150).Select(index => Graphs.Tag(1000 + index, $"Tag number {index * 37 % 101}", index % 11 == 0)).ToArray();
+        HashSet<TagLink> links = [];
+
+        while (links.Count < 300)
+        {
+            int child = random.Next(1, 150);
+            int parent = random.Next(0, child);
+
+            links.Add(new TagLink(1000 + child, 1000 + parent));
+        }
+
+        return TagGraph.From(tags, links);
+    }
+
     private static void ShouldMatchEveryPair(TagGraph graph) => ShouldMatchEveryPair(LayoutSamples.Request(graph, LayoutKind.ForceDirected));
 
     private static void ShouldMatchEveryPair(LayoutRequest request)
@@ -59,6 +78,12 @@ public sealed class ForceDirectedLayoutTests
     public void TheGridMatchesEveryPairOnSixtyTags()
     {
         ShouldMatchEveryPair(SixtyTags());
+    }
+
+    [ Fact ]
+    public void TheScansMatchEveryPairOnOneHundredAndFiftyTags()
+    {
+        ShouldMatchEveryPair(OneHundredAndFiftyTags());
     }
 
     [ Fact ]

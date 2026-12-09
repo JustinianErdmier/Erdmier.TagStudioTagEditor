@@ -3,7 +3,7 @@ namespace Erdmier.TagStudioTagEditor.Domain.Layout;
 /// <summary>The shape of a drawn link: always curved, and the same for drawing and for the layouts that clear lines.</summary>
 public static class LinkGeometry
 {
-    private const double BendFactor = 0.15;
+    internal const double BendFactor = 0.15;
     private const double MaximumBend = 60;
 
     /// <summary>The control point of the quadratic curve from a child to its parent. It bends left of the way the link goes, by <c>min(0.15 × length, 60)</c>.</summary>
