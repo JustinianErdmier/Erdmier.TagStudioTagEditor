@@ -11,7 +11,9 @@ public static class LayoutChanges
     /// <param name="sizesBefore">The size of every tag before, by ID.</param>
     /// <param name="after">The graph after the edit.</param>
     /// <param name="sizesAfter">The size of every tag after, by ID.</param>
-    /// <returns>IDs in the graph after only: a deleted tag is never in the set, but its former neighbours are, as their links changed. The set is for lookups, not for enumerating.</returns>
+    /// <returns>
+    /// IDs in the graph after only: a deleted tag is never in the set, but its former neighbours are, as their links changed. The set is for lookups, not for enumerating.
+    /// </returns>
     public static IReadOnlySet<int> Affected(
         TagGraph before,
         IReadOnlyDictionary<int, NodeSize> sizesBefore,

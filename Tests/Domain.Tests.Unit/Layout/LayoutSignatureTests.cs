@@ -52,6 +52,31 @@ public sealed class LayoutSignatureTests
     }
 
     [ Fact ]
+    public void ARenameToAnotherNameOfTheSameRoundedWidthChangesNothing()
+    {
+        // "Beta" and "Zeta" are the same length, so the fixture's width rule gives them the same width.
+        TagGraph renamed = GraphEdits.Rename(Base(), 1001, "Zeta");
+
+        renamed.Tags.ShouldNotBe(Base().Tags);
+
+        foreach (LayoutKind kind in LayoutKind.List)
+        {
+            LayoutSignature.Of(renamed, LayoutSamples.Sizes(renamed), kind).ShouldBe(LayoutSignature.Of(Base(), LayoutSamples.Sizes(Base()), kind));
+        }
+    }
+
+    [ Fact ]
+    public void ARenameThatChangesTheWidthChangesItForEveryKind()
+    {
+        TagGraph renamed = GraphEdits.Rename(Base(), 1001, "Beta and more");
+
+        foreach (LayoutKind kind in LayoutKind.List)
+        {
+            LayoutSignature.Of(renamed, LayoutSamples.Sizes(renamed), kind).ShouldNotBe(LayoutSignature.Of(Base(), LayoutSamples.Sizes(Base()), kind));
+        }
+    }
+
+    [ Fact ]
     public void ANewTagChangesItForEveryKind()
     {
         TagGraph more = GraphEdits.AddChild(Base(), 1000, "Epsilon");

@@ -164,8 +164,10 @@ internal sealed class LineClearing
         {
             // A vector starts at any link, so near the end it starts at the last whole vector, less the links before this one.
             int               start = Math.Min(from, _left.Length - Lanes);
-            Vector256<double> misses = Vector256.GreaterThan(Vector256.Create(_left.AsSpan(start, Lanes)), right) | Vector256.LessThan(Vector256.Create(_right.AsSpan(start, Lanes)), left)
-                                     | Vector256.GreaterThan(Vector256.Create(_top.AsSpan(start, Lanes)), bottom) | Vector256.LessThan(Vector256.Create(_bottom.AsSpan(start, Lanes)), top);
+            Vector256<double> misses = Vector256.GreaterThan(Vector256.Create(_left.AsSpan(start, Lanes)), right)
+                                     | Vector256.LessThan(Vector256.Create(_right.AsSpan(start, Lanes)), left)
+                                     | Vector256.GreaterThan(Vector256.Create(_top.AsSpan(start, Lanes)), bottom)
+                                     | Vector256.LessThan(Vector256.Create(_bottom.AsSpan(start, Lanes)), top);
 
             near = (~misses.ExtractMostSignificantBits() & 15) >> (from - start);
 

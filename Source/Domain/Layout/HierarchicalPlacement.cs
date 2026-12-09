@@ -8,7 +8,6 @@ internal sealed class HierarchicalPlacement
 {
     private const double RowGap = 130;
     private const double PlaceholderWidth = 14;
-    private const double PlaceholderHeight = 30;
     private const double Gap = LayoutRules.TagGap;
     private const double BandCap = 60;
     private const int    Sweeps = 12;
@@ -45,7 +44,7 @@ internal sealed class HierarchicalPlacement
     private readonly int[] _neighbourStart;
     private readonly int[] _neighbours;
 
-    // The links the layout uses (a link of a tag to itself is not drawn), each with its placeholders, which are numbered one after another.
+    // The links the layout uses, each with its placeholders, which are numbered one after another.
     private readonly TagLink[] _links;
     private readonly int[]     _linkChild;
     private readonly int[]     _linkParent;
@@ -97,11 +96,6 @@ internal sealed class HierarchicalPlacement
         {
             int child = indexOf[link.ChildId];
             int parent = indexOf[link.ParentId];
-
-            if (child == parent)
-            {
-                continue;
-            }
 
             links.Add(link);
             linkChild.Add(child);
@@ -225,7 +219,6 @@ internal sealed class HierarchicalPlacement
 
             _depth[placeholder] = row;
             _w[placeholder] = PlaceholderWidth;
-            _h[placeholder] = PlaceholderHeight;
             rowLists[row].Add(placeholder);
             pairFirst.Add(previous);
             pairSecond.Add(placeholder);
@@ -680,7 +673,7 @@ internal sealed class HierarchicalPlacement
 
         for (int k = 0; k < Samples; k++)
         {
-            Point2 point = LinkGeometry.PointAt(child, parent, route, (k + 1) / 48.0);
+            Point2 point = LinkGeometry.PointAt(child, parent, route, (k + 1) / (double) (Samples + 1));
 
             _sampleX[e * Samples + k] = point.X;
             _sampleY[e * Samples + k] = point.Y;

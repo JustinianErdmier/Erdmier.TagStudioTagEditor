@@ -13,7 +13,7 @@ internal static class LayoutRules
     public const double LineMargin = 12;
 
     /// <summary>The least space between two tags.</summary>
-    /// <param name="linked">Whether either tag is a link of the other.</param>
+    /// <param name="linked">Whether either tag is a parent of the other.</param>
     /// <returns>60 px when linked, otherwise 24 px.</returns>
     public static double GapBetween(bool linked) => linked ? LinkedGap : TagGap;
 

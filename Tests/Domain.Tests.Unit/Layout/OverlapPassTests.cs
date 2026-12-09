@@ -18,11 +18,11 @@ public sealed class OverlapPassTests
         {
             for (int j = i + 1; j < x.Length; j++)
             {
-                double dx = x[ i ] - x[ j ];
-                double dy = y[ i ] - y[ j ];
+                double dx = x[i] - x[j];
+                double dy = y[i] - y[j];
                 double pad = linked.Contains((i, j)) || linked.Contains((j, i)) ? LayoutRules.LinkedGap : LayoutRules.TagGap;
-                double ox = w[ i ] / 2 + w[ j ] / 2 + pad - Math.Abs(dx);
-                double oy = h[ i ] / 2 + h[ j ] / 2 + pad - Math.Abs(dy);
+                double ox = w[i] / 2 + w[j] / 2 + pad - Math.Abs(dx);
+                double oy = h[i] / 2 + h[j] / 2 + pad - Math.Abs(dy);
 
                 if (!(ox > tolerance && oy > tolerance))
                 {
@@ -36,16 +36,16 @@ public sealed class OverlapPassTests
                     double s = dx >= 0 ? 1 : -1;
                     double share = settle ? ox / 2 + SettleTolerance : ox * OverlapShare;
 
-                    x[ i ] += s * share;
-                    x[ j ] -= s * share;
+                    x[i] += s * share;
+                    x[j] -= s * share;
                 }
                 else
                 {
                     double s = dy >= 0 ? 1 : -1;
                     double share = settle ? oy / 2 + SettleTolerance : oy * OverlapShare;
 
-                    y[ i ] += s * share;
-                    y[ j ] -= s * share;
+                    y[i] += s * share;
+                    y[j] -= s * share;
                 }
             }
         }
@@ -59,17 +59,17 @@ public sealed class OverlapPassTests
     {
         Random random = new(count);
 
-        double[] x = new double[ count ];
-        double[] y = new double[ count ];
-        double[] w = new double[ count ];
-        double[] h = new double[ count ];
+        double[] x = new double[count];
+        double[] y = new double[count];
+        double[] w = new double[count];
+        double[] h = new double[count];
 
         for (int i = 0; i < count; i++)
         {
-            x[ i ] = 100 + random.NextDouble() * 500;
-            y[ i ] = 100 + random.NextDouble() * 300;
-            w[ i ] = 50 + 15 * random.Next(7);
-            h[ i ] = 30;
+            x[i] = 100 + random.NextDouble() * 500;
+            y[i] = 100 + random.NextDouble() * 300;
+            w[i] = 50 + 15 * random.Next(7);
+            h[i] = 30;
         }
 
         HashSet<(int, int)> linked = [];
@@ -102,10 +102,10 @@ public sealed class OverlapPassTests
                     int tag = random.Next(count);
                     double distance = round % 2 == 0 ? 5 : 45;
 
-                    ownX[ tag ] += (random.NextDouble() - 0.5) * distance;
-                    ownY[ tag ] += (random.NextDouble() - 0.5) * distance;
-                    x[ tag ] = ownX[ tag ];
-                    y[ tag ] = ownY[ tag ];
+                    ownX[tag] += (random.NextDouble() - 0.5) * distance;
+                    ownY[tag] += (random.NextDouble() - 0.5) * distance;
+                    x[tag] = ownX[tag];
+                    y[tag] = ownY[tag];
                     moved.Mark(tag);
                 }
             }
@@ -117,8 +117,8 @@ public sealed class OverlapPassTests
 
             for (int i = 0; i < count; i++)
             {
-                BitConverter.DoubleToInt64Bits(ownX[ i ]).ShouldBe(BitConverter.DoubleToInt64Bits(x[ i ]), $"round {round}, tag {i}, x");
-                BitConverter.DoubleToInt64Bits(ownY[ i ]).ShouldBe(BitConverter.DoubleToInt64Bits(y[ i ]), $"round {round}, tag {i}, y");
+                BitConverter.DoubleToInt64Bits(ownX[i]).ShouldBe(BitConverter.DoubleToInt64Bits(x[i]), $"round {round}, tag {i}, x");
+                BitConverter.DoubleToInt64Bits(ownY[i]).ShouldBe(BitConverter.DoubleToInt64Bits(y[i]), $"round {round}, tag {i}, y");
             }
         }
     }

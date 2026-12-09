@@ -1,5 +1,6 @@
 global using System.Globalization;
 global using System.IO.Abstractions;
+global using System.Runtime.ExceptionServices;
 global using System.IO.Abstractions.TestingHelpers;
 
 global using Erdmier.TagStudioTagEditor.Application.Common.Abstractions;

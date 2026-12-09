@@ -36,19 +36,19 @@ public sealed class LayoutEngineTests
     public void CancellingStopsALargeLayout(string kindName)
     {
         LayoutRequest request = LayoutSamples.LargeRequest(LayoutKind.FromName(kindName));
-        long cancelledAt = 0;
+        TimeSpan cancelAfter = TimeSpan.FromMilliseconds(100);
+        TimeSpan allowance = TimeSpan.FromMilliseconds(500);
 
         using CancellationTokenSource source = new();
 
-        source.Token.Register(() => cancelledAt = Stopwatch.GetTimestamp());
-        source.CancelAfter(TimeSpan.FromMilliseconds(100));
+        // Timed from before the cancel is scheduled, so that a cancel callback that runs late cannot make the run look quicker than it was.
+        long started = Stopwatch.GetTimestamp();
+
+        source.CancelAfter(cancelAfter);
 
         Should.Throw<OperationCanceledException>(() => _engine.Run(request, source.Token));
 
-        long stopped = Stopwatch.GetTimestamp();
-
-        cancelledAt.ShouldNotBe(0);
-        Stopwatch.GetElapsedTime(cancelledAt, stopped).ShouldBeLessThan(TimeSpan.FromMilliseconds(500));
+        Stopwatch.GetElapsedTime(started).ShouldBeLessThan(cancelAfter + allowance);
     }
 
     private static void AssertSame(LayoutResult actual, LayoutResult expected)
@@ -58,7 +58,7 @@ public sealed class LayoutEngineTests
 
         foreach ((TagLink link, IReadOnlyList<Point2> waypoints) in expected.Routes)
         {
-            actual.Routes[ link ].ShouldBe(waypoints);
+            actual.Routes[link].ShouldBe(waypoints);
         }
     }
 }

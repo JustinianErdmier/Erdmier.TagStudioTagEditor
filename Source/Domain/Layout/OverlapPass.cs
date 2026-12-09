@@ -5,9 +5,10 @@ namespace Erdmier.TagStudioTagEditor.Domain.Layout;
 
 /// <summary>
 /// One overlap pass in the prototype's order: each tag in turn, against every tag after it, at the positions they have at that moment. Which pairs may be close enough to push is
-/// held as one bit a pair, worked out from where each tag was when it was last <em>anchored</em>, with room for both to drift. A tag is anchored again as soon as it has drifted
-/// further, so the bits never miss a pair the exact test would push, and setting them again is rare. A pair neither tag of which has moved since the previous pass started was clear
-/// then and is clear now, so it is skipped. The floating-point expressions keep the prototype's operator order; do not tidy them.
+/// one bit a pair. In the final settle the bits are held, worked out from where each tag was when it was last <em>anchored</em>, with room for both to drift. A tag is anchored
+/// again as soon as it has drifted further, so the bits never miss a pair the exact test would push, and setting them again is rare. A pair neither tag of which has moved since
+/// the previous pass started was clear then and is clear now, so it is skipped. Before the settle nothing is held: each tag's bits are worked out on the spot from where the tags
+/// are now, with no room to drift, and a push anchors the tags it moved where they now are. The floating-point expressions keep the prototype's operator order; do not tidy them.
 /// </summary>
 internal sealed class OverlapPass
 {
@@ -257,8 +258,11 @@ internal sealed class OverlapPass
 
         for (int bit = 0; bit < BitsPerWord; bit += Lanes)
         {
-            Vector256<double> apart = Vector256.GreaterThanOrEqual(Vector256.Abs(centreX - Vector256.Create(x.Slice(bit, Lanes))), reachX + Vector256.Create(w.Slice(bit, Lanes)) + gap)
-                                    | Vector256.GreaterThanOrEqual(Vector256.Abs(centreY - Vector256.Create(y.Slice(bit, Lanes))), reachY + Vector256.Create(h.Slice(bit, Lanes)) + gap);
+            Vector256<double> apartX = Vector256.GreaterThanOrEqual(Vector256.Abs(centreX - Vector256.Create(x.Slice(bit, Lanes))),
+                                                                    reachX + Vector256.Create(w.Slice(bit, Lanes)) + gap);
+            Vector256<double> apartY = Vector256.GreaterThanOrEqual(Vector256.Abs(centreY - Vector256.Create(y.Slice(bit, Lanes))),
+                                                                    reachY + Vector256.Create(h.Slice(bit, Lanes)) + gap);
+            Vector256<double> apart = apartX | apartY;
 
             far |= (ulong) apart.ExtractMostSignificantBits() << bit;
         }

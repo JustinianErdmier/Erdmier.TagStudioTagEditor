@@ -4,6 +4,8 @@ public sealed class ForceDirectedLayoutTests
 {
     public static TheoryData<int> Numbers => LayoutSamples.Numbers;
 
+    public static TheoryData<string> WarmEdits => [ "rename", "category", "delete", "add", "unlinked", "nullAffected" ];
+
     private static LayoutResult Run(TagGraph graph, double width = LayoutSamples.CanvasWidth, double height = LayoutSamples.CanvasHeight)
     {
         LayoutRequest request = new(graph, LayoutSamples.Sizes(graph), width, height, LayoutKind.ForceDirected);
@@ -86,15 +88,32 @@ public sealed class ForceDirectedLayoutTests
         ShouldMatchEveryPair(OneHundredAndFiftyTags());
     }
 
-    [ Fact ]
-    public void ThePackedScansMatchEveryPairInAWarmRun()
+    [ Theory ]
+    [ MemberData(nameof(WarmEdits)) ]
+    public void ThePackedScansMatchEveryPairInAWarmRun(string edit)
     {
-        // A new tag under 1010: the new tag starts from its parent, its neighbours are free, and the rest only feel the pull home.
         TagGraph before = DemoGraph.Load();
 
-        ShouldMatchEveryPair(LayoutSamples.WarmRequest(before, GraphEdits.AddChild(before, 1010, "New tag")));
-    }
+        TagGraph after = edit switch
+        {
+            // The renamed tag changes width, so it and its neighbours are free.
+            "rename" => GraphEdits.Rename(before, 1010, "A much longer name than before"),
+            "category" => GraphEdits.SetCategory(before, 1010, !before.ById[1010].IsCategory),
+            "delete" => GraphEdits.Delete(before, 1027),
 
+            // A new tag under 1010: the new tag starts from its parent, its neighbours are free, and the rest only feel the pull home.
+            "add" or "nullAffected" => GraphEdits.AddChild(before, 1010, "New tag"),
+
+            // A new tag with no link: it starts near the centre of the canvas.
+            "unlinked" => before.Create(new TagDraft { Name = "Alone" }).Value.Graph,
+            _ => throw new ArgumentOutOfRangeException(nameof(edit), edit, message: null)
+        };
+
+        LayoutRequest request = LayoutSamples.WarmRequest(before, after);
+
+        // Without an affected set, every tag that was placed before is held where it was.
+        ShouldMatchEveryPair(edit == "nullAffected" ? request with { Affected = null } : request);
+    }
     [ Fact ]
     public void NoTagsGiveNoPositions()
     {

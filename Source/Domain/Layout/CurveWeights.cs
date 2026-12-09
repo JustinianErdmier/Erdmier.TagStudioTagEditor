@@ -12,7 +12,7 @@ internal readonly record struct CurveWeights(Vector256<double> Child, Vector256<
     private const int Segments = 6;
 
     /// <summary>The weights from a point on; the last point stands in for those after it, whose segments have no length.</summary>
-    /// <param name="point">The first point, from 0 to 6 less the points at once.</param>
+    /// <param name="point">The first point, from 0 to 5.</param>
     /// <returns>The weights at that point and the three after it.</returns>
     public static CurveWeights From(int point)
     {

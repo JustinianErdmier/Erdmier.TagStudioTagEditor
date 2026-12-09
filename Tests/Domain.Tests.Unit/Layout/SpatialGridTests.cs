@@ -13,7 +13,7 @@ public sealed class SpatialGridTests
     }
 
     [ Fact ]
-    public void FindsTheNextTouchingBoxInOrder()
+    public void FindsTouchingBoxesInOrder()
     {
         SpatialGrid grid = new(10);
 

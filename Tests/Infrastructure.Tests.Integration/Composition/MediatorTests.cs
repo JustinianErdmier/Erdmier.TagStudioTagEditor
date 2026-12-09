@@ -171,18 +171,82 @@ public sealed class MediatorTests : IDisposable
         IMediator mediator = provider.GetRequiredService<IMediator>();
         LayoutRequest request = new(TagGraph.Empty, new Dictionary<int, NodeSize>(), CanvasWidth: 1280, CanvasHeight: 700, LayoutKind.Circular);
 
+        ExceptionDispatchInfo? failure = null;
+
         Thread caller = new(() =>
         {
-            callerThread = Environment.CurrentManagedThreadId;
-            result = mediator.Send(new ArrangeGraphQuery(request), CancellationToken.None).AsTask().GetAwaiter().GetResult();
+            try
+            {
+                callerThread = Environment.CurrentManagedThreadId;
+                result = mediator.Send(new ArrangeGraphQuery(request), CancellationToken.None).AsTask().GetAwaiter().GetResult();
+            }
+            catch (Exception exception)
+            {
+                failure = ExceptionDispatchInfo.Capture(exception);
+            }
         });
 
         caller.Start();
         caller.Join();
+        failure?.Throw();
 
         result.IsError.ShouldBeFalse();
         onThreadPool.ShouldBe(true);
         engineThread.ShouldNotBe(callerThread);
+    }
+
+    [ Fact ]
+    public void TheBackgroundBehaviourIsOutermostSoValidatorsRunOnAPoolThreadToo()
+    {
+        bool? validatorOnPool = null;
+        int validatorThread = 0;
+        int callerThread = 0;
+        ErrorOr<LayoutResult> result = default;
+
+        IValidator<ArrangeGraphQuery> validator = Substitute.For<IValidator<ArrangeGraphQuery>>();
+
+        validator.ValidateAsync(default!, CancellationToken.None).ReturnsForAnyArgs(_ =>
+        {
+            validatorOnPool = Thread.CurrentThread.IsThreadPoolThread;
+            validatorThread = Environment.CurrentManagedThreadId;
+
+            return Task.FromResult(new FluentValidation.Results.ValidationResult());
+        });
+
+        ILayoutEngine engine = Substitute.For<ILayoutEngine>();
+
+        engine.Run(default!, CancellationToken.None).ReturnsForAnyArgs(new LayoutResult(new Dictionary<int, Point2>(), new Dictionary<TagLink, IReadOnlyList<Point2>>()));
+
+        using ServiceProvider provider = new ServiceCollection().AddInfrastructure(new AppDataPaths(_root.Path))
+                                                                .AddApplication()
+                                                                .AddSingleton(engine)
+                                                                .AddSingleton(validator)
+                                                                .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
+
+        IMediator mediator = provider.GetRequiredService<IMediator>();
+        LayoutRequest request = new(TagGraph.Empty, new Dictionary<int, NodeSize>(), CanvasWidth: 1280, CanvasHeight: 700, LayoutKind.Circular);
+        ExceptionDispatchInfo? failure = null;
+
+        Thread caller = new(() =>
+        {
+            try
+            {
+                callerThread = Environment.CurrentManagedThreadId;
+                result = mediator.Send(new ArrangeGraphQuery(request), CancellationToken.None).AsTask().GetAwaiter().GetResult();
+            }
+            catch (Exception exception)
+            {
+                failure = ExceptionDispatchInfo.Capture(exception);
+            }
+        });
+
+        caller.Start();
+        caller.Join();
+        failure?.Throw();
+
+        result.IsError.ShouldBeFalse();
+        validatorOnPool.ShouldBe(true);
+        validatorThread.ShouldNotBe(callerThread);
     }
 
     private static void AssertSameFields(Tag actual, Tag expected)

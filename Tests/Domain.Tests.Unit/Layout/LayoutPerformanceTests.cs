@@ -3,7 +3,7 @@ using System.Diagnostics;
 namespace Erdmier.TagStudioTagEditor.Domain.Tests.Unit.Layout;
 
 /// <summary>
-/// The speed budget of §12.1, on the large graph (500 tags, 1,000 links) on a 1280 × 700 canvas. These run only when the environment variable <c>TAGSTUDIO_PERFORMANCE</c> is 1,
+/// The speed budgets of NFR-1 and NFR-2, on the large graph (500 tags, 1,000 links) on a 1280 × 700 canvas. These run only when the environment variable <c>TAGSTUDIO_PERFORMANCE</c> is 1,
 /// and are meant for a Release build: timing tests fail at random on a busy machine, so they are never part of the default run.
 /// </summary>
 /// <param name="output">Where the figures are written.</param>
@@ -31,14 +31,14 @@ public sealed class LayoutPerformanceTests(ITestOutputHelper output)
 
             run();
 
-            times[ index ] = Stopwatch.GetElapsedTime(start);
+            times[index] = Stopwatch.GetElapsedTime(start);
         }
 
         TimeSpan median = times.OrderBy(time => time).ElementAt(Runs / 2);
 
         string all = string.Join(", ", times.Select(time => time.TotalSeconds.ToString("F3")));
 
-        output.WriteLine($"{name}: median {median.TotalSeconds:F3} s; first run {times[ 0 ].TotalSeconds:F3} s; all runs {all} s");
+        output.WriteLine($"{name}: median {median.TotalSeconds:F3} s; first run {times[0].TotalSeconds:F3} s; all runs {all} s");
 
         return median;
     }
@@ -68,10 +68,10 @@ public sealed class LayoutPerformanceTests(ITestOutputHelper output)
 
         (TagGraph graph, _) = LayoutSamples.LargeGraph();
 
-        TagGraph      renamed = GraphEdits.Rename(graph, graph.Tags[ graph.Tags.Count / 2 ].Id, "A much longer name than before");
+        TagGraph      renamed = GraphEdits.Rename(graph, graph.Tags[graph.Tags.Count / 2].Id, "A much longer name than before");
         LayoutRequest large = LayoutSamples.WarmRequest(graph, renamed);
         TagGraph      demo = DemoGraph.Load();
-        LayoutRequest warmDemo = LayoutSamples.WarmRequest(demo, GraphEdits.Rename(demo, demo.Tags[ 0 ].Id, "Renamed"));
+        LayoutRequest warmDemo = LayoutSamples.WarmRequest(demo, GraphEdits.Rename(demo, demo.Tags[0].Id, "Renamed"));
         LayoutEngine  engine = new();
 
         TimeSpan median = Measure(

@@ -1,5 +1,6 @@
 global using System.Globalization;
 global using System.IO.Abstractions;
+global using System.Runtime.ExceptionServices;
 global using System.Text;
 global using System.Text.Json;
 
@@ -22,6 +23,8 @@ global using Erdmier.TagStudioTagEditor.Infrastructure.Storage;
 global using Erdmier.TagStudioTagEditor.Infrastructure.Tests.Integration.Common;
 
 global using ErrorOr;
+
+global using FluentValidation;
 
 global using Mediator;
 

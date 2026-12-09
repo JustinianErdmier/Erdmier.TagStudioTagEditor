@@ -20,7 +20,7 @@ public sealed class FitCalculatorTests
 
         return positions.Any(entry =>
         {
-            NodeSize size = sizes[ entry.Key ];
+            NodeSize size = sizes[entry.Key];
             double left = (entry.Value.X - size.Width / 2) * view.Zoom + view.PanX;
             double right = (entry.Value.X + size.Width / 2) * view.Zoom + view.PanX;
             double top = (entry.Value.Y - size.Height / 2) * view.Zoom + view.PanY;
@@ -51,6 +51,34 @@ public sealed class FitCalculatorTests
         view.Zoom.ShouldBe(0.5);
         view.PanX.ShouldBe(-2100, Tolerance);
         view.PanY.ShouldBe(303, Tolerance);
+    }
+
+    [ Fact ]
+    public void AZoomBetweenTheLimitsIsUsedAsWorkedOutAndTheBoxIsCentred()
+    {
+        // One tag 400 wide and 30 high: the box is 400 across and 42 down (12 more for the marker). Across, 736 / 400 = 1.84 is the tighter fit.
+        FittedView view = FitCalculator.Fit(Request(new Dictionary<int, Point2> { [ 1 ] = new Point2(0, 0) }, new Dictionary<int, NodeSize> { [ 1 ] = new NodeSize(400, 30) }));
+
+        view.Zoom.ShouldBe(1.84, Tolerance);
+        view.PanX.ShouldBe(400, Tolerance);
+        view.PanY.ShouldBe(311.04, Tolerance);
+    }
+
+    [ Fact ]
+    public void ALegendLowersTheZoomBy5PercentATimeFromTheUnclampedFit()
+    {
+        IReadOnlyDictionary<int, Point2> positions = new Dictionary<int, Point2> { [ 1 ] = new Point2(0, 0) };
+        IReadOnlyDictionary<int, NodeSize> sizes = new Dictionary<int, NodeSize> { [ 1 ] = new NodeSize(100, 30) };
+
+        // The tag's left edge is at 400 - 50z. Past the legend's right edge and its 8 px margin (266) takes three steps from 3: 250, 257.5 and 264.6 are under it, 271.4 is not.
+        CanvasBox legend = new(Left: 200, Top: 0, Right: 258, Bottom: 600);
+
+        FittedView view = FitCalculator.Fit(Request(positions, sizes, legend));
+
+        view.Zoom.ShouldBe(3 * 0.95 * 0.95 * 0.95);
+        view.PanX.ShouldBe(400, Tolerance);
+        view.PanY.ShouldBe(300 + 6 * view.Zoom, Tolerance);
+        Overlaps(view, positions, sizes, legend).ShouldBeFalse();
     }
 
     [ Fact ]
@@ -92,7 +120,7 @@ public sealed class FitCalculatorTests
 
         foreach ((int id, Point2 point) in positions)
         {
-            NodeSize size = sizes[ id ];
+            NodeSize size = sizes[id];
 
             ((point.X - size.Width / 2) * view.Zoom + view.PanX).ShouldBeGreaterThanOrEqualTo(32 - Tolerance);
             ((point.X + size.Width / 2) * view.Zoom + view.PanX).ShouldBeLessThanOrEqualTo(1280 - 32 + Tolerance);

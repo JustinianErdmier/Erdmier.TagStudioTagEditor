@@ -1,10 +1,10 @@
 namespace Erdmier.TagStudioTagEditor.Domain.Layout;
 
 /// <summary>
-/// The state and the steps of one Force-Directed run, fresh (§8.3) or warm (§8.6). Everything is held in arrays indexed by tag order. Repulsion (<see cref="Repulsion" />), the overlap
-/// passes (<see cref="OverlapPass" />) and line clearing (<see cref="LineClearing" />) scan packed arrays, rejecting what cannot matter four tags at a time. Every pair is still handled
-/// in the prototype's order, against positions as they are at that moment, so the result equals the all-pairs version's bit for bit. The floating-point expressions keep the
-/// prototype's operator order for the same reason; do not tidy them.
+/// The state and the steps of one Force-Directed run, fresh (§8.3) or warm (§8.6). Everything is held in arrays indexed by tag order. Repulsion (<see cref="Repulsion" />) scans
+/// packed arrays, rejecting what cannot matter four tags at a time. The overlap passes (<see cref="OverlapPass" />) keep a bit for each pair that may be near, and line clearing
+/// (<see cref="LineClearing" />) a box for each link. Every pair is still handled in the prototype's order, against positions as they are at that moment, so the result equals the
+/// all-pairs version's bit for bit. The floating-point expressions keep the prototype's operator order for the same reason; do not tidy them.
 /// </summary>
 internal sealed class ForceSimulation
 {
@@ -105,7 +105,7 @@ internal sealed class ForceSimulation
 
         if (_warm)
         {
-            StartFromPrevious(request, indexOf);
+            StartFromPrevious(request);
         }
 
         MovedTags moved = new(_count);
@@ -248,18 +248,18 @@ internal sealed class ForceSimulation
         }
     }
 
-    // A tag's categories in ID order; the ones the graph does not hold cannot pull.
+    // A tag's categories in ID order. Each is a tag of the graph: a category is the tag itself or one of its ancestors, and every end of a link is a tag.
     private void ReadCategories(TagGraph graph, Dictionary<int, int> indexOf)
     {
         for (int i = 0; i < _count; i++)
         {
-            _groups[i] = graph.CategoriesOf(_ids[i]).Shown.OrderBy(id => id).Where(indexOf.ContainsKey).Select(id => indexOf[id]).ToArray();
+            _groups[i] = graph.CategoriesOf(_ids[i]).Shown.OrderBy(id => id).Select(id => indexOf[id]).ToArray();
         }
     }
 
     // A warm run's start: every tag that was placed before is where it was, and is held there unless the edit affected it. A new tag starts beside the first tag linked to
     // it, in link order, that was placed before, or else near the centre of the canvas.
-    private void StartFromPrevious(LayoutRequest request, Dictionary<int, int> indexOf)
+    private void StartFromPrevious(LayoutRequest request)
     {
         IReadOnlyDictionary<int, Point2> previous = request.Previous!;
 
