@@ -1,7 +1,7 @@
 namespace Erdmier.TagStudioTagEditor.Domain.Layout;
 
 /// <summary>
-/// The state and the steps of one fresh Force-Directed run (§8.3). Everything is held in arrays indexed by tag order, and three <see cref="SpatialGrid" />s only narrow which
+/// The state and the steps of one Force-Directed run, fresh (§8.3) or warm (§8.6). Everything is held in arrays indexed by tag order, and three <see cref="SpatialGrid" />s only narrow which
 /// pairs and which segments are looked at: every pair is still handled in the prototype's order, against positions as they are at that moment, so the result equals the
 /// all-pairs version's bit for bit. The floating-point expressions below keep the prototype's operator order for the same reason; do not tidy them.
 /// </summary>
@@ -21,6 +21,12 @@ internal sealed class ForceSimulation
     private const double LineClearingStart = 0.3;
     private const double LineNudge = 0.2;
     private const int    Iterations = 300;
+    private const int    WarmIterations = 40;
+    private const double WarmTemperatureFactor = 0.01;
+    private const double HomePull = 1.0;
+    private const double NewTagSpread = 40;
+    private const double NewTagDrop = 70;
+    private const double NewTagCentreSpread = 30;
     private const int    SettleRounds = 40;
     private const int    SettlePasses = 200;
     private const int    Segments = 6;
@@ -90,9 +96,15 @@ internal sealed class ForceSimulation
     private readonly double _reach;
     private readonly double _aspectPull;
 
+    // A warm run: a tag that was placed before and that the edit did not affect feels only the pull back to where it was.
+    private readonly bool     _warm;
+    private readonly bool[]   _anchored;
+    private readonly double[] _homeX;
+    private readonly double[] _homeY;
+
     private readonly CancellationToken _cancellationToken;
 
-    /// <summary>Sets a run up: the tags on a ring, nothing moving.</summary>
+    /// <summary>Sets a run up, nothing moving: a fresh run has the tags on a ring; a warm one has them where they were, and the new ones beside a neighbour.</summary>
     /// <param name="request">The request; its graph has at least one tag.</param>
     /// <param name="cancellationToken">Checked on every iteration, round and pass.</param>
     public ForceSimulation(LayoutRequest request, CancellationToken cancellationToken)
@@ -124,6 +136,10 @@ internal sealed class ForceSimulation
         _linkStart = new int[_count + 1];
         _linkItems = new int[links.Count * 2];
         _groups = new int[_count][];
+        _anchored = new bool[_count];
+        _homeX = new double[_count];
+        _homeY = new double[_count];
+        _warm = request.Previous is not null && tags.Any(tag => request.Previous.ContainsKey(tag.Id));
 
         _aspectPull = Math.Max(1, _width / _height);
         _spring = Math.Sqrt(_width * _height / _count) * SpringFactor;
@@ -136,6 +152,11 @@ internal sealed class ForceSimulation
         ReadLinks(request.Graph, indexOf);
         ReadCategories(request.Graph, indexOf);
 
+        if (_warm)
+        {
+            StartFromPrevious(request, indexOf);
+        }
+
         double cell = largest + 2 * TagBoxMargin;
 
         _overlapGrid = new SpatialGrid(cell);
@@ -147,9 +168,10 @@ internal sealed class ForceSimulation
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public void Run()
     {
-        double temperature = _width * StartTemperatureFactor;
+        double temperature = _width * (_warm ? WarmTemperatureFactor : StartTemperatureFactor);
+        int    iterations = _warm ? WarmIterations : Iterations;
 
-        for (int iteration = 0; iteration < Iterations; iteration++)
+        for (int iteration = 0; iteration < iterations; iteration++)
         {
             _cancellationToken.ThrowIfCancellationRequested();
 
@@ -159,7 +181,7 @@ internal sealed class ForceSimulation
             Step(temperature);
             KeepGaps(false, NoPreviousPass);
 
-            if (iteration > Iterations * LineClearingStart)
+            if (iteration > iterations * LineClearingStart)
             {
                 ClearLines();
             }
@@ -290,6 +312,51 @@ internal sealed class ForceSimulation
         }
     }
 
+    // A warm run's start: every tag that was placed before is where it was, and is held there unless the edit affected it. A new tag starts beside the first tag linked to
+    // it, in link order, that was placed before, or else near the centre of the canvas.
+    private void StartFromPrevious(LayoutRequest request, Dictionary<int, int> indexOf)
+    {
+        IReadOnlyDictionary<int, Point2> previous = request.Previous!;
+
+        for (int i = 0; i < _count; i++)
+        {
+            if (previous.TryGetValue(_ids[i], out Point2 was))
+            {
+                _x[i] = was.X;
+                _y[i] = was.Y;
+
+                if (request.Affected is null || !request.Affected.Contains(_ids[i]))
+                {
+                    _anchored[i] = true;
+                    _homeX[i] = was.X;
+                    _homeY[i] = was.Y;
+                }
+
+                continue;
+            }
+
+            Point2? neighbour = null;
+
+            foreach (TagLink link in request.Graph.Links)
+            {
+                if (link.ChildId != _ids[i] && link.ParentId != _ids[i])
+                {
+                    continue;
+                }
+
+                if (previous.TryGetValue(link.ChildId == _ids[i] ? link.ParentId : link.ChildId, out Point2 placed))
+                {
+                    neighbour = placed;
+
+                    break;
+                }
+            }
+
+            _x[i] = neighbour is null ? _width / 2 + NewTagCentreSpread * Math.Cos(i) : neighbour.Value.X + NewTagSpread * Math.Cos(i);
+            _y[i] = neighbour is null ? _height / 2 + NewTagCentreSpread * Math.Sin(i) : neighbour.Value.Y + NewTagDrop;
+        }
+    }
+
     private static long PairKey(int first, int second) => ((long) first << 32) | (uint) second;
 
     // Repulsion: positions are fixed while it runs, so one grid for the iteration will do. Each tag sums its neighbours in index order.
@@ -304,6 +371,11 @@ internal sealed class ForceSimulation
         {
             _vx[i] = 0;
             _vy[i] = 0;
+
+            if (_anchored[i])
+            {
+                continue;
+            }
 
             _repulsionGrid.Collect(_x[i] - _reach - Slack, _y[i] - _reach - Slack, _x[i] + _reach + Slack, _y[i] + _reach + Slack, None, _near);
 
@@ -344,10 +416,17 @@ internal sealed class ForceSimulation
             double fx = dx / d * f * LinkPull;
             double fy = dy / d * f * LinkPull;
 
-            _vx[s] -= fx;
-            _vy[s] -= fy;
-            _vx[t] += fx;
-            _vy[t] += fy;
+            if (!_anchored[s])
+            {
+                _vx[s] -= fx;
+                _vy[s] -= fy;
+            }
+
+            if (!_anchored[t])
+            {
+                _vx[t] += fx;
+                _vy[t] += fy;
+            }
         }
     }
 
@@ -355,6 +434,11 @@ internal sealed class ForceSimulation
     {
         for (int i = 0; i < _count; i++)
         {
+            if (_anchored[i])
+            {
+                continue;
+            }
+
             foreach (int c in _groups[i])
             {
                 // A direct parent is already pulled by its link.
@@ -374,13 +458,21 @@ internal sealed class ForceSimulation
         }
     }
 
-    // Centring, the step cap and the move; then every box in the overlap grid is where its tag now is.
+    // Centring (or, for a held tag, the pull home), the step cap and the move; then every box in the overlap grid is where its tag now is.
     private void Step(double temperature)
     {
         for (int i = 0; i < _count; i++)
         {
-            _vx[i] += (_width / 2 - _x[i]) * CentringPull;
-            _vy[i] += (_height / 2 - _y[i]) * CentringPull * _aspectPull;
+            if (_anchored[i])
+            {
+                _vx[i] += (_homeX[i] - _x[i]) * HomePull;
+                _vy[i] += (_homeY[i] - _y[i]) * HomePull;
+            }
+            else
+            {
+                _vx[i] += (_width / 2 - _x[i]) * CentringPull;
+                _vy[i] += (_height / 2 - _y[i]) * CentringPull * _aspectPull;
+            }
 
             double speed = Math.Sqrt(_vx[i] * _vx[i] + _vy[i] * _vy[i]);
 

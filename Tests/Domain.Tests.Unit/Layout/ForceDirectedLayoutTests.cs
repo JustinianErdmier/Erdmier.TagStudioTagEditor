@@ -30,9 +30,11 @@ public sealed class ForceDirectedLayoutTests
         return TagGraph.From(tags, links);
     }
 
-    private static void ShouldMatchEveryPair(TagGraph graph)
+    private static void ShouldMatchEveryPair(TagGraph graph) => ShouldMatchEveryPair(LayoutSamples.Request(graph, LayoutKind.ForceDirected));
+
+    private static void ShouldMatchEveryPair(LayoutRequest request)
     {
-        LayoutRequest request = LayoutSamples.Request(graph, LayoutKind.ForceDirected);
+        TagGraph graph = request.Graph;
 
         LayoutResult                   grid = ForceDirectedLayout.Run(request, CancellationToken.None);
         IReadOnlyDictionary<int, Point2> everyPair = AllPairsForceLayout.Run(request);
@@ -57,6 +59,15 @@ public sealed class ForceDirectedLayoutTests
     public void TheGridMatchesEveryPairOnSixtyTags()
     {
         ShouldMatchEveryPair(SixtyTags());
+    }
+
+    [ Fact ]
+    public void TheGridMatchesEveryPairInAWarmRun()
+    {
+        // A new tag under 1010: the new tag starts from its parent, its neighbours are free, and the rest only feel the pull home.
+        TagGraph before = DemoGraph.Load();
+
+        ShouldMatchEveryPair(LayoutSamples.WarmRequest(before, GraphEdits.AddChild(before, 1010, "New tag")));
     }
 
     [ Fact ]

@@ -42,6 +42,17 @@ public static class LayoutSamples
     /// <summary>A fresh request for the graph on the 1280 × 700 canvas.</summary>
     public static LayoutRequest Request(TagGraph graph, LayoutKind kind) => new(graph, Sizes(graph), CanvasWidth, CanvasHeight, kind);
 
+    /// <summary>
+    /// The Force-Directed request that follows an edit: the graph after it, started from the fresh result for the graph before, with the tags the edit affects free to move.
+    /// </summary>
+    public static LayoutRequest WarmRequest(TagGraph before, TagGraph after)
+    {
+        LayoutResult fresh = ForceDirectedLayout.Run(Request(before, LayoutKind.ForceDirected), CancellationToken.None);
+        IReadOnlySet<int> affected = LayoutChanges.Affected(before, Sizes(before), after, Sizes(after));
+
+        return Request(after, LayoutKind.ForceDirected) with { Previous = fresh.Positions, Affected = affected };
+    }
+
     private static IReadOnlyList<(TagGraph, int, int)> LoadBaseline()
     {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "layout-baseline.json");

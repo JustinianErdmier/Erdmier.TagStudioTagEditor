@@ -1,7 +1,7 @@
 namespace Erdmier.TagStudioTagEditor.Domain.Tests.Unit.Common;
 
 /// <summary>
-/// The fresh Force-Directed layout as the prototype wrote it: every pair looked at, no grid, groups, line clearing and curved links all on. The referee for the
+/// The Force-Directed layout as the prototype wrote it, fresh or warm: every pair looked at, no grid, groups, line clearing and curved links all on. The referee for the
 /// grid version, which must give exactly the same positions. Keep it plain; do not make it faster.
 /// </summary>
 public static class AllPairsForceLayout
@@ -34,6 +34,12 @@ public static class AllPairsForceLayout
         double[] w = new double[count];
         double[] h = new double[count];
 
+        // A run is warm when the previous positions hold at least one of the graph's tags. A tag the edit did not affect, and that was placed before, only feels the pull home.
+        bool warm = request.Previous is not null && tags.Any(tag => request.Previous.ContainsKey(tag.Id));
+        bool[]   anchored = new bool[count];
+        double[] homeX = new double[count];
+        double[] homeY = new double[count];
+
         double step = 2 * Math.PI / count;
 
         for (int i = 0; i < count; i++)
@@ -47,6 +53,50 @@ public static class AllPairsForceLayout
             h[i] = request.Sizes[tags[i].Id].Height;
         }
 
+        if (warm)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                if (request.Previous!.TryGetValue(tags[i].Id, out Point2 was))
+                {
+                    x[i] = was.X;
+                    y[i] = was.Y;
+
+                    if (request.Affected is null || !request.Affected.Contains(tags[i].Id))
+                    {
+                        anchored[i] = true;
+                        homeX[i] = was.X;
+                        homeY[i] = was.Y;
+                    }
+
+                    continue;
+                }
+
+                // New: 70 px below the first linked tag, in link order, that was placed before; otherwise near the centre.
+                Point2? neighbour = null;
+
+                foreach (TagLink link in request.Graph.Links)
+                {
+                    if (link.ChildId != tags[i].Id && link.ParentId != tags[i].Id)
+                    {
+                        continue;
+                    }
+
+                    int other = link.ChildId == tags[i].Id ? link.ParentId : link.ChildId;
+
+                    if (request.Previous.TryGetValue(other, out Point2 placed))
+                    {
+                        neighbour = placed;
+
+                        break;
+                    }
+                }
+
+                x[i] = neighbour is null ? width / 2 + 30 * Math.Cos(i) : neighbour.Value.X + 40 * Math.Cos(i);
+                y[i] = neighbour is null ? height / 2 + 30 * Math.Sin(i) : neighbour.Value.Y + 70;
+            }
+        }
+
         List<(int S, int T)> edges = request.Graph.Links.Select(link => (indexOf[link.ChildId], indexOf[link.ParentId])).ToList();
         HashSet<(int, int)>  linked = edges.ToHashSet();
 
@@ -54,8 +104,8 @@ public static class AllPairsForceLayout
 
         double aspectPull = Math.Max(1, width / height);
         double k = Math.Sqrt(width * height / count) * 0.6;
-        double temp = width * 0.08;
-        int    iterations = 300;
+        double temp = warm ? width * 0.01 : width * 0.08;
+        int    iterations = warm ? 40 : 300;
 
         int[][] groups = tags.Select(tag => request.Graph.CategoriesOf(tag.Id).Shown.OrderBy(id => id).Where(indexOf.ContainsKey).Select(id => indexOf[id]).ToArray()).ToArray();
 
@@ -68,7 +118,7 @@ public static class AllPairsForceLayout
 
                 for (int j = 0; j < count; j++)
                 {
-                    if (i == j)
+                    if (i == j || anchored[i])
                     {
                         continue;
                     }
@@ -98,17 +148,24 @@ public static class AllPairsForceLayout
                 double fx = dx / d * f * 0.4;
                 double fy = dy / d * f * 0.4;
 
-                vx[s] -= fx;
-                vy[s] -= fy;
-                vx[t] += fx;
-                vy[t] += fy;
+                if (!anchored[s])
+                {
+                    vx[s] -= fx;
+                    vy[s] -= fy;
+                }
+
+                if (!anchored[t])
+                {
+                    vx[t] += fx;
+                    vy[t] += fy;
+                }
             }
 
             for (int i = 0; i < count; i++)
             {
                 foreach (int c in groups[i])
                 {
-                    if (c == i || linked.Contains((i, c)))
+                    if (anchored[i] || c == i || linked.Contains((i, c)))
                     {
                         continue;
                     }
@@ -125,8 +182,16 @@ public static class AllPairsForceLayout
 
             for (int i = 0; i < count; i++)
             {
-                vx[i] += (width / 2 - x[i]) * 0.02;
-                vy[i] += (height / 2 - y[i]) * 0.02 * aspectPull;
+                if (anchored[i])
+                {
+                    vx[i] += (homeX[i] - x[i]) * 1.0;
+                    vy[i] += (homeY[i] - y[i]) * 1.0;
+                }
+                else
+                {
+                    vx[i] += (width / 2 - x[i]) * 0.02;
+                    vy[i] += (height / 2 - y[i]) * 0.02 * aspectPull;
+                }
 
                 double sp = Math.Sqrt(vx[i] * vx[i] + vy[i] * vy[i]);
 
