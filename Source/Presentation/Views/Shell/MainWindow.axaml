@@ -1,0 +1,31 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:shell="using:Erdmier.TagStudioTagEditor.Presentation.ViewModels.Shell"
+        mc:Ignorable="d"
+        x:Class="Erdmier.TagStudioTagEditor.Presentation.Views.Shell.MainWindow"
+        x:DataType="shell:MainWindowViewModel"
+        Title="{Binding Title}"
+        Icon="/Assets/avalonia-logo.ico"
+        Width="1280"
+        Height="800"
+        MinWidth="960"
+        MinHeight="600"
+        WindowStartupLocation="CenterScreen">
+    <Design.DataContext>
+        <shell:MainWindowViewModel />
+    </Design.DataContext>
+
+    <!-- Chrome only (SDD §9.1): the menu bar, the toolbar and the canvas. Each region's content lives in its own UserControl + ViewModel pair. -->
+    <DockPanel>
+        <Menu DockPanel.Dock="Top">
+            <MenuItem Header="_File">
+                <MenuItem Header="E_xit"
+                          Click="OnExitClick" />
+            </MenuItem>
+        </Menu>
+
+        <Panel />
+    </DockPanel>
+</Window>

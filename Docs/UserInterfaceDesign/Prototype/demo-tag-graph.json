@@ -1,0 +1,437 @@
+{
+  "format": "tagstudio-tag-graph",
+  "version": 1,
+  "savedAt": "2026-12-09T13:19:53.679Z",
+  "layout": "Force-Directed",
+  "tags": [
+    {
+      "id": 0,
+      "name": "Archived",
+      "shorthand": "",
+      "aliases": [
+        "Archive"
+      ],
+      "isCategory": false,
+      "isHidden": true,
+      "disambiguationId": null,
+      "exclusionIds": []
+    },
+    {
+      "id": 1,
+      "name": "Favorite",
+      "shorthand": "",
+      "aliases": [
+        "Favorited",
+        "Favorites"
+      ],
+      "isCategory": false,
+      "isHidden": false,
+      "disambiguationId": null,
+      "exclusionIds": []
+    },
+    {
+      "id": 2,
+      "name": "Meta Tags",
+      "shorthand": "",
+      "aliases": [
+        "Meta",
+        "Meta Tag"
+      ],
+      "isCategory": true,
+      "isHidden": false,
+      "disambiguationId": null,
+      "exclusionIds": []
+    },
+    {
+      "id": 1001,
+      "name": "Character",
+      "shorthand": "",
+      "aliases": [
+        "OC",
+        "Person"
+      ],
+      "isCategory": true,
+      "isHidden": false,
+      "disambiguationId": null,
+      "exclusionIds": []
+    },
+    {
+      "id": 1002,
+      "name": "Artist",
+      "shorthand": "",
+      "aliases": [
+        "Creator"
+      ],
+      "isCategory": true,
+      "isHidden": false,
+      "disambiguationId": null,
+      "exclusionIds": []
+    },
+    {
+      "id": 1003,
+      "name": "Location",
+      "shorthand": "Loc",
+      "aliases": [
+        "Place"
+      ],
+      "isCategory": true,
+      "isHidden": false,
+      "disambiguationId": null,
+      "exclusionIds": []
+    },
+    {
+      "id": 1004,
+      "name": "Series",
+      "shorthand": "",
+      "aliases": [
+        "Franchise"
+      ],
+      "isCategory": true,
+      "isHidden": false,
+      "disambiguationId": null,
+      "exclusionIds": []
+    },
+    {
+      "id": 1005,
+      "name": "Medium",
+      "shorthand": "",
+      "aliases": [],
+      "isCategory": true,
+      "isHidden": false,
+      "disambiguationId": null,
+      "exclusionIds": []
+    },
+    {
+      "id": 1006,
+      "name": "Freddy",
+      "shorthand": "",
+      "aliases": [
+        "Freddy Fazbear"
+      ],
+      "isCategory": false,
+      "isHidden": false,
+      "disambiguationId": 1007,
+      "exclusionIds": []
+    },
+    {
+      "id": 1007,
+      "name": "Five Nights at Freddy's",
+      "shorthand": "FNAF",
+      "aliases": [],
+      "isCategory": false,
+      "isHidden": false,
+      "disambiguationId": null,
+      "exclusionIds": []
+    },
+    {
+      "id": 1008,
+      "name": "Horror",
+      "shorthand": "",
+      "aliases": [],
+      "isCategory": false,
+      "isHidden": false,
+      "disambiguationId": null,
+      "exclusionIds": []
+    },
+    {
+      "id": 1009,
+      "name": "Pixel Art",
+      "shorthand": "",
+      "aliases": [],
+      "isCategory": false,
+      "isHidden": false,
+      "disambiguationId": null,
+      "exclusionIds": []
+    },
+    {
+      "id": 1010,
+      "name": "Digital Art",
+      "shorthand": "",
+      "aliases": [
+        "Digital"
+      ],
+      "isCategory": false,
+      "isHidden": false,
+      "disambiguationId": null,
+      "exclusionIds": []
+    },
+    {
+      "id": 1011,
+      "name": "Photography",
+      "shorthand": "Photo",
+      "aliases": [],
+      "isCategory": false,
+      "isHidden": false,
+      "disambiguationId": null,
+      "exclusionIds": []
+    },
+    {
+      "id": 1012,
+      "name": "Landscape",
+      "shorthand": "",
+      "aliases": [],
+      "isCategory": false,
+      "isHidden": false,
+      "disambiguationId": null,
+      "exclusionIds": []
+    },
+    {
+      "id": 1013,
+      "name": "Urban",
+      "shorthand": "",
+      "aliases": [
+        "City"
+      ],
+      "isCategory": false,
+      "isHidden": false,
+      "disambiguationId": null,
+      "exclusionIds": []
+    },
+    {
+      "id": 1014,
+      "name": "Nature",
+      "shorthand": "",
+      "aliases": [
+        "Outdoors"
+      ],
+      "isCategory": false,
+      "isHidden": false,
+      "disambiguationId": null,
+      "exclusionIds": []
+    },
+    {
+      "id": 1015,
+      "name": "Portrait",
+      "shorthand": "",
+      "aliases": [],
+      "isCategory": false,
+      "isHidden": false,
+      "disambiguationId": null,
+      "exclusionIds": []
+    },
+    {
+      "id": 1016,
+      "name": "CyanVoxel",
+      "shorthand": "CV",
+      "aliases": [],
+      "isCategory": false,
+      "isHidden": false,
+      "disambiguationId": null,
+      "exclusionIds": []
+    },
+    {
+      "id": 1017,
+      "name": "Commission",
+      "shorthand": "",
+      "aliases": [],
+      "isCategory": false,
+      "isHidden": false,
+      "disambiguationId": null,
+      "exclusionIds": []
+    },
+    {
+      "id": 1020,
+      "name": "Concept Art",
+      "shorthand": "",
+      "aliases": [],
+      "isCategory": false,
+      "isHidden": false,
+      "disambiguationId": null,
+      "exclusionIds": []
+    },
+    {
+      "id": 1021,
+      "name": "Fan Art",
+      "shorthand": "",
+      "aliases": [
+        "Fanart"
+      ],
+      "isCategory": false,
+      "isHidden": false,
+      "disambiguationId": null,
+      "exclusionIds": []
+    },
+    {
+      "id": 1022,
+      "name": "Sci-Fi",
+      "shorthand": "",
+      "aliases": [
+        "Science Fiction"
+      ],
+      "isCategory": false,
+      "isHidden": false,
+      "disambiguationId": null,
+      "exclusionIds": []
+    },
+    {
+      "id": 1023,
+      "name": "Fantasy",
+      "shorthand": "",
+      "aliases": [],
+      "isCategory": false,
+      "isHidden": false,
+      "disambiguationId": null,
+      "exclusionIds": []
+    },
+    {
+      "id": 1024,
+      "name": "Anime",
+      "shorthand": "",
+      "aliases": [],
+      "isCategory": false,
+      "isHidden": false,
+      "disambiguationId": null,
+      "exclusionIds": []
+    },
+    {
+      "id": 1025,
+      "name": "Video Game",
+      "shorthand": "Game",
+      "aliases": [],
+      "isCategory": false,
+      "isHidden": false,
+      "disambiguationId": null,
+      "exclusionIds": []
+    },
+    {
+      "id": 1027,
+      "name": "Jinx",
+      "shorthand": "",
+      "aliases": [
+        "Jinxy"
+      ],
+      "isCategory": false,
+      "isHidden": false,
+      "disambiguationId": 1028,
+      "exclusionIds": [
+        1004
+      ]
+    },
+    {
+      "id": 1028,
+      "name": "League of Legends",
+      "shorthand": "LoL",
+      "aliases": [
+        "League"
+      ],
+      "isCategory": false,
+      "isHidden": false,
+      "disambiguationId": null,
+      "exclusionIds": []
+    }
+  ],
+  "edges": [
+    {
+      "from": 0,
+      "to": 2
+    },
+    {
+      "from": 1,
+      "to": 2
+    },
+    {
+      "from": 1006,
+      "to": 1001
+    },
+    {
+      "from": 1006,
+      "to": 1007
+    },
+    {
+      "from": 1007,
+      "to": 1004
+    },
+    {
+      "from": 1007,
+      "to": 1025
+    },
+    {
+      "from": 1008,
+      "to": 1004
+    },
+    {
+      "from": 1009,
+      "to": 1010
+    },
+    {
+      "from": 1010,
+      "to": 1005
+    },
+    {
+      "from": 1011,
+      "to": 1005
+    },
+    {
+      "from": 1012,
+      "to": 1003
+    },
+    {
+      "from": 1013,
+      "to": 1003
+    },
+    {
+      "from": 1014,
+      "to": 1003
+    },
+    {
+      "from": 1012,
+      "to": 1014
+    },
+    {
+      "from": 1015,
+      "to": 1001
+    },
+    {
+      "from": 1016,
+      "to": 1002
+    },
+    {
+      "from": 1017,
+      "to": 1002
+    },
+    {
+      "from": 1020,
+      "to": 1010
+    },
+    {
+      "from": 1021,
+      "to": 1010
+    },
+    {
+      "from": 1021,
+      "to": 1025
+    },
+    {
+      "from": 1022,
+      "to": 1004
+    },
+    {
+      "from": 1023,
+      "to": 1004
+    },
+    {
+      "from": 1024,
+      "to": 1004
+    },
+    {
+      "from": 1025,
+      "to": 1004
+    },
+    {
+      "from": 1027,
+      "to": 1028
+    },
+    {
+      "from": 1027,
+      "to": 1001
+    },
+    {
+      "from": 1028,
+      "to": 1004
+    },
+    {
+      "from": 1028,
+      "to": 1023
+    }
+  ]
+}

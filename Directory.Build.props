@@ -1,0 +1,31 @@
+<Project>
+
+    <!-- Solution-wide build settings. Every project under Source/ and Tests/ inherits these; Tests/Directory.Build.props layers test-specific settings on top. -->
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+        <LangVersion>15.0</LangVersion>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+        <AnalysisLevel>latest</AnalysisLevel>
+        <Deterministic>true</Deterministic>
+        <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+        <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+    </PropertyGroup>
+
+    <PropertyGroup>
+        <Authors>Justinian Erdmier</Authors>
+        <Company>Erdmier</Company>
+        <Product>TagStudio Tag Editor</Product>
+        <Copyright>© $([System.DateTime]::UtcNow.Year) Justinian Erdmier</Copyright>
+        <Version>0.1.0</Version>
+    </PropertyGroup>
+
+    <!-- Referenced by every assembly so the user can mark designer/runtime-only types [ UsedImplicitly ] when Rider asks; never added proactively. -->
+    <ItemGroup>
+        <PackageReference Include="JetBrains.Annotations" />
+    </ItemGroup>
+
+</Project>

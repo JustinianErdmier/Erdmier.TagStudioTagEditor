@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <AssemblyName>Erdmier.TagStudioTagEditor.Tests.Architecture</AssemblyName>
+        <RootNamespace>Erdmier.TagStudioTagEditor.Tests.Architecture</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\Source\Presentation\Presentation.csproj" />
+        <ProjectReference Include="..\..\Source\Infrastructure\Infrastructure.csproj" />
+        <ProjectReference Include="..\..\Source\Application\Application.csproj" />
+        <ProjectReference Include="..\..\Source\Domain\Domain.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="NetArchTest.Rules" />
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    </ItemGroup>
+
+</Project>

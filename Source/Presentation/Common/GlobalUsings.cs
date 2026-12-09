@@ -1,0 +1,20 @@
+global using Avalonia;
+global using Avalonia.Controls;
+global using Avalonia.Interactivity;
+global using Avalonia.Markup.Xaml;
+
+global using CommunityToolkit.Mvvm.ComponentModel;
+global using CommunityToolkit.Mvvm.Input;
+
+global using Erdmier.TagStudioTagEditor.Application.Common.Extensions;
+global using Erdmier.TagStudioTagEditor.Presentation.Common;
+global using Erdmier.TagStudioTagEditor.Presentation.Composition;
+global using Erdmier.TagStudioTagEditor.Presentation.Core.Views;
+global using Erdmier.TagStudioTagEditor.Presentation.ViewModels;
+global using Erdmier.TagStudioTagEditor.Presentation.ViewModels.Shell;
+global using Erdmier.TagStudioTagEditor.Presentation.Views.Shell;
+
+global using Mediator;
+
+global using Microsoft.Extensions.DependencyInjection;
+global using Microsoft.Extensions.Logging;

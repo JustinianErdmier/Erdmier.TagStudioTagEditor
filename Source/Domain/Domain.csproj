@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <AssemblyName>Erdmier.TagStudioTagEditor.Domain</AssemblyName>
+        <RootNamespace>Erdmier.TagStudioTagEditor.Domain</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Ardalis.SmartEnum" />
+        <PackageReference Include="ErrorOr" />
+    </ItemGroup>
+
+</Project>

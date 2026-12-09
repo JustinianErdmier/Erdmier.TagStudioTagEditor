@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <AssemblyName>Erdmier.TagStudioTagEditor.Application.Tests.Unit</AssemblyName>
+        <RootNamespace>Erdmier.TagStudioTagEditor.Application.Tests.Unit</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\Source\Application\Application.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="System.IO.Abstractions.TestingHelpers" />
+    </ItemGroup>
+
+</Project>

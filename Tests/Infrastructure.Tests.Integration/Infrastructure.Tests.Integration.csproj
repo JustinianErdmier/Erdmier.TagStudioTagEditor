@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <AssemblyName>Erdmier.TagStudioTagEditor.Infrastructure.Tests.Integration</AssemblyName>
+        <RootNamespace>Erdmier.TagStudioTagEditor.Infrastructure.Tests.Integration</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\Source\Infrastructure\Infrastructure.csproj" />
+    </ItemGroup>
+
+</Project>
