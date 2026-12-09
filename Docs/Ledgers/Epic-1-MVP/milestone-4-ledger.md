@@ -24,6 +24,9 @@ Plan: [`Docs/Plans/Epic-1-MVP/milestone-4-layout-engine.md`](../../Plans/Epic-1-
 - **R5.** A canvas side below 1 counts as 1. Cost if wrong: One line.
 - **R6.** The speed budget is asserted only by the opt-in test. Cost if wrong: One condition.
 - **R7.** The circle starts with its first tag's centre at the top, as §8.5 says; the prototype starts half that tag's share further round. Cost if wrong: One line.
+- **R8.** The fixture script hands the prototype its category IDs in ID order, as the port uses them. Their order changes the last digit of a sum, which these layouts
+  amplify: the prototype's total of lines through tags is 10 one way and 14 the other. Cost if wrong: A stricter test.
+- **R9.** `SpatialGrid` collects every index in a box, rather than finding the next one: asking again and again was slow in crowded places. Cost if wrong: None.
 
 ## Plan Defects
 
@@ -37,6 +40,8 @@ None yet.
 
 - **Task 1:** complete (`3c75467..64de22b`, review clean after fix round 1 of 5: the test counter for lines through tags was missing).
   - Minor, deferred: the circle's cancellation test stops at the first check, so nothing pins the check inside its growth loop.
+- **Task 2:** complete (`dbf6aa0..ee368b8`, review clean; the reviewer also matched grid against all-pairs in 240 runs of their own). 500 tags take 12–13 s before Task 6.
+  - Minors: tidied at the start of Task 3.
 
 ## Outstanding
 

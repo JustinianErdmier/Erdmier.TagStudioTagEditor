@@ -182,7 +182,7 @@ clear needs no second look. `SpatialGrid` may gain members if profiling calls fo
 - Pairs that overlap equally on both axes separate vertically. At a difference of exactly 0, the first tag moves in the positive direction.
 - Line clearing runs when the iteration number (from 0) is above 30% of the total. The final settle counts an overlap only above 0.01 px, and moves each tag half of it plus 0.01.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - `SpatialGridTests`: `FindsTheNextTouchingBoxInOrder`; `AMovedBoxIsFoundOnlyInItsNewPlace`; `ABoxSpanningSeveralCellsIsFoundOnce`; `NegativeCoordinatesWork`;
     `MatchesAFullScan` (500 boxes from `new Random(1)`, moved and queried 2,000 times, against a plain loop).
   - `ForceDirectedLayoutTests`:
@@ -197,10 +197,10 @@ clear needs no second look. `SpatialGrid` may gain members if profiling calls fo
     - `ForceDirectedKeepsTheGaps`: the demo and the 50 graphs.
     - `ForceDirectedClearsLinesOnTheDemo`: 0 lines through tags at 1280 × 700.
     - `ForceDirectedClearsLinesAsWellAsThePrototype`: the total over the 50 graphs is at most the fixture's total.
-- [ ] **Step 2: Run the Domain tests.** Expect a compile failure.
-- [ ] **Step 3: Implement.** If the demo test fails although the port is right, report it; do not loosen the test.
-- [ ] **Step 4: Run the Domain tests, then the architecture tests.** Expect both to pass.
-- [ ] **Step 5: Commit.** `feat(✨): add the force-directed layout`
+- [x] **Step 2: Run the Domain tests.** Expect a compile failure.
+- [x] **Step 3: Implement.** If the demo test fails although the port is right, report it; do not loosen the test.
+- [x] **Step 4: Run the Domain tests, then the architecture tests.** Expect both to pass.
+- [x] **Step 5: Commit.** `feat(✨): add the force-directed layout`
 
 ### Task 3: Warm runs and what an edit affects
 
