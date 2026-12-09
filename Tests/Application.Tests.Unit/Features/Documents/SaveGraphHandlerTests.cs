@@ -2,8 +2,9 @@ namespace Erdmier.TagStudioTagEditor.Application.Tests.Unit.Features.Documents;
 
 public sealed class SaveGraphHandlerTests
 {
-    private static readonly GraphLocation Location = new(@"C:\graphs\a.json");
     private const StringComparison Comparison = StringComparison.OrdinalIgnoreCase;
+
+    private static readonly GraphLocation Location = new(@"C:\graphs\a.json");
 
     private static readonly GraphDocument Document = SampleDocuments.ThreeTagsOneLink;
 

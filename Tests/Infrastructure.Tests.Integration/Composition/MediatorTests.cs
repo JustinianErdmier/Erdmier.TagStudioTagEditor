@@ -1,5 +1,3 @@
-using System.Text;
-
 namespace Erdmier.TagStudioTagEditor.Infrastructure.Tests.Integration.Composition;
 
 public sealed class MediatorTests : IDisposable
@@ -22,10 +20,13 @@ public sealed class MediatorTests : IDisposable
 
             GraphDocument demo = (await mediator.Send(new LoadDemoGraphQuery(), cancellationToken)).Value;
             TagEdit deleted = (await mediator.Send(new DeleteTagCommand(demo.Graph, TagId: 1027), cancellationToken)).Value;
-            TagEdit created = (await mediator.Send(new CreateTagCommand(deleted.Graph, new TagDraft { Name = "Fresh", Aliases = [ "New" ], ParentIds = [ 1001 ] }), cancellationToken)).Value;
+            TagEdit created = (await mediator.Send(new CreateTagCommand(deleted.Graph, new TagDraft { Name = "Fresh", Aliases = [ "New" ], ParentIds = [ 1001 ], ExcludesItself = true }), cancellationToken)).Value;
 
-            saved = created.Graph;
             createdId = created.TagId;
+
+            TagEdit updated = (await mediator.Send(new UpdateTagCommand(created.Graph, createdId, new TagDraft { Name = "Fresher", Aliases = [ "New", "Newer" ], ParentIds = [ 1001 ], ExcludesItself = true }), cancellationToken)).Value;
+
+            saved = updated.Graph;
 
             (await mediator.Send(new SaveGraphCommand(demo with { Graph = saved }, location), cancellationToken)).IsError.ShouldBeFalse();
         }
@@ -78,25 +79,30 @@ public sealed class MediatorTests : IDisposable
         ErrorOr<string> path = await mediator.Send(new SaveRecoveryCopyCommand(demo), cancellationToken);
 
         path.IsError.ShouldBeFalse();
-        path.Value.ShouldStartWith(_root.Path);
+        path.Value.ShouldStartWith(Path.Combine(_root.Path, "Recovery"));
 
         ErrorOr<OpenedGraph> opened = await mediator.Send(new OpenGraphCommand(new GraphLocation(path.Value)), cancellationToken);
 
         opened.IsError.ShouldBeFalse();
         opened.Value.Document.Graph.Tags.Count.ShouldBe(demo.Graph.Tags.Count);
         opened.Value.Document.Graph.Links.ShouldBe(demo.Graph.Links);
+
+        for (int index = 0; index < demo.Graph.Tags.Count; index++)
+        {
+            AssertSameFields(opened.Value.Document.Graph.Tags[ index ], demo.Graph.Tags[ index ]);
+        }
     }
 
     [ Fact ]
     public async Task LogsHoldNoTagNames()
     {
         CancellationToken cancellationToken = TestContext.Current.CancellationToken;
-        string source = _root.Combine("zanzibar.json");
+        string source = _root.Combine("source.json");
 
         // Zanzibar's disambiguation names a tag that is not one of its parents, so opening repairs it and the repair's subject is the tag's name.
         string json = "{\"format\":\"tagstudio-tag-graph\",\"version\":1,\"tags\":[{\"id\":1000,\"name\":\"Zanzibar\",\"disambiguationId\":1001},{\"id\":1001,\"name\":\"Other\"}]}";
 
-        await File.WriteAllTextAsync(source, json, new UTF8Encoding(false), cancellationToken);
+        await File.WriteAllTextAsync(source, json, cancellationToken);
 
         using (ServiceProvider provider = Build())
         {
@@ -116,6 +122,8 @@ public sealed class MediatorTests : IDisposable
         texts.ShouldNotBeEmpty();
         texts.ShouldAllBe(text => text.Length > 0);
         texts.ShouldAllBe(text => !text.Contains("Zanzibar", StringComparison.OrdinalIgnoreCase));
+        texts.ShouldContain(text => text.Contains("DisambiguationCleared"));
+        texts.ShouldContain(text => text.Contains("Tag.NotFound"));
     }
 
     private static void AssertSameFields(Tag actual, Tag expected)

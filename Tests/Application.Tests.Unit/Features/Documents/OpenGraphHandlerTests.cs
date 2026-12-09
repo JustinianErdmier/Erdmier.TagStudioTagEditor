@@ -80,8 +80,8 @@ public sealed class OpenGraphHandlerTests
         List<(LogLevel Level, string Text)> warnings = _logger.Entries.Where(entry => entry.Level == LogLevel.Warning).ToList();
 
         warnings.Count.ShouldBe(expected: 2);
-        warnings.ShouldContain(entry => entry.Text.Contains("DisambiguationCleared") && entry.Text.Contains('2'));
-        warnings.ShouldContain(entry => entry.Text.Contains("SelfLink") && entry.Text.Contains('1'));
+        warnings.ShouldContain(entry => entry.Text.Contains("DisambiguationCleared, 2 distinct"));
+        warnings.ShouldContain(entry => entry.Text.Contains("SelfLink, 1 distinct"));
         _logger.Entries.ShouldNotContain(entry => entry.Text.Contains("Secret"));
         _logger.Entries.ShouldContain(entry => entry.Level == LogLevel.Information);
     }

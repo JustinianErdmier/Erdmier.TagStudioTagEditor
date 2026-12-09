@@ -5,5 +5,5 @@ namespace Erdmier.TagStudioTagEditor.Infrastructure.Tests.Integration.Common;
 internal sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
 {
     /// <inheritdoc />
-    public override DateTimeOffset GetUtcNow() => now.ToUniversalTime();
+    public override DateTimeOffset GetUtcNow() => now;
 }

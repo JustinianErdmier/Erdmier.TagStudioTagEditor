@@ -1,5 +1,3 @@
-using System.Text;
-
 namespace Erdmier.TagStudioTagEditor.Infrastructure.Tests.Integration.GraphFiles;
 
 /// <summary>Builds graph file text and reads it through <see cref="GraphFileReader" />.</summary>

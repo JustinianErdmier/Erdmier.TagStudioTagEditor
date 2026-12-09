@@ -23,7 +23,7 @@ public sealed class OpenGraphHandler(IGraphStore store, ILogger<OpenGraphHandler
 
         foreach (IGrouping<GraphRepairKind, GraphRepair> kind in opened.Repairs.GroupBy(repair => repair.Kind).OrderBy(group => group.Key))
         {
-            logger.LogWarning("Repaired a graph while opening it: {Kind} {Count} times", kind.Key, kind.Count());
+            logger.LogWarning("Repaired a graph while opening it: {Kind}, {Count} distinct", kind.Key, kind.Count());
         }
 
         return result;

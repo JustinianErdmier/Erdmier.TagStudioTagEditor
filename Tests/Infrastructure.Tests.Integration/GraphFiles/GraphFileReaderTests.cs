@@ -1,5 +1,3 @@
-using System.Text;
-
 namespace Erdmier.TagStudioTagEditor.Infrastructure.Tests.Integration.GraphFiles;
 
 public sealed class GraphFileReaderTests
