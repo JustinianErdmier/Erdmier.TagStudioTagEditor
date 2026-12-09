@@ -4,12 +4,18 @@ public sealed class CircularLayoutTests
 {
     private static readonly Point2 Centre = new(LayoutSamples.CanvasWidth / 2, LayoutSamples.CanvasHeight / 2);
 
-    private static LayoutResult Run(TagGraph graph, double width = LayoutSamples.CanvasWidth, double height = LayoutSamples.CanvasHeight)
+    private static LayoutResult Run(
+        TagGraph graph,
+        double width = LayoutSamples.CanvasWidth,
+        double height = LayoutSamples.CanvasHeight,
+        IReadOnlyDictionary<int, NodeSize>? sizes = null)
     {
-        Dictionary<int, NodeSize> sizes = graph.Tags.ToDictionary(tag => tag.Id, _ => new NodeSize(60, 30));
+        sizes ??= graph.Tags.ToDictionary(tag => tag.Id, _ => new NodeSize(60, 30));
 
         return CircularLayout.Run(new LayoutRequest(graph, sizes, width, height, LayoutKind.Circular), CancellationToken.None);
     }
+
+    private static double AngleOf(Point2 point) => Math.Atan2(point.Y - Centre.Y, point.X - Centre.X);
 
     private static double DistanceFromCentre(Point2 point) => Math.Sqrt(Math.Pow(point.X - Centre.X, 2) + Math.Pow(point.Y - Centre.Y, 2));
 
@@ -61,12 +67,40 @@ public sealed class CircularLayoutTests
     [ Fact ]
     public void TheRadiusGrowsUntilLinkedTagsKeepTheirGap()
     {
-        // Forty tags need a radius of 74 × 40 × 1.15 ÷ 2π for their shares, which leaves neighbours about 85 px apart: enough for 24 px gaps, not for 60.
-        Tag[] tags = Enumerable.Range(0, 40).Select(index => Graphs.Tag(1000 + index)).ToArray();
+        // Sixteen tags fit the 0.38 × 700 radius, which leaves neighbours about 104 px apart: enough for the 24 px gap, not for 60.
+        // So the same tags with one link between neighbours must end on a larger circle than without it.
+        Tag[] tags = Enumerable.Range(0, 16).Select(index => Graphs.Tag(1000 + index)).ToArray();
 
-        LayoutResult result = Run(Graphs.Of(tags, (1000, 1001)));
+        double unlinked = DistanceFromCentre(Run(Graphs.Of(tags)).Positions[1000]);
+        double linked = DistanceFromCentre(Run(Graphs.Of(tags, (1000, 1001))).Positions[1000]);
 
-        DistanceFromCentre(result.Positions[1000]).ShouldBeGreaterThan(74 * 40 * 1.15 / (2 * Math.PI) + 1);
+        unlinked.ShouldBe(0.38 * 700, 0.001);
+        linked.ShouldBeGreaterThan(unlinked + 1);
+    }
+
+    [ Fact ]
+    public void ATagsShareOfTheCircleFollowsItsWidth()
+    {
+        Tag[] tags = [ Graphs.Tag(1000), Graphs.Tag(1001), Graphs.Tag(1002), Graphs.Tag(1003) ];
+
+        Dictionary<int, NodeSize> sizes = new()
+        {
+            [ 1000 ] = new NodeSize(300, 30),
+            [ 1001 ] = new NodeSize(50, 30),
+            [ 1002 ] = new NodeSize(50, 30),
+            [ 1003 ] = new NodeSize(50, 30)
+        };
+
+        LayoutResult result = Run(Graphs.Of(tags), sizes: sizes);
+
+        double perimeter = 314 + 64 + 64 + 64;
+
+        // The angle between neighbours' centres is half of each share: 2π × (span a + span b) ÷ 2 ÷ perimeter. Equal angles would give a quarter turn each.
+        double wideToNarrow = AngleOf(result.Positions[1001]) - AngleOf(result.Positions[1000]);
+        double narrowToNarrow = AngleOf(result.Positions[1002]) - AngleOf(result.Positions[1001]);
+
+        wideToNarrow.ShouldBe(Math.PI * (314 + 64) / perimeter, 0.001);
+        narrowToNarrow.ShouldBe(Math.PI * (64 + 64) / perimeter, 0.001);
     }
 
     [ Fact ]
