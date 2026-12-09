@@ -3,7 +3,7 @@ namespace Erdmier.TagStudioTagEditor.Domain.Categories;
 /// <summary>A port of TagStudio's <c>FieldContainers.get_tag_categories</c> from TagStudio 9.6.4 (R-8), quirks included.</summary>
 public static class TagCategoriser
 {
-    // TagStudio's loop cut-off. There is deliberately no visited set: a loop runs every step, exactly as in TagStudio.
+    // TagStudio's loop cut-off: ancestors 1,024 or more links away are never reached.
     private const int LoopCutOff = 1024;
 
     /// <summary>Works out the categories a tag shows under, those it has opted out of, and whether it is uncategorised.</summary>
@@ -16,6 +16,7 @@ public static class TagCategoriser
         HashSet<int> excluded = tag.ExclusionIds.ToHashSet();
         HashSet<int> shown = [];
         HashSet<int> optedOut = [];
+        HashSet<int> visited = [];
         bool         hasCategoryParent = false;
         int          loop = 0;
         List<int>    parentIds = parentsOf[tag.Id].ToList();
@@ -31,6 +32,12 @@ public static class TagCategoriser
 
             foreach (int parentId in parentIds)
             {
+                // TagStudio walks a loop again until the cut-off, which finds nothing new. The starting tag is not marked, as it may be its own ancestor.
+                if (!visited.Add(parentId))
+                {
+                    continue;
+                }
+
                 if (!byId.TryGetValue(parentId, out Tag? parent))
                 {
                     continue;

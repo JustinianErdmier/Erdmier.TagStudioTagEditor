@@ -25,7 +25,8 @@ Plan: [`Docs/Plans/Epic-1-MVP/milestone-2-domain-model.md`](../../Plans/Epic-1-M
 - **R4.** Ruling: `GetTagCategories` keeps TagStudio's full 1,023 steps inside a loop — strict parity — cost if wrong: more than first thought. The final review measured
   the first `CategoriesOf` after an edit, on one loop of N tags with about 2N links (Debug build): 20 tags 69 ms, 50 tags 386 ms, 100 tags 1.3 s, 200 tags 6.2 s, 500 tags
   30.6 s. A breadth-first walk that skips tags already visited, under the same cut-off, gives the same answer in linear time: only *which* tags can be reached in 1 to 1,023
-  steps matters. **For the owner to decide.**
+  steps matters. **Reversed:** the owner chose the visited set on 2026-12-09, after the pull request opened. The
+  500-tag loop now takes about 35 ms, and the old and new code agreed on about 2,200 random graphs, loops longer than the cut-off included.
 - **R5.** Ruling: the run uses a branch in the main checkout, and this file is its only ledger — `CLAUDE.md` asks for both — cost if wrong: none.
 - **R6.** Ruling: edits re-check the graph through a private `Build` instead of `From`, which copies every tag — the plan also wants untouched tags to stay the same instances
   — cost if wrong: one private method.
@@ -50,7 +51,6 @@ Plan: [`Docs/Plans/Epic-1-MVP/milestone-2-domain-model.md`](../../Plans/Epic-1-M
 
 ## Outstanding
 
-- **Owner, before milestone 4:** allow the visited set in R4, or keep the literal port. Milestone 4's random 500-tag graph will contain a giant loop.
 - **Owner:** `CLAUDE.md` still says `Domain.Tests.Unit` is yet to come, and its `Tests/` tree leaves it out.
 - **Owner, before the first release:** `TagCategoriser` is a C# port of a GPL-3.0 function, which may bear on this project's licence.
 

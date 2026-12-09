@@ -146,6 +146,28 @@ public sealed class TagCategoriserTests
     }
 
     [ Fact ]
+    public void ALoopVisitsEachTagOnce()
+    {
+        // Tag n's parent is tag n + 1, and tag 500's is tag 1.
+        const int count = 500;
+        TagGraph graph = TagGraph.From(
+            Enumerable.Range(1, count).Select(id => Graphs.Tag(id, category: id == 1)),
+            Enumerable.Range(1, count).Select(id => new TagLink(id, id % count + 1)));
+
+        ILookup<int, int> parentsOf = Substitute.For<ILookup<int, int>>();
+
+        parentsOf[Arg.Any<int>()].Returns(call => graph.ParentsOf[call.Arg<int>()]);
+        parentsOf.ClearReceivedCalls();
+
+        TagCategories result = TagCategoriser.GetTagCategories(graph.ById[2], graph.ById, parentsOf);
+
+        result.Shown.ShouldBe(new HashSet<int> { 1 }, ignoreOrder: true);
+
+        // Once for the starting tag's own parents, then once for each tag in the loop, itself included.
+        parentsOf.ReceivedCalls().Count().ShouldBe(count + 1);
+    }
+
+    [ Fact ]
     public void CategoriesAreCachedPerGraph()
     {
         TagGraph graph = Graphs.Of([ Graphs.Tag(1), Graphs.Tag(2) ], (2, 1));

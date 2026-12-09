@@ -349,7 +349,7 @@ and are not checked. Every edit below is re-checked in the same way, so no opera
 
 ### 5.4 Categories (R-8)
 
-`TagCategoriser` ports TagStudio 9.6.4's `FieldContainers.get_tag_categories` exactly (`TileList.get_tag_categories` on `main` reads the same).
+`TagCategoriser` ports TagStudio 9.6.4's `FieldContainers.get_tag_categories` with identical results (`TileList.get_tag_categories` on `main` reads the same).
 For one tag it returns the categories the tag shows under, those it has opted out of, and whether it falls into the uncategorised group:
 
 ```csharp
@@ -357,6 +357,7 @@ public static TagCategories GetTagCategories(Tag tag, IReadOnlyDictionary<int, T
 {
     var excluded = tag.ExclusionIds.ToHashSet();
     var shown = new HashSet<int>(); var optedOut = new HashSet<int>();
+    var visited = new HashSet<int>();
     var hasCategoryParent = false; var loop = 0;
     var parentIds = parentsOf[tag.Id].ToList();
     while (parentIds.Count > 0)
@@ -365,6 +366,7 @@ public static TagCategories GetTagCategories(Tag tag, IReadOnlyDictionary<int, T
         var next = new HashSet<int>();
         foreach (var pid in parentIds)
         {
+            if (!visited.Add(pid)) continue;       // not in TagStudio; see below
             if (!byId.TryGetValue(pid, out var p)) continue;
             if (p.IsCategory)
             {
@@ -390,8 +392,11 @@ public static TagCategories GetTagCategories(Tag tag, IReadOnlyDictionary<int, T
 In plain terms: a tag shows under every category among *all* its ancestors, except those in its own `ExclusionIds`. A category also shows under itself unless it excludes itself.
 Opting out does not affect descendants.
 
-A tag inside a loop runs all 1,023 steps. The result is cached per graph, so this cost is paid once per edit:
-`TagGraph.CategoriesOf(id)` works out every tag's categories together on first use.
+The one departure from TagStudio's code is `visited`. TagStudio walks a loop again and again for all 1,023 steps, which made an edit to a 500-tag loop take 30 seconds.
+Only *which* tags lie within 1,023 steps affects the answer, and the walk goes level by level, so skipping a tag already visited cannot change it. The starting tag is not
+marked as visited, because in a loop it is its own ancestor.
+
+The result is cached per graph: `TagGraph.CategoriesOf(id)` works out every tag's categories together on first use.
 
 ### 5.5 Inheritance (R-9)
 
