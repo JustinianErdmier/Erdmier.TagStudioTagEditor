@@ -338,7 +338,7 @@ Matching is `Contains(…, StringComparison.OrdinalIgnoreCase)` on the trimmed q
 Checked against the TagStudio source on 2026-12-09: the SDD pins 9.6.4, but cites two files that exist only on TagStudio's `main` branch. The category rule itself reads the same in
 both.
 
-- [ ] **Step 1: Amend the SDD.**
+- [x] **Step 1: Amend the SDD.**
   - Revision History: a row for this milestone.
   - §1.3: in 9.6.4 the category rule is `FieldContainers.get_tag_categories` in `qt/mixed/field_containers.py`. `qt/controllers/tiles/tile_list.py` and
     `core/library/tag_cache.py` are on `main` only.
@@ -354,8 +354,8 @@ both.
     | C10 | The design spec and SDD cite `tile_list.py` and `tag_cache.py` for 9.6.4; they exist only on `main`.                                      | The 9.6.4 equivalents are cited.                                                   |
     | C11 | R-6 clears a deleted tag from other tags' exclusions. TagStudio's `main` does so; 9.6.4's `Library.remove_tag` does not.                  | R-6 stands: this app can reuse the highest ID, so a stale one could bind wrongly.  |
     | C12 | 9.6.4 ignores a disambiguating parent whose ID is 0 (`if tag.disambiguation_id:`).                                                        | R-3 stands: tag 0 is a parent like any other.                                      |
-- [ ] **Step 2: Check the wrap.** No prose line over 180 characters, measured with PowerShell's `[string].Length`.
-- [ ] **Step 3: Commit.** `docs(📝): align the SDD with the domain model and TagStudio 9.6.4`
+- [x] **Step 2: Check the wrap.** No prose line over 180 characters, measured with PowerShell's `[string].Length`.
+- [x] **Step 3: Commit.** `docs(📝): align the SDD with the domain model and TagStudio 9.6.4`
 
 ### Task 6: TagStudio parity fixtures
 

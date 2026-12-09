@@ -53,6 +53,11 @@ Plan: [`Docs/Plans/Epic-1-MVP/milestone-2-domain-model.md`](../../Plans/Epic-1-M
   - Minor, deferred: no lens test for a category that excludes itself.
   - Minor, deferred: `FindsByEachField` checks five cases in one fact, so the first failure hides the rest.
   - Minor, deferred: uneven column alignment in `CategoryLens.cs`.
+- **Task 5:** complete (`a180603..6fef75d`, review clean).
+  - Minor, deferred: SDD §5's opening still says every rule mirrors 9.6.4; C11 and C12 are exceptions.
+  - Minor, deferred: SDD §5.5 omits the graph argument from the `TagHierarchy` signatures.
+  - Minor, deferred: SDD §5.2's table omits `Tag.NameRequired`, and `Tag.NotFound` for `Update`.
+  - Minor, deferred: SDD §14.2's introduction does not cover conflicts with TagStudio itself.
 
 ## Outstanding
 
