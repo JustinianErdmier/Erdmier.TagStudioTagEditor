@@ -276,6 +276,8 @@ The MVP has no settings file.
 3. **Newer work cancels older work.** `LayoutCoordinator` holds one `CancellationTokenSource`. The layouts check the token on every iteration, and a result that arrives for a
    cancelled request is dropped.
 4. **Results are applied once.** A finished `LayoutResult` is assigned on the UI thread in a single step.
+5. **Edits are made one at a time.** An editing command finishes after `Send` returns, so `DocumentService` makes one edit at a time: two edits made from the same graph would
+   lose one.
 
 ```mermaid
 sequenceDiagram
@@ -750,7 +752,8 @@ starts beside the first tag linked to it that was placed before, 70 px below it 
 new tags move under the normal forces. Every other tag feels only a pull of strength 1.0 back to where it was: no repulsion, attraction, category grouping or centring (§14.2,
 C14). The overlap passes and line clearing still move any tag. Run 40 iterations from a temperature of 0.01 × W, then the final settle.
 
-When a warm run is cancelled by a newer edit, the newer run's affected set includes the cancelled run's, so no change is forgotten.
+When a warm run is cancelled by a newer edit, the newer run's affected set includes the cancelled run's, so no change is forgotten. When a fresh run is cancelled by an edit, the
+newer run is fresh too, and keeps the cancelled run's Fit. The positions of another graph or layout are never passed as `Previous`.
 
 ### 8.7 Fit (FR-21)
 
@@ -772,9 +775,9 @@ structures* but not the *results*:
 | Hot spot                      | Prototype                                                    | Approach                                                                                                                                                                                                                                                                                                                                                                                     |
 |-------------------------------|--------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Repulsion                     | Every pair, O(N²)                                            | Positions in packed arrays. Four tags at a time are rejected by comparing each coordinate difference with 2.5k: a distance is never less than either. The exact distance, in scalar code, decides.                                                                                                                                                                                           |
-| Overlap passes                | Every pair, up to 200 × 40 times                             | Packed arrays and one "may be near" bit for each pair, worked out from where each tag was when last anchored, with room for both to drift (12 px either way). A tag is anchored again when it drifts further, so no pair the exact test would push is missed. A settle pass skips a pair neither tag of which has moved since the previous pass started: it was clear then and is clear now. |
+| Overlap passes                | Every pair, up to 200 × 40 times                             | Packed arrays and one "may be near" bit for each pair, worked out from where each tag was when last anchored, with room for both to drift (12 px either way). A tag is anchored again when it drifts further, so no pair the exact test would push is missed. A settle pass skips a pair neither tag of which has moved since the previous pass started: it was clear then and is clear now. Before the settle, a tag's bits are worked out on the spot from where the tags are, with no room to drift. |
 | Line clearing, Force-Directed | Every tag × link × segment                                   | Links four at a time, rejected by a box that contains the curve, padded for a drift of 6 px of its ends from where the box was made. The curve of a link that is in reach is worked out from where its ends are now and its segments are tested four at a time.                                                                                                                              |
-| Line clearing, Hierarchical   | Every tag × link × segment                                   | A uniform grid (`SpatialGrid`, cells one row gap wide) over the boxes of the links' sampled segments                                                                                                                                                                                                                                                                                         |
+| Line clearing, Hierarchical   | Every tag × link × segment                                   | A uniform grid (`SpatialGrid`, cells one row gap wide) over the boxes of the links' groups of six samples                                                                                                                                                                                                                                                                                         |
 | Crossing counts when swapping | Every pair of segments, recounted for the whole row per swap | Count only the two swapped tags' links: the change in crossings is local                                                                                                                                                                                                                                                                                                                     |
 | Categories                    | Recomputed per tag per call                                  | Cached per `TagGraph`                                                                                                                                                                                                                                                                                                                                                                        |
 
@@ -1014,8 +1017,8 @@ changes the last digit of a sum, which these layouts amplify.
 
 - `layout-baseline.json`: the 50 random graphs of §12.3 item 4, from `mulberry32` seeds 1 to 50 and the recipe above (3–14 tags, 35% categories, links 18%, exclusions
   20%), each with the number of lines the prototype's Force-Directed and Hierarchical layouts leave running through tags.
-- `hierarchical-baseline.json`: six graphs (seeds 6, 7, 11, 13, 41 and 44; 8–25 tags), each with the width of every tag and the prototype's Hierarchical positions and routes. The
-  C# layout must reproduce them to within 0.01 px (§12.3 item 4).
+- `hierarchical-baseline.json`: six graphs (seeds 6, 7, 11, 13, 41 and 44; 8–25 tags) from a loop-free recipe of their own, each with the width of every tag stated outright and the
+  prototype's Hierarchical positions and routes. The C# layout must reproduce them to within 0.01 px (§12.3 item 4).
 
 ### 12.3 Automated Checks
 
@@ -1096,7 +1099,7 @@ All are settled except D13, which is deferred to Epic 2. D1–D3 came from the o
 | D8  | Panning                                 | Also left-drag on empty canvas                                                         | Easy to discover, and harmless because tags cannot be dragged.                                                                                                                            |
 | D9  | Window chrome                           | Standard title bar                                                                     | Snap layouts and accessibility come free.                                                                                                                                                 |
 | D10 | Distribution                            | Self-contained single-file `.exe`, not AOT                                             | No installer or runtime needed; §13.3 says why not AOT.                                                                                                                                   |
-| D11 | Large-graph threshold                   | None: one exact algorithm at every size                                                | §8.8. The repulsion cut-off makes scans exact, so no approximation is needed. If performance proves a problem, an approximate algorithm above a threshold is a possible future solution.  |
+| D11 | Large-graph threshold                   | None: one exact algorithm at every size                                                | §8.8. Every filter only rejects pairs that cannot matter, so the scans are exact and no approximation is needed. If performance proves a problem, an approximate algorithm above a threshold is a possible future solution.  |
 | D12 | SQLite access (Epic 2)                  | `Microsoft.Data.Sqlite` with hand-written SQL                                          | The schema belongs to TagStudio: EF Core's migrations are no use, and its model would drift.                                                                                              |
 | D13 | Library also open in TagStudio (Epic 2) | **Deferred to Epic 2.** Suggested: read-only with a warning                            | TagStudio's `main` keeps a tag cache (`tag_cache.py`; 9.6.4 has none), so it may not notice, or may overwrite, another program's writes. To be verified in Epic 2.                        |
 | D14 | Version pin (Epic 2)                    | One build per TagStudio release                                                        | One set of fixtures and one schema to trust per release.                                                                                                                                  |
@@ -1110,7 +1113,7 @@ Between the design spec and the prototype, within the spec, and with TagStudio i
 | #   | Conflict                                                                                                                                                                                                                           | Resolution                                                                        |
 |-----|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
 | C1  | The spec says every layout meets the gaps and that the prototype passed. On the demo graph the prototype's Circular layout leaves tags 15 px apart (needs 24) and linked tags 19 px apart (needs 60).                              | D15                                                                               |
-| C2  | The spec says no Force-Directed link crosses a tag on 50 random graphs. With the §12.2 generator, the prototype failed on 14 of 50 (Hierarchical on none): the 40-round settle can run out, and dense graphs may have no solution. | D16                                                                               |
+| C2  | The spec says no Force-Directed link crosses a tag on 50 random graphs. With the §12.2 generator, the prototype left 14 such lines, on 12 of 50 graphs (Hierarchical on none): the 40-round settle can run out, and dense graphs may have no solution. | D16                                                                               |
 | C3  | The spec requires 500 tags in 2 s from a faithful port; the prototype takes seconds at 100.                                                                                                                                        | §8.8                                                                              |
 | C4  | The prototype draws a *resting* disambiguating link solid (it dashes only above 8% opacity); the spec says dashed.                                                                                                                 | Always dashed                                                                     |
 | C5  | The prototype skips the discard prompt when the graph has no tags; the spec always asks.                                                                                                                                           | Always ask (§7.2)                                                                 |
@@ -1139,7 +1142,7 @@ The measurements behind C1–C3 and C14 ran the prototype's own layout code in N
 
 ## Appendix A: Rulings
 
-Decisions taken while writing this draft, and what each costs if wrong.
+Decisions taken while writing and building the design, and what each costs if wrong.
 
 | Ruling                                                                                                            | Cost if wrong                                     |
 |-------------------------------------------------------------------------------------------------------------------|---------------------------------------------------|
@@ -1166,6 +1169,7 @@ Decisions taken while writing this draft, and what each costs if wrong.
 | The baseline script hands the prototype its category IDs in ID order (§12.2).                                     | A stricter test.                                  |
 | Hierarchical is also pinned to the prototype's positions on six graphs, although §14.3 prefers invariants.        | One fixture.                                      |
 | Fit keeps the 20 legend steps of §8.7, so a small graph can, rarely, keep a tag under the legend above 50%.       | One constant.                                     |
+| Repulsion, the overlap passes and line clearing scan packed arrays, not grids (§8.8).                              | Speed, far past 500 tags.                         |
 
 ## Appendix B: Constants
 
