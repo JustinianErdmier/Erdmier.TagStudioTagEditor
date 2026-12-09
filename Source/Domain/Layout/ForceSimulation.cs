@@ -1,10 +1,10 @@
 namespace Erdmier.TagStudioTagEditor.Domain.Layout;
 
 /// <summary>
-/// The state and the steps of one Force-Directed run, fresh (§8.3) or warm (§8.6). Everything is held in arrays indexed by tag order. Repulsion looks only at the tags a
-/// <see cref="SpatialGrid" /> says are near; the overlap passes (<see cref="OverlapPass" />) and line clearing (<see cref="LineClearing" />) scan packed arrays. Either way every
-/// pair is still handled in the prototype's order, against positions as they are at that moment, so the result equals the all-pairs version's bit for bit. The floating-point
-/// expressions keep the prototype's operator order for the same reason; do not tidy them.
+/// The state and the steps of one Force-Directed run, fresh (§8.3) or warm (§8.6). Everything is held in arrays indexed by tag order. Repulsion (<see cref="Repulsion" />), the overlap
+/// passes (<see cref="OverlapPass" />) and line clearing (<see cref="LineClearing" />) scan packed arrays, rejecting what cannot matter four tags at a time. Every pair is still handled
+/// in the prototype's order, against positions as they are at that moment, so the result equals the all-pairs version's bit for bit. The floating-point expressions keep the
+/// prototype's operator order for the same reason; do not tidy them.
 /// </summary>
 internal sealed class ForceSimulation
 {
@@ -27,12 +27,6 @@ internal sealed class ForceSimulation
     private const int    SettleRounds = 40;
     private const int    SettlePasses = 200;
 
-    // The "after" that lets every index through.
-    private const int None = -1;
-
-    // The repulsion grid's query boxes are grown past what the exact test needs, so rounding can never hide a pair; the exact test decides.
-    private const double Slack = 0.001;
-
     private readonly int      _count;
     private readonly int[]    _ids;
     private readonly double   _width;
@@ -51,8 +45,7 @@ internal sealed class ForceSimulation
     private readonly int[][]       _groups;
     private readonly HashSet<long> _directed = [];
 
-    private readonly SpatialGrid _repulsionGrid;
-    private readonly List<int>   _near = [];
+    private readonly Repulsion    _repulsion;
     private readonly OverlapPass  _overlapPass;
     private readonly LineClearing _lineClearing;
 
@@ -119,7 +112,7 @@ internal sealed class ForceSimulation
 
         _overlapPass = new OverlapPass(_x, _y, _w, _h, _edgeChild, _edgeParent, _linkStart, _linkItems, moved);
         _lineClearing = new LineClearing(_x, _y, _w, _h, _edgeChild, _edgeParent, _linkStart, _linkItems, moved, cancellationToken);
-        _repulsionGrid = new SpatialGrid(_reach);
+        _repulsion = new Repulsion(_x, _y, _vx, _vy, _anchored, _spring, _reach);
     }
 
     /// <summary>Runs the iterations and then the final settle.</summary>
@@ -133,7 +126,7 @@ internal sealed class ForceSimulation
         {
             _cancellationToken.ThrowIfCancellationRequested();
 
-            Repel();
+            _repulsion.Run();
             Attract();
             PullTowardsCategories();
             Step(temperature);
@@ -306,50 +299,6 @@ internal sealed class ForceSimulation
 
             _x[i] = neighbour is null ? _width / 2 + NewTagCentreSpread * Math.Cos(i) : neighbour.Value.X + NewTagSpread * Math.Cos(i);
             _y[i] = neighbour is null ? _height / 2 + NewTagCentreSpread * Math.Sin(i) : neighbour.Value.Y + NewTagDrop;
-        }
-    }
-
-    // Repulsion: positions are fixed while it runs, so one grid for the iteration will do. Each tag sums its neighbours in index order.
-    private void Repel()
-    {
-        for (int i = 0; i < _count; i++)
-        {
-            _repulsionGrid.Set(i, _x[i], _y[i], _x[i], _y[i]);
-        }
-
-        for (int i = 0; i < _count; i++)
-        {
-            _vx[i] = 0;
-            _vy[i] = 0;
-
-            if (_anchored[i])
-            {
-                continue;
-            }
-
-            _repulsionGrid.Collect(_x[i] - _reach - Slack, _y[i] - _reach - Slack, _x[i] + _reach + Slack, _y[i] + _reach + Slack, None, _near);
-
-            foreach (int j in _near)
-            {
-                if (i == j)
-                {
-                    continue;
-                }
-
-                double dx = _x[i] - _x[j];
-                double dy = _y[i] - _y[j];
-                double d = Math.Max(Math.Sqrt(dx * dx + dy * dy), 1);
-
-                if (d > _reach)
-                {
-                    continue;
-                }
-
-                double f = _spring * _spring / d * (1 - d / _reach);
-
-                _vx[i] += dx / d * f;
-                _vy[i] += dy / d * f;
-            }
         }
     }
 
