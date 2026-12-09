@@ -36,6 +36,8 @@ None yet.
   - Minor, deferred: the temporary file is not flushed to disk before the move, so a power cut could leave the saved file empty.
   - Minor, deferred: `FixedTimeProvider` converts to UTC itself, so no test proves the writer does.
   - Minor, deferred: no test pins the relaxed escaping (`é` and `'` written as they are).
+- **Task 3:** complete (`ce5c998..196935b`, review clean after fix round 1 of 5: a recovery copy's name followed the user's regional calendar).
+  - Minor, deferred: a constant between two static fields in `SaveGraphHandlerTests.cs`.
 
 ## Outstanding
 

@@ -244,16 +244,16 @@ public sealed record SaveRecoveryCopyCommand(GraphDocument Document) : ICommand<
 
 No validators: nothing here can be wrong in a way the store does not already report.
 
-- [ ] **Step 1: Write the failing tests.** Substitute the store and the demo source; use `MockFileSystem` for the recovery folder.
+- [x] **Step 1: Write the failing tests.** Substitute the store and the demo source; use `MockFileSystem` for the recovery folder.
   - Each handler: success passes the store's value through; an error passes through unchanged and is logged at Warning; the cancellation token is passed on.
   - `OpenGraphHandlerTests.RepairsAreLoggedWithoutNames`: repairs `DisambiguationCleared "Secret"` twice over and `SelfLink` → Warning entries with kinds and counts; no entry
     contains `Secret`.
   - `SaveRecoveryCopyHandlerTests.SavesToTheRecoveryFolder`: at 2026-12-09 13:20:02 +02:00 → `…\Recovery\recovery-20261209T112002Z.json`; the folder exists; the path is returned.
   - `SaveRecoveryCopyHandlerTests.AFolderThatCannotBeMadeFails`: a substituted `IFileSystem` throws `IOException` → `WriteFailed`, and the store is not called.
-- [ ] **Step 2: Run the Application tests.** Expect a compile failure.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run the Application tests, then the architecture tests.** Expect both to pass.
-- [ ] **Step 5: Commit.** `feat(✨): add the document slices`
+- [x] **Step 2: Run the Application tests.** Expect a compile failure.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run the Application tests, then the architecture tests.** Expect both to pass.
+- [x] **Step 5: Commit.** `feat(✨): add the document slices`
 
 ### Task 4: The editing slices, and everything through Mediator
 
