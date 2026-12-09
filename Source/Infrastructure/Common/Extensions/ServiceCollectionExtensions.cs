@@ -19,6 +19,8 @@ public static class ServiceCollectionExtensions
         services.AddTagStudioTagEditorLogging(paths);
         services.AddSingleton<IFileSystem, FileSystem>();
         services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<IGraphStore, JsonGraphStore>();
+        services.AddSingleton<IDemoGraphSource, EmbeddedDemoGraphSource>();
 
         return services;
     }

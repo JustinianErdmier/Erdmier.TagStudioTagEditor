@@ -10,6 +10,10 @@
     </ItemGroup>
 
     <ItemGroup>
+        <EmbeddedResource Include="..\..\Docs\UserInterfaceDesign\Prototype\demo-tag-graph.json" LogicalName="demo-tag-graph.json" />
+    </ItemGroup>
+
+    <ItemGroup>
         <PackageReference Include="Microsoft.Extensions.Logging" />
         <PackageReference Include="Serilog" />
         <PackageReference Include="Serilog.Extensions.Logging" />

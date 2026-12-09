@@ -7,6 +7,7 @@ global using Erdmier.TagStudioTagEditor.Domain.Tags;
 global using Erdmier.TagStudioTagEditor.Infrastructure.Common.Extensions;
 global using Erdmier.TagStudioTagEditor.Infrastructure.GraphFiles;
 global using Erdmier.TagStudioTagEditor.Infrastructure.Storage;
+global using Erdmier.TagStudioTagEditor.Infrastructure.Tests.Integration.Common;
 
 global using ErrorOr;
 

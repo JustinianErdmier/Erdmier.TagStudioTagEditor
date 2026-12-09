@@ -31,6 +31,18 @@ public sealed class InfrastructureCompositionTests : IDisposable
     }
 
     [ Fact ]
+    public void ResolvesTheGraphServices()
+    {
+        using ServiceProvider provider = Build();
+
+        provider.GetRequiredService<IGraphStore>()
+                .ShouldBeOfType<JsonGraphStore>();
+
+        provider.GetRequiredService<IDemoGraphSource>()
+                .ShouldBeOfType<EmbeddedDemoGraphSource>();
+    }
+
+    [ Fact ]
     public void LoggingWritesToTheLogDirectory()
     {
         using (ServiceProvider provider = Build())
