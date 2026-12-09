@@ -7,6 +7,7 @@
     <Folder Name="/Docs/Plans/" />
     <Folder Name="/Docs/Plans/Epic-1-MVP/">
         <File Path="Docs/Plans/Epic-1-MVP/milestone-2-domain-model.md" />
+        <File Path="Docs/Plans/Epic-1-MVP/milestone-3-graph-file.md" />
     </Folder>
     <Folder Name="/Docs/Specs/">
         <File Path="Docs/Specs/1-tagstudio-tag-editor-master-design.md" />
