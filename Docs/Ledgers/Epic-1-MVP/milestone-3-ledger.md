@@ -25,7 +25,7 @@ Plan: [`Docs/Plans/Epic-1-MVP/milestone-3-graph-file.md`](../../Plans/Epic-1-MVP
 
 ## Plan Defects
 
-None yet.
+- Task 1 told the reader to test for whole numbers with `TryGetDecimal`, which rounds `1e-30` to 0, so such a tag opened as built-in tag 0. `TryGetDouble` matches the prototype.
 
 ## Progress
 
@@ -43,6 +43,7 @@ None yet.
     trip it falsely; the recovery test compares little; `UpdateTagCommand` is never sent; a needless encoding and `using`.
   - Minor, deferred: `Editing` usings out of order in the Application tests' `GlobalUsings.cs`.
 - **Task 5:** built (`ba71e49..bc976fc`); reviewed with the whole branch.
+- **Final review** (`d055bee..83aa3b2`): ready with fixes. One Important: a save was not flushed to disk before the move, so a power cut could lose it. One fix wave.
 
 ## Outstanding
 
