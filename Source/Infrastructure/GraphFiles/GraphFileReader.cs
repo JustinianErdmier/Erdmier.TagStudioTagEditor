@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 
 namespace Erdmier.TagStudioTagEditor.Infrastructure.GraphFiles;
@@ -63,7 +64,8 @@ public static class GraphFileReader
             return GraphFileErrors.NoTags;
         }
 
-        List<GraphRepair> repairs = [];
+        List<GraphRepair>    repairs   = [];
+        HashSet<GraphRepair> repairSet = [];
         List<Tag>         tags    = [];
         HashSet<int>      ids     = [];
 
@@ -71,12 +73,12 @@ public static class GraphFileReader
         {
             if (!TryGetInteger(element, "id", out int id) || id < 0)
             {
-                AddRepair(repairs, new GraphRepair(GraphRepairKind.TagWithoutId));
+                AddRepair(repairs, repairSet, new GraphRepair(GraphRepairKind.TagWithoutId));
 
                 continue;
             }
 
-            if (!ids.Add(id))
+            if (ids.Contains(id))
             {
                 return GraphFileErrors.DuplicateId(id);
             }
@@ -85,17 +87,17 @@ public static class GraphFileReader
 
             if (name.Length == 0)
             {
-                // A nameless tag is skipped, so it must not claim its ID.
-                ids.Remove(id);
-                AddRepair(repairs, new GraphRepair(GraphRepairKind.TagWithoutName, id.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+                AddRepair(repairs, repairSet, new GraphRepair(GraphRepairKind.TagWithoutName, id.ToString(CultureInfo.InvariantCulture)));
 
                 continue;
             }
 
+            // Only a kept tag claims its ID.
+            ids.Add(id);
             tags.Add(ReadTag(element, id, name));
         }
 
-        List<TagLink> links    = ReadLinks(root, ids, repairs);
+        List<TagLink> links    = ReadLinks(root, ids, repairs, repairSet);
         HashSet<TagLink> linkSet = [ ..links ];
 
         for (int index = 0; index < tags.Count; index++)
@@ -105,7 +107,7 @@ public static class GraphFileReader
             if (tag.DisambiguationId is int parentId && !linkSet.Contains(new TagLink(tag.Id, parentId)))
             {
                 tags[ index ] = tag with { DisambiguationId = null };
-                AddRepair(repairs, new GraphRepair(GraphRepairKind.DisambiguationCleared, tag.Name));
+                AddRepair(repairs, repairSet, new GraphRepair(GraphRepairKind.DisambiguationCleared, tag.Name));
             }
         }
 
@@ -127,19 +129,22 @@ public static class GraphFileReader
             Id               = id,
             Name             = name,
             Shorthand        = GetString(element, "shorthand"),
-            Aliases          = GetList(element, "aliases", item => item.ValueKind == JsonValueKind.String ? item.GetString() : null)
+            Aliases          = GetList(element, "aliases")
+                              .Where(item => item.ValueKind == JsonValueKind.String)
+                              .Select(item => item.GetString()!)
                               .Where(alias => !string.IsNullOrWhiteSpace(alias))
-                              .ToArray()!,
+                              .ToArray(),
             IsCategory       = GetFlag(element, "isCategory"),
             IsHidden         = GetFlag(element, "isHidden"),
             DisambiguationId = TryGetInteger(element, "disambiguationId", out int parentId) ? parentId : null,
-            ExclusionIds     = GetList(element, "exclusionIds", item => TryGetInteger(item, out int value) ? value : (int?) null)
+            ExclusionIds     = GetList(element, "exclusionIds")
+                              .Select(item => TryGetInteger(item, out int value) ? value : (int?) null)
                               .OfType<int>()
                               .ToArray()
         };
     }
 
-    private static List<TagLink> ReadLinks(JsonElement root, HashSet<int> ids, List<GraphRepair> repairs)
+    private static List<TagLink> ReadLinks(JsonElement root, HashSet<int> ids, List<GraphRepair> repairs, HashSet<GraphRepair> repairSet)
     {
         List<TagLink>    links = [];
         HashSet<TagLink> seen  = [];
@@ -156,14 +161,14 @@ public static class GraphFileReader
                 !ids.Contains(child) ||
                 !ids.Contains(parent))
             {
-                AddRepair(repairs, new GraphRepair(GraphRepairKind.LinkToMissingTag));
+                AddRepair(repairs, repairSet, new GraphRepair(GraphRepairKind.LinkToMissingTag));
 
                 continue;
             }
 
             if (child == parent)
             {
-                AddRepair(repairs, new GraphRepair(GraphRepairKind.SelfLink));
+                AddRepair(repairs, repairSet, new GraphRepair(GraphRepairKind.SelfLink));
 
                 continue;
             }
@@ -179,9 +184,9 @@ public static class GraphFileReader
         return links;
     }
 
-    private static void AddRepair(List<GraphRepair> repairs, GraphRepair repair)
+    private static void AddRepair(List<GraphRepair> repairs, HashSet<GraphRepair> repairSet, GraphRepair repair)
     {
-        if (!repairs.Contains(repair))
+        if (repairSet.Add(repair))
         {
             repairs.Add(repair);
         }
@@ -210,14 +215,14 @@ public static class GraphFileReader
         return TryGetProperty(element, name, out JsonElement value) && value.ValueKind == JsonValueKind.True;
     }
 
-    private static List<T> GetList<T>(JsonElement element, string name, Func<JsonElement, T?> read)
+    private static IEnumerable<JsonElement> GetList(JsonElement element, string name)
     {
         if (!TryGetProperty(element, name, out JsonElement list) || list.ValueKind != JsonValueKind.Array)
         {
             return [];
         }
 
-        return list.EnumerateArray().Select(read).Where(item => item is not null).Select(item => item!).ToList();
+        return list.EnumerateArray();
     }
 
     private static bool TryGetInteger(JsonElement element, string name, out int value)

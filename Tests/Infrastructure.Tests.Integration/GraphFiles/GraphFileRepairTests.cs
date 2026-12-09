@@ -62,12 +62,14 @@ public sealed class GraphFileRepairTests
                                    GraphJson.Edge("1", "99"),
                                    GraphJson.Edge("99", "1"),
                                    GraphJson.Edge("\"1\"", "2"),
+                                   GraphJson.Edge("1", "6"),
+                                   GraphJson.Edge("6", "1"),
                                    "null");
-        string tags = $"{GraphJson.Tag("1", "A")},{GraphJson.Tag("2", "B")}";
+        string tags = $"{GraphJson.Tag("1", "A")},{GraphJson.Tag("2", "B")},{{\"id\":6}}";
 
         OpenedGraph opened = (await GraphJson.ReadAsync(GraphJson.File(tags, edges))).Value;
 
-        opened.Repairs.ShouldBe([ Repair(GraphRepairKind.LinkToMissingTag) ]);
+        opened.Repairs.ShouldBe([ Repair(GraphRepairKind.TagWithoutName, "6"), Repair(GraphRepairKind.LinkToMissingTag) ]);
         opened.Document.Graph.Links.ShouldBeEmpty();
     }
 
@@ -101,16 +103,19 @@ public sealed class GraphFileRepairTests
         string tags = string.Join(",",
                                   GraphJson.Tag("1", "Child", "\"disambiguationId\":2"),
                                   GraphJson.Tag("2", "Parent"),
-                                  GraphJson.Tag("3", "Skipped", "\"disambiguationId\":2"),
+                                  GraphJson.Tag("3", "SelfLinked", "\"disambiguationId\":3"),
+                                  GraphJson.Tag("5", "Dangling", "\"disambiguationId\":99"),
                                   GraphJson.Tag("4", "Stringy", "\"disambiguationId\":\"x\""));
-        string edges = $"{GraphJson.Edge("3", "3")}";
+        string edges = $"{GraphJson.Edge("3", "3")},{GraphJson.Edge("5", "99")}";
 
         OpenedGraph opened = (await GraphJson.ReadAsync(GraphJson.File(tags, edges))).Value;
 
         opened.Repairs.ShouldBe([
             Repair(GraphRepairKind.SelfLink),
+            Repair(GraphRepairKind.LinkToMissingTag),
             Repair(GraphRepairKind.DisambiguationCleared, "Child"),
-            Repair(GraphRepairKind.DisambiguationCleared, "Skipped")
+            Repair(GraphRepairKind.DisambiguationCleared, "SelfLinked"),
+            Repair(GraphRepairKind.DisambiguationCleared, "Dangling")
         ]);
         opened.Document.Graph.Tags.ShouldAllBe(tag => tag.DisambiguationId == null);
     }

@@ -66,6 +66,8 @@ public sealed class GraphFileReaderTests
     [ InlineData("{\"format\":\"tagstudio-tag-graph\",\"version\":2,\"tags\":[]}", "GraphFile.NewerVersion") ]
     [ InlineData("{\"format\":\"tagstudio-tag-graph\",\"version\":\"1\",\"tags\":[]}", "GraphFile.NewerVersion") ]
     [ InlineData("{\"format\":\"tagstudio-tag-graph\",\"tags\":[]}", "GraphFile.NewerVersion") ]
+    [ InlineData("{\"format\":\"other\",\"version\":2}", "GraphFile.WrongFormat") ]
+    [ InlineData("{\"format\":\"tagstudio-tag-graph\",\"version\":2}", "GraphFile.NewerVersion") ]
     [ InlineData("{\"format\":\"tagstudio-tag-graph\",\"version\":1}", "GraphFile.NoTags") ]
     [ InlineData("{\"format\":\"tagstudio-tag-graph\",\"version\":1,\"tags\":{}}", "GraphFile.NoTags") ]
     public async Task RefusalsHaveTheirCodes(string json, string code)
