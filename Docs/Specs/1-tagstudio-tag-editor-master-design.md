@@ -177,7 +177,7 @@ Source/
 ├── Infrastructure/    # Erdmier.TagStudioTagEditor.Infrastructure — JSON graph store, storage locations, Serilog, DI
 └── Presentation/      # Erdmier.TagStudioTagEditor.Presentation — Avalonia app: Core, Views, ViewModels, Models, Controls, Styles, Common, Composition (DI root)
 Tests/
-├── Domain.Tests.Unit/                  # added with the first domain type (milestone 2)
+├── Domain.Tests.Unit/
 ├── Application.Tests.Unit/
 ├── Infrastructure.Tests.Integration/
 ├── Presentation.Tests.Unit/            # view models, and views on Avalonia's headless platform
@@ -297,7 +297,7 @@ Between an edit and its new layout, a new tag has no position and is not drawn, 
 
 ## 5. Domain Model
 
-Every rule in this section mirrors TagStudio 9.6.4. Do not simplify or "improve" one.
+Every rule in this section mirrors TagStudio 9.6.4, except where §14.2 (C11 and C12) says otherwise. Do not simplify or "improve" one.
 
 ### 5.1 Types
 
@@ -321,7 +321,7 @@ Insertion order matters: the layouts and the z-order of tags depend on it.
 | `IsCategory`       | `bool`                  | See §5.4.                                                                                                                                                                                      |
 | `IsHidden`         | `bool`                  | Hides the tag's *files* from TagStudio searches. The tag itself is always shown.                                                                                                               |
 | `DisambiguationId` | `int?`                  | At most one; must be one of the tag's parents.                                                                                                                                                 |
-| `ExclusionIds`     | `IReadOnlyList<int>`    | Categories the tag opts out of. May hold the tag's own ID.                                                                                                                                     |
+| `ExclusionIds`     | `IReadOnlyList<int>`    | Categories the tag opts out of. May hold the tag's own ID. Duplicates are dropped.                                                                                                             |
 
 ### 5.2 Operations
 
@@ -330,11 +330,11 @@ Insertion order matters: the layouts and the z-order of tags depend on it.
 duplicate or negative ID, a blank name, a link to a missing tag or from a tag to itself, or a disambiguating ID that is not one of the tag's parents. Stale exclusions are legal
 and are not checked. Every edit below is re-checked in the same way, so no operation returns an invalid graph.
 
-| Operation                                    | Enforces                                                                                                                                                                                                                       |
-|----------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `Create(TagDraft)` → `ErrorOr<TagEdit>`      | Assigns the ID, drops self and duplicate parents, clears a disambiguation that is not a parent, and turns `ExcludesItself` into the new ID in `ExclusionIds`. A draft naming a parent that does not exist gives `Tag.NotFound` |
-| `Update(int, TagDraft)` → `ErrorOr<TagEdit>` | As above, and replaces the tag's parent links. Every other tag is unchanged.                                                                                                                                                   |
-| `Delete(int)` → `ErrorOr<TagEdit>`           | R-5 and R-6. `Tag.BuiltIn` for IDs 0–998, `Tag.NotFound` for an unknown ID                                                                                                                                                     |
+| Operation                                    | Enforces                                                                                                                                                                                                                                                                  |
+|----------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `Create(TagDraft)` → `ErrorOr<TagEdit>`      | Assigns the ID, drops self and duplicate parents, clears a disambiguation that is not a parent, and turns `ExcludesItself` into the new ID in `ExclusionIds`. A blank name gives `Tag.NameRequired`, and a draft naming a parent that does not exist gives `Tag.NotFound` |
+| `Update(int, TagDraft)` → `ErrorOr<TagEdit>` | As above, and replaces the tag's parent links. Every other tag is unchanged. An unknown tag gives `Tag.NotFound`, and a blank name `Tag.NameRequired`, checked in that order.                                                                                             |
+| `Delete(int)` → `ErrorOr<TagEdit>`           | R-5 and R-6. `Tag.BuiltIn` for IDs 0–998, `Tag.NotFound` for an unknown ID                                                                                                                                                                                                |
 
 ### 5.3 Rules
 
@@ -395,8 +395,8 @@ A tag inside a loop runs all 1,023 steps. The result is cached per graph, so thi
 
 ### 5.5 Inheritance (R-9)
 
-`TagHierarchy.WithDescendants(ids)` and `WithAncestors(ids)` return the given tags plus everything reached downwards or upwards, with a visited set. They mirror TagStudio's
-`TagCache.with_descendants` and `with_ancestors`, which are on `main`, not in 9.6.4.
+`TagHierarchy.WithDescendants(graph, tagIds)` and `WithAncestors(graph, tagIds)` return the given tags plus everything reached downwards or upwards, with a visited
+set. They mirror TagStudio's `TagCache.with_descendants` and `with_ancestors`, which are on `main`, not in 9.6.4.
 
 ### 5.6 Built-In and Demo Tags
 
@@ -950,7 +950,8 @@ probability, loops included; each tag excluding each category with 20% probabili
 the file from a fixed seed, so every run gives identical bytes. It downloads the one pinned 9.6.4 file that holds `FieldContainers.get_tag_categories`, refuses to go on unless
 the file's SHA-256 matches the constant in the script, and, with `ast`, compiles and runs only that function against stand-ins for TagStudio's library and tags (PySide6 is not
 needed). TagStudio's source is never stored in this repository. The script is re-run only when the pinned release changes. The C# port must match all 300, including the
-uncategorised group, and `CategoryParityTests` also asserts the file's `tagStudioVersion` is `9.6.4`.
+uncategorised group, and `CategoryParityTests` also asserts the file's `tagStudioVersion` is `9.6.4`. The fixture's graphs are too small to reach the 1,024-step
+cut-off, which a unit test covers.
 
 ### 12.3 Automated Checks
 
@@ -1037,7 +1038,7 @@ All are settled except D13, which is deferred to Epic 2. D1–D3 came from the o
 
 ### 14.2 Conflicts Found
 
-Between the design spec and the prototype, or within the spec. The spec wins unless noted.
+Between the design spec and the prototype, within the spec, and with TagStudio itself (C10–C12). The spec wins unless noted.
 
 | #   | Conflict                                                                                                                                                                                                                           | Resolution                                                                        |
 |-----|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
