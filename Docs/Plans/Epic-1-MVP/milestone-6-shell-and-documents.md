@@ -177,16 +177,16 @@ public sealed partial class ToastHostViewModel : ViewModelBase, IToastService   
   can need hundreds of repairs.
 - Outside a toast, the view lets clicks through to the canvas.
 
-- [ ] **Step 1: Write the failing tests** (`ManualTimeProvider` is the clock)
+- [x] **Step 1: Write the failing tests** (`ManualTimeProvider` is the clock)
   - `AToastLastsThreeSeconds`: shown at 0 s and 1 s; at 2.9 s both are there; at 3 s only the second; at 4 s none.
   - `ClickingAToastDismissesIt`: in the view, a click on the first of two equal toasts leaves the second.
   - `DismissingTwiceIsHarmless`: dismissed, then its 3 s pass; no exception, and the other toast stays.
   - `EachKindHasItsColours` (theory): the border drawn around each kind is its brush in `Colours.axaml`.
   - `TheHostLetsClicksThrough`: with one toast showing, a hit test left of it finds what is behind.
-- [ ] **Step 2: Run them.** Presentation tests. Expected: FAIL, the types do not exist.
-- [ ] **Step 3: Implement.** Register `ToastHostViewModel` once, as itself and as `IToastService`.
-- [ ] **Step 4: Run the Presentation and architecture tests.** Expected: all pass.
-- [ ] **Step 5: Commit.** `feat(✨): add toasts`
+- [x] **Step 2: Run them.** Presentation tests. Expected: FAIL, the types do not exist.
+- [x] **Step 3: Implement.** Register `ToastHostViewModel` once, as itself and as `IToastService`.
+- [x] **Step 4: Run the Presentation and architecture tests.** Expected: all pass.
+- [x] **Step 5: Commit.** `feat(✨): add toasts`
 
 ---
 

@@ -25,6 +25,7 @@ The owner saw R1 and R2 before saying go.
 ## Progress
 
 - **Task 1** (`ab01d64`): string resources, and the check for text left in a view. Approved. The check does not see words inside a binding's `StringFormat`.
+- **Task 2** (`3acd102`): toasts. Approved; two small tidy-ups go into a later task's commit.
 <!-- progress -->
 
 ## Outstanding
