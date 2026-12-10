@@ -19,3 +19,12 @@ global using Erdmier.TagStudioTagEditor.Domain.Tags;
 global using Erdmier.TagStudioTagEditor.Presentation.Controls;
 global using Erdmier.TagStudioTagEditor.Presentation.Models;
 global using Erdmier.TagStudioTagEditor.Presentation.Tests.Unit.Controls;
+
+global using Erdmier.TagStudioTagEditor.Application.Features.Layout.ArrangeGraph;
+
+global using ErrorOr;
+
+global using Mediator;
+
+global using Microsoft.Extensions.Logging.Abstractions;
+global using LayoutKind = Erdmier.TagStudioTagEditor.Domain.Layout.LayoutKind;

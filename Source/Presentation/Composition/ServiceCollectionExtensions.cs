@@ -9,6 +9,7 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddPresentation(this IServiceCollection services)
     {
         services.AddSingleton<ILabelMeasurer, LabelMeasurer>();
+        services.AddSingleton<LayoutCoordinator>();
 
         services.AddTransient<MainWindowViewModel>();
 
