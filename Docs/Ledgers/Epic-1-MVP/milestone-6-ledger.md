@@ -21,6 +21,7 @@ The owner saw R1 and R2 before saying go.
 | R5 | A toast is cut after six lines. | One number. |
 | R6 | "1 tags · 0 relationships" stays as the SDD words it. | One string. |
 | R7 | `DocumentService` holds the File commands itself. | Moving six methods. |
+| R8 | `DocumentService` may run a little over the 300-line guide: splitting the one place that guards the document would make it harder to follow. | Splitting a file. |
 
 ## Progress
 
@@ -31,10 +32,15 @@ The owner saw R1 and R2 before saying go.
   milestone 7 can edit; and some notifications were untested. Both are fixed after Task 5.
 - **Task 5** (`1644dc5`): the menu bar, the title and closing, with the fixes from Tasks 1 to 3. Review: no defect in the app; nothing tested that the title follows the file's
   name and unsaved mark, fixed after Task 6. Worth trying by hand: signing out of Windows with unsaved changes.
+- **Task 6** (`42155ed`), and Task 4's fixes (`5066bba`): the toolbar and the start screen. Review: reopening the file already open could lose an edit made while it loads, and
+  nothing tested that the window holds the toolbar and the message. Both are fixed after Task 7.
 <!-- progress -->
 
 ## Outstanding
 
+- **Milestone 7, with the canvas's keys:** a toolbar button keeps the focus after a click, so `Delete` and `Enter` will not reach the canvas until it is clicked. Decide whether to send
+  the focus back.
+- **Owner, by hand:** signing out of Windows with unsaved changes should ask first; possible from milestone 7.
 - **Milestone 7, its first task:** `DocumentService.EditAsync(graph)` cannot tell a stale edit. The editing handlers run off the UI thread, so an edit could arrive after another
   document has opened and put the old graph under the new file's name. Give it the graph the edit was made from, and do nothing when that is no longer the open one.
 - **Owner:** `CLAUDE.md` still says `Domain.Tests.Unit` is yet to come, and its `Tests/` tree leaves it out (from milestone 2).

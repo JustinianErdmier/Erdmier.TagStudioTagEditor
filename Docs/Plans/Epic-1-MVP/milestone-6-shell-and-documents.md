@@ -394,17 +394,17 @@ public sealed partial class CanvasOverlayViewModel : ViewModelBase  // the real 
 - The start message shows while nothing is open or the graph has no tags, centred on the canvas, at most 360 px wide, with **Open…** and **Load Demo**. Outside it, clicks reach the
   canvas.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `ZoomingKeepsTheCentreStill`: canvas 800 × 600; the graph point at (400, 300) stays there after `ZoomBy(0.85)`; without a size, nothing changes.
   - `TheMinusButtonGoesBelowHalf`: from 50% it reaches 43%, and stops at 10%. `TheZoomTextFollowsTheViewport`, the wheel included.
   - `ALayoutButtonSwitches`; `TheActiveButtonRunsItAgain`; `OpeningAFileMovesTheHighlight`; `AClickDuringASlowLayoutCounts`.
   - `TheActiveButtonKeepsItsColourWhenHovered`; `SymbolButtonsHaveNames`.
   - `TheMessageFollowsTheDocument`: nothing open, empty, demo loaded (hidden), closed.
   - `TheMessageLetsClicksThrough`: a hit test beside it finds the canvas.
-- [ ] **Step 2: Run them.** Presentation tests. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run the Presentation and architecture tests.** Expected: all pass.
-- [ ] **Step 5: Commit.** `feat(✨): add the toolbar and start screen`
+- [x] **Step 2: Run them.** Presentation tests. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run the Presentation and architecture tests.** Expected: all pass.
+- [x] **Step 5: Commit.** `feat(✨): add the toolbar and start screen`
 
 ---
 
