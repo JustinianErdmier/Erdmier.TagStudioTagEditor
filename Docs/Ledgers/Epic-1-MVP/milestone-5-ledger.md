@@ -34,6 +34,7 @@ Plan: [`Docs/Plans/Epic-1-MVP/milestone-5-graph-canvas.md`](../../Plans/Epic-1-M
 - **Task 3** (`06f63c1`, `6d5d764`): the layout coordinator. Review: a re-entrant call from a scene handler was lost; fixed, re-reviewed, approved.
 - **Task 4** (`865ce71`, `4fa733a`): drawing. Review: links routed by Hierarchical vanished at the view's edge, and some drawing tests could not fail; fixed.
 - **Task 5** (`0f1849d`, and the commit before this line): mouse input. Review: a pan outlived its button when another was held, and Alt+drag would open the File menu. The first is fixed; Task 6 fixes the second.
+- **Task 6** (`bd6f7fb`, and the fix before this line): the demo in the window. Tried in the real app through UI Automation: it loads, fits, and survives maximise, minimise and restore. Review: three edge cases, fixed. The controller's re-review follows.
 <!-- progress -->
 
 ## Outstanding

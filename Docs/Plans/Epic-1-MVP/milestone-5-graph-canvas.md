@@ -354,17 +354,17 @@ public sealed partial class GraphViewModel : ViewModelBase   // (LayoutCoordinat
 - `MainWindow` shows `Graph` through a `ContentControl` and the `ViewLocator`. Its File menu gains **Load Demo** above Exit, so that the canvas can be seen and tried; a load that
   fails is logged at Error. The menu bar and start screen of milestone 6 replace both.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - `GraphViewModelTests`: `OpeningClearsTheSelectionAndHover`; `OpeningFits` (the viewport equals `FitCalculator`'s answer); `AnEditKeepsTheViewport`;
     `DeletingTheSelectedTagDeselects` (and the hovered one); `ClosingResetsTheView`; `PropertyChangesFollowTheCoordinator`.
   - `GraphViewTests`: `TheCanvasAndTheViewModelShareTheirState` (both ways, for the three properties); `AResizeReachesTheCoordinator`; `ProgressShowsWhileArranging`.
   - `MainWindowTests.LoadDemoShowsTheGraph`: with the real services, 28 tags have positions, all inside the canvas (AS-2's "fitted"); the existing test still passes.
-- [ ] **Step 2: Run the Presentation tests.** Expect a compile failure.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run the Presentation, Infrastructure and architecture tests.** Expect all to pass.
-- [ ] **Step 5: Try it in the running app.** Load the demo; compare a screenshot with §10 and the prototype; hover, click, zoom, pan all three ways, and resize, maximise and
+- [x] **Step 2: Run the Presentation tests.** Expect a compile failure.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run the Presentation, Infrastructure and architecture tests.** Expect all to pass.
+- [x] **Step 5: Try it in the running app.** Load the demo; compare a screenshot with §10 and the prototype; hover, click, zoom, pan all three ways, and resize, maximise and
   minimise the window. Close the app. Fix what is wrong and say in the report what was tried.
-- [ ] **Step 6: Commit.** `feat(✨): show the demo graph`
+- [x] **Step 6: Commit.** `feat(✨): show the demo graph`
 
 ### Task 7: Sixty frames a second on 1,000 tags
 
