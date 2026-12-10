@@ -2,7 +2,6 @@ using System.Reflection;
 
 using Avalonia.VisualTree;
 
-using Erdmier.TagStudioTagEditor.Application.Features.Documents.LoadDemoGraph;
 using Erdmier.TagStudioTagEditor.Infrastructure.Storage;
 using Erdmier.TagStudioTagEditor.Presentation.Composition;
 

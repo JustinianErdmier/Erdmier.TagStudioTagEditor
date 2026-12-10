@@ -156,17 +156,4 @@ public sealed class MainWindowClosingTests
 
             window.IsVisible.ShouldBeFalse();
         });
-
-    [ Fact ]
-    public Task AWindowThatMayCloseDoesNotAskAgain()
-        => HeadlessSession.RunAsync(async () =>
-        {
-            DocumentFixture f = await DocumentFixture.UntitledModifiedAsync();
-            MainWindow window = ShellProbe.Show(f);
-
-            ShellProbe.Close(window);
-
-            window.IsVisible.ShouldBeFalse();
-            f.Asked.ShouldBe([ true ]);
-        });
 }

@@ -88,7 +88,10 @@ public sealed class ToastHostViewTests
             Border toast = ToastBorders(view).ShouldHaveSingleItem();
 
             window.InputHitTest(new Point(50, 50)).ShouldBeSameAs(behind);
-            window.InputHitTest(CentreOf(toast, window)).ShouldNotBe(behind);
+
+            Visual hit = (window.InputHitTest(CentreOf(toast, window)) as Visual).ShouldNotBeNull();
+
+            (hit == toast || toast.IsVisualAncestorOf(hit)).ShouldBeTrue();
 
             window.Close();
         });

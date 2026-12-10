@@ -157,7 +157,9 @@ public sealed class MainWindowMenuTests
             canvas.Bounds.Width.ShouldBeGreaterThan(0);
 
             // Over it: the toast takes the click at its own centre, the canvas takes one beside it.
-            window.InputHitTest(centre).ShouldNotBeOfType<GraphCanvas>();
+            Visual hit = (window.InputHitTest(centre) as Visual).ShouldNotBeNull();
+
+            (hit == toast || toast.IsVisualAncestorOf(hit)).ShouldBeTrue();
             window.InputHitTest(new Point(100, 400)).ShouldBeOfType<GraphCanvas>();
 
             ShellProbe.Close(window);
