@@ -738,4 +738,186 @@ public sealed class LayoutCoordinatorTests
             await Should.ThrowAsync<InvalidOperationException>(() => opening);
             harness.Coordinator.IsArranging.ShouldBeFalse();
         });
+
+    // Fixes after review
+
+    private static LayoutHarness CallBackOnFirstLayout(LayoutHarness harness, Action callBack)
+    {
+        bool called = false;
+
+        harness.Coordinator.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(LayoutCoordinator.Scene) && !called && harness.Coordinator.Scene is { Positions.Count: > 0 })
+            {
+                called = true;
+                callBack();
+            }
+        };
+
+        return harness;
+    }
+
+    [ Fact ]
+    public Task AnEditFromASceneHandlerIsNotLost()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            LayoutHarness harness = new();
+            CallBackOnFirstLayout(harness, () => _ = harness.Coordinator.EditAsync(TwoPairs(Alpha with { Name = "Al" })));
+            await harness.Coordinator.ResizeAsync(1000, 600);
+            _ = harness.Coordinator.OpenAsync(TwoPairs(), null);
+
+            await harness.CompleteAsync(0);
+
+            harness.Runs.Count.ShouldBe(2);
+            harness.Runs[1].Token.IsCancellationRequested.ShouldBeFalse();
+            harness.Runs[1].Request.Previous.ShouldNotBeNull();
+            harness.FitScenes.Count.ShouldBe(1);
+
+            await harness.CompleteAsync(1);
+
+            harness.Coordinator.Scene!.Positions[Alpha.Id].Y.ShouldBe(1);
+        });
+
+    [ Fact ]
+    public Task AnOpenFromASceneHandlerIsNotLost()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            LayoutHarness harness = new();
+            TagGraph other = Graph(Alpha, Beta);
+            CallBackOnFirstLayout(harness, () => _ = harness.Coordinator.OpenAsync(other, null));
+            await harness.Coordinator.ResizeAsync(1000, 600);
+            _ = harness.Coordinator.OpenAsync(TwoPairs(), null);
+
+            await harness.CompleteAsync(0);
+
+            harness.Coordinator.Scene!.Graph.ShouldBeSameAs(other);
+            harness.Coordinator.Scene.Positions.ShouldBeEmpty();
+            harness.Runs.Count.ShouldBe(2);
+            harness.Runs[1].Token.IsCancellationRequested.ShouldBeFalse();
+            harness.FitScenes.ShouldBeEmpty();
+
+            await harness.CompleteAsync(1);
+
+            harness.FitScenes.Count.ShouldBe(1);
+        });
+
+    [ Fact ]
+    public Task ACloseFromASceneHandlerRaisesNoFit()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            LayoutHarness harness = new();
+            CallBackOnFirstLayout(harness, () => harness.Coordinator.Close());
+            await harness.Coordinator.ResizeAsync(1000, 600);
+            _ = harness.Coordinator.OpenAsync(TwoPairs(), null);
+
+            await harness.CompleteAsync(0);
+
+            harness.Coordinator.Scene.ShouldBeNull();
+            harness.FitScenes.ShouldBeEmpty();
+        });
+
+    [ Fact ]
+    public Task AnEditAfterAFailedFirstLayoutFits()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            LayoutHarness harness = new();
+            await harness.Coordinator.ResizeAsync(1000, 600);
+            _ = harness.Coordinator.OpenAsync(TwoPairs(), null);
+            await harness.FailAsync(0);
+
+            Task aliasing = harness.Coordinator.EditAsync(TwoPairs(Alpha with { Aliases = [ "First" ] }));
+
+            aliasing.IsCompletedSuccessfully.ShouldBeTrue();
+            harness.Runs.Count.ShouldBe(1);
+
+            _ = harness.Coordinator.EditAsync(TwoPairs(Alpha with { Name = "Al" }));
+
+            harness.Runs.Count.ShouldBe(2);
+            harness.Runs[1].Request.Previous.ShouldBeNull();
+
+            await harness.CompleteAsync(1);
+
+            harness.FitScenes.Count.ShouldBe(1);
+        });
+
+    [ Fact ]
+    public Task OpeningDuringARunDoesNotRestartTheWaitOrFlicker()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            LayoutHarness harness = new();
+            List<bool> seen = [];
+            harness.Coordinator.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(LayoutCoordinator.IsArranging))
+                {
+                    seen.Add(harness.Coordinator.IsArranging);
+                }
+            };
+            await harness.Coordinator.ResizeAsync(1000, 600);
+            _ = harness.Coordinator.OpenAsync(TwoPairs(), null);
+            await harness.AdvanceAsync(Ms(200));
+            _ = harness.Coordinator.OpenAsync(Graph(Alpha, Beta), null);
+
+            await harness.AdvanceAsync(Ms(99));
+
+            seen.ShouldBeEmpty();
+
+            await harness.AdvanceAsync(Ms(1));
+
+            seen.ShouldBe([ true ]);
+        });
+
+    [ Fact ]
+    public Task ANameIsMeasuredOnceUntilTheDocumentChanges()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            LayoutHarness harness = new();
+            await harness.Coordinator.ResizeAsync(1000, 600);
+            _ = harness.Coordinator.OpenAsync(TwoPairs(), null);
+            await harness.CompleteAsync(0);
+
+            _ = harness.Coordinator.EditAsync(TwoPairs(Alpha with { Name = "Al" }));
+            _ = harness.Coordinator.EditAsync(TwoPairs(Alpha with { Name = "Al", Aliases = [ "First" ] }));
+
+            harness.Measurer.Received(1).WidthOf("Beta");
+            harness.Measurer.Received(1).WidthOf("Alpha");
+            harness.Measurer.Received(1).WidthOf("Al");
+
+            _ = harness.Coordinator.OpenAsync(TwoPairs(), null);
+
+            harness.Measurer.Received(2).WidthOf("Beta");
+        });
+
+    [ Fact ]
+    public Task AnErrorIsLoggedAsAWarning()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            LayoutHarness harness = new();
+            await harness.Coordinator.ResizeAsync(1000, 600);
+            _ = harness.Coordinator.OpenAsync(TwoPairs(), null);
+
+            await harness.FailAsync(0);
+
+            harness.Logger.Entries.Count.ShouldBe(1);
+            harness.Logger.Entries[0].Level.ShouldBe(LogLevel.Warning);
+            harness.Logger.Entries[0].Message.ShouldNotContain("Alpha");
+        });
+
+    [ Fact ]
+    public Task ATagDeletedSinceDropsOutOfTheOwedAffectedTags()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            LayoutHarness harness = new();
+            await harness.Coordinator.ResizeAsync(1000, 600);
+            _ = harness.Coordinator.OpenAsync(TwoPairs(), null);
+            await harness.CompleteAsync(0);
+
+            _ = harness.Coordinator.EditAsync(TagGraph.From([ Alpha, Beta, Gamma with { Name = "Ga" }, Delta ], TwoPairs().Links));
+            _ = harness.Coordinator.EditAsync(TagGraph.From([ Alpha, Beta, Delta ], [ new TagLink(Alpha.Id, Beta.Id) ]));
+
+            IReadOnlySet<int> affected = harness.Runs[2].Request.Affected.ShouldNotBeNull();
+
+            affected.ShouldNotContain(Gamma.Id);
+            affected.ShouldContain(Delta.Id);
+        });
 }

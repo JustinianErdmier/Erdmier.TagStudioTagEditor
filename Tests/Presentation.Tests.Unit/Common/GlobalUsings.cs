@@ -26,5 +26,5 @@ global using ErrorOr;
 
 global using Mediator;
 
-global using Microsoft.Extensions.Logging.Abstractions;
+global using Microsoft.Extensions.Logging;
 global using LayoutKind = Erdmier.TagStudioTagEditor.Domain.Layout.LayoutKind;

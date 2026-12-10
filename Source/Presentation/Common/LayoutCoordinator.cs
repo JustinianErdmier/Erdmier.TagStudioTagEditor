@@ -19,6 +19,9 @@ public sealed partial class LayoutCoordinator(ISender sender, ILabelMeasurer mea
     private readonly Dictionary<string, double> _widths = [];
 
     private TagGraph? _graph;
+
+    // Changes whenever a document is opened or closed, so a run can tell that what it was for has gone.
+    private int _document;
     private IReadOnlyDictionary<int, NodeSize> _sizes = new Dictionary<int, NodeSize>();
 
     // The kind of the positions on show; null when there are none, or they belong to another document.
@@ -57,12 +60,14 @@ public sealed partial class LayoutCoordinator(ISender sender, ILabelMeasurer mea
     /// <summary>Shows a graph, which blanks the canvas until its first layout, and lays it out afresh.</summary>
     /// <param name="graph">The graph.</param>
     /// <param name="kind">The layout to use, or <c>null</c> to keep the current one.</param>
-    /// <returns>A task that ends when the layout is applied, dropped or not needed.</returns>
+    /// <returns>
+    /// A task that ends when the layout is applied, dropped or not needed. It ends at once when there is no canvas size yet: the layout then belongs to the <see cref="ResizeAsync" /> that brings one.
+    /// </returns>
     public Task OpenAsync(TagGraph graph, LayoutKind? kind)
     {
         CancelResizePause();
-        SetPending(null);
         _widths.Clear();
+        _document++;
 
         if (kind is not null)
         {
@@ -82,6 +87,7 @@ public sealed partial class LayoutCoordinator(ISender sender, ILabelMeasurer mea
         CancelResizePause();
         SetPending(null);
         _widths.Clear();
+        _document++;
 
         _graph = null;
         _signature = null;
@@ -91,7 +97,9 @@ public sealed partial class LayoutCoordinator(ISender sender, ILabelMeasurer mea
 
     /// <summary>Shows an edited graph, and lays it out again if what a layout depends on has changed.</summary>
     /// <param name="graph">The graph after the edit.</param>
-    /// <returns>A task that ends when the layout is applied, dropped or not needed.</returns>
+    /// <returns>
+    /// A task that ends when the layout is applied, dropped or not needed. It ends at once when there is no canvas size yet: the layout then belongs to the <see cref="ResizeAsync" /> that brings one.
+    /// </returns>
     public Task EditAsync(TagGraph graph)
     {
         if (_graph is not { } before)
@@ -127,12 +135,10 @@ public sealed partial class LayoutCoordinator(ISender sender, ILabelMeasurer mea
 
         LayoutRun? pending = _pending;
         bool wasEmpty = before.Tags.Count == 0;
-        bool fit = wasEmpty || pending is { Fit: true };
-        bool warm = Kind == LayoutKind.ForceDirected
-            && _shownKind == LayoutKind.ForceDirected
-            && shown.Positions.Count > 0
-            && HasSize
-            && (pending is null || pending.Warm);
+
+        // Nothing on show means no layout has been applied yet, as when the first ended in an error, so this one is the first the user sees.
+        bool fit = wasEmpty || _shownKind is null || pending is { Fit: true };
+        bool warm = Kind == LayoutKind.ForceDirected && _shownKind == LayoutKind.ForceDirected && (pending is null || pending.Warm);
 
         if (!warm)
         {
@@ -152,19 +158,14 @@ public sealed partial class LayoutCoordinator(ISender sender, ILabelMeasurer mea
 
     /// <summary>Changes the layout, or runs the current one again, and fits the result.</summary>
     /// <param name="kind">The layout to use.</param>
-    /// <returns>A task that ends when the layout is applied, dropped or not needed.</returns>
+    /// <returns>
+    /// A task that ends when the layout is applied, dropped or not needed. It ends at once when there is no canvas size yet: the layout then belongs to the <see cref="ResizeAsync" /> that brings one.
+    /// </returns>
     public Task SwitchToAsync(LayoutKind kind)
     {
         CancelResizePause();
 
         Kind = kind;
-
-        if (_graph is null || _graph.Tags.Count == 0)
-        {
-            return Task.CompletedTask;
-        }
-
-        _signature = LayoutSignature.Of(_graph, _sizes, kind);
 
         return LayOutFresh(fit: true);
     }
@@ -282,12 +283,20 @@ public sealed partial class LayoutCoordinator(ISender sender, ILabelMeasurer mea
                 return;
             }
 
-            Scene = Scene! with { Positions = result.Value.Positions, Routes = result.Value.Routes };
+            // All state is settled before anything is raised, so a handler that calls back in finds the coordinator as it will stay. This run is over, so it is let go
+            // of without cancelling its own token.
+            int document = _document;
+            GraphScene laidOut = Scene! with { Positions = result.Value.Positions, Routes = result.Value.Routes };
+
             _shownKind = run.Kind;
+            _pending = null;
 
-            SetPending(null);
+            StopProgress();
 
-            if (run.Fit)
+            Scene = laidOut;
+
+            // A handler may have closed the document or opened another, whose positions this fit has nothing to do with.
+            if (run.Fit && document == _document && Scene is not null)
             {
                 FitRequested?.Invoke(this, EventArgs.Empty);
             }

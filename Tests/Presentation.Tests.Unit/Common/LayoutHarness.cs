@@ -6,9 +6,7 @@ public sealed class LayoutHarness
     /// <summary>Initialises the harness.</summary>
     public LayoutHarness()
     {
-        ILabelMeasurer measurer = Substitute.For<ILabelMeasurer>();
-
-        measurer.WidthOf(Arg.Any<string>()).Returns(call => call.Arg<string>().Length * 10d);
+        Measurer.WidthOf(Arg.Any<string>()).Returns(call => call.Arg<string>().Length * 10d);
 
         ISender sender = Substitute.For<ISender>();
 
@@ -22,12 +20,18 @@ public sealed class LayoutHarness
                   return new ValueTask<ErrorOr<LayoutResult>>(completion.Task);
               });
 
-        Coordinator = new LayoutCoordinator(sender, measurer, Time, NullLogger<LayoutCoordinator>.Instance);
+        Coordinator = new LayoutCoordinator(sender, Measurer, Time, Logger);
         Coordinator.FitRequested += (_, _) => FitScenes.Add(Coordinator.Scene);
     }
 
     /// <summary>Gets the coordinator under test.</summary>
     public LayoutCoordinator Coordinator { get; }
+
+    /// <summary>Gets the measurer, which makes every letter 10 pixels wide.</summary>
+    public ILabelMeasurer Measurer { get; } = Substitute.For<ILabelMeasurer>();
+
+    /// <summary>Gets the logger.</summary>
+    public RecordingLogger<LayoutCoordinator> Logger { get; } = new();
 
     /// <summary>Gets the clock, which moves only when the test advances it.</summary>
     public ManualTimeProvider Time { get; } = new();
