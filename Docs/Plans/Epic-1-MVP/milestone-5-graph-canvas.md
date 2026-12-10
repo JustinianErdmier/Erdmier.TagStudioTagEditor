@@ -387,15 +387,15 @@ selected. It prints the median and 95th-percentile frame interval and the time s
 **Files:**
 - Modify: `Docs/Specs/1-tagstudio-tag-editor-master-design.md`
 
-- [ ] **Step 1: Amend.**
+- [x] **Step 1: Amend.**
   - *Revision History:* a row for milestone 5.
   - *§4.5:* `IUiDispatcher` is not needed: the coordinator's awaits resume on the UI thread. *§4.8:* what `LayoutCoordinator` publishes, and that opening a graph blanks the canvas
     until its first layout.
   - *§7.3:* fractional wheel steps. *§8.6:* the first canvas size takes effect at once; a size of nothing is ignored. *§9.2:* `LayoutCoordinator` owns the scene.
   - *§10.2 to §10.5:* the types as built, the glow, how dimmed tags are drawn, what is cached, and Task 7's figures.
   - *§12.1:* headless tests draw real pixels. *Appendix A:* the rulings below that survive review. *Appendix B:* 150 and 300 ms; a 4 px drag.
-- [ ] **Step 2: Check the wrap** (180 characters, PowerShell `[string].Length`; tables exempt).
-- [ ] **Step 3: Commit.** `docs(📝): align the SDD with the graph canvas`
+- [x] **Step 2: Check the wrap** (180 characters, PowerShell `[string].Length`; tables exempt).
+- [x] **Step 3: Commit.** `docs(📝): align the SDD with the graph canvas`
 
 ## After Task 8 (controller)
 
