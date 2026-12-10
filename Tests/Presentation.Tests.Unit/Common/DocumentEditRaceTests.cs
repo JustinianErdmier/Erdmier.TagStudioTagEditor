@@ -188,4 +188,32 @@ public sealed class DocumentEditRaceTests
             f.Service.Graph.Tags.ShouldBeEmpty();
             f.Service.IsModified.ShouldBeFalse();
         });
+
+    [ Fact ]
+    public Task ReopeningTheOpenFileAfterALateSavedEditKeepsTheEdit()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            DocumentFixture f = await DocumentFixture.FileModifiedAsync();
+
+            f.Answer = DiscardChoice.Discard;
+            f.LoadGate = new TaskCompletionSource<ErrorOr<OpenedGraph>>();
+
+            Task opening = f.Service.OpenCommand.ExecuteAsync(null);
+
+            TagGraph edited = TagGraph.From([ Alpha, Beta, Gamma ], []);
+
+            _ = f.Service.EditAsync(edited);
+
+            // The second prompt saves the edit into the file that is being opened again.
+            f.Answer = DiscardChoice.Save;
+            f.LoadGate.SetResult(f.OpenResult);
+
+            await f.FinishAsync(opening);
+
+            f.Saves.ShouldHaveSingleItem().Document.Graph.ShouldBeSameAs(edited);
+            f.Service.Graph.ShouldBeSameAs(edited);
+            f.Service.IsModified.ShouldBeFalse();
+            f.Service.Location.ShouldBe(DocumentFixture.Somewhere);
+            f.Shown.ShouldNotContain(toast => toast.Message.StartsWith("Opened"));
+        });
 }

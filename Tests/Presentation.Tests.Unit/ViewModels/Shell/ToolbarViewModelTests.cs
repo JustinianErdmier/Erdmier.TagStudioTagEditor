@@ -87,6 +87,7 @@ public sealed class ToolbarViewModelTests
             ToolbarViewModel toolbar = new(f.View);
 
             Task loading = f.Service.LoadDemoCommand.ExecuteAsync(null);
+
             // As a click gives it: the command's own gate decides, which ExecuteAsync does not consult.
             System.Windows.Input.ICommand command = toolbar.SwitchLayoutCommand;
 

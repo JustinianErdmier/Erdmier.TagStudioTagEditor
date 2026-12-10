@@ -23,7 +23,7 @@
         </Style>
     </UserControl.Styles>
 
-    <!-- Nothing but the message takes a click: the rest of this control has no background, so the canvas behind it hears the pointer (SDD §7.8). -->
+    <!-- Nothing but the message takes a click: the rest of this control has no background, so the canvas behind it hears the pointer (SDD §7.1). -->
     <Border x:Name="Message"
             HorizontalAlignment="Center"
             VerticalAlignment="Center"

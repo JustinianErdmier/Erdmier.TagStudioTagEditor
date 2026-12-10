@@ -148,6 +148,7 @@ public sealed class ToolbarViewTests
             window.MouseUp(centre, MouseButton.Left);
             window.Close();
         });
+
     [ Fact ]
     public Task AnInactiveButtonHasTheControlColours()
         => HeadlessSession.RunAsync(async () =>
@@ -158,6 +159,7 @@ public sealed class ToolbarViewTests
 
             ((ISolidColorBrush)presenter.Background!).Color.ShouldBe(Resource("ControlFillBrush"));
             ((ISolidColorBrush)presenter.BorderBrush!).Color.ShouldBe(Resource("ControlBorderBrush"));
+            ((ISolidColorBrush)presenter.Foreground!).Color.ShouldBe(Resource("ControlTextBrush"));
 
             window.Close();
         });

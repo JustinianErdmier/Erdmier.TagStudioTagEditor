@@ -123,7 +123,15 @@ public sealed partial class DocumentService(ISender sender, IDialogService dialo
                 return Task.CompletedTask;
             }
 
+            bool editedSince = !ReferenceEquals(Graph, agreed);
+
             if (!await StillAgreedAsync(agreed))
+            {
+                return Task.CompletedTask;
+            }
+
+            // The late edit was saved into the very file being opened, so the copy just read is stale and the file already holds what is on screen.
+            if (editedSince && !IsModified && Location is { } current && string.Equals(current.Path, picked.Path, StringComparison.OrdinalIgnoreCase))
             {
                 return Task.CompletedTask;
             }
@@ -237,7 +245,8 @@ public sealed partial class DocumentService(ISender sender, IDialogService dialo
         await layout;
     }
 
-    // Asks when there are unsaved changes. Saving here is part of the command already running, so it does not take the gate again. An edit made during the save leaves the graph modified, so the\n    // question comes round again; a save that succeeds with nothing edited ends it.
+    // Asks when there are unsaved changes. Saving here is part of the command already running, so it does not take the gate again. An edit made during the save leaves the graph modified, so the
+    // question comes round again; a save that succeeds with nothing edited ends it.
     private async Task<bool> LeaveAsync()
     {
         if (!IsModified)

@@ -556,7 +556,8 @@ cancelling a prompt or a picker changes nothing and shows none.
 - **A save writes the graph it started with.** An edit made while the file is being written is not in it, so the document stays modified, and when the save was part of leaving, the
   question comes round again. A successful save makes the file written the document's `Location`, and the title shows its name.
 - **An edit made while a file or the demo loads.** The user agreed to discard the graph as it was when the prompt was answered. If `Graph` has changed since, the command asks again
-  before it replaces the document, and gives up if the user cancels.
+  before it replaces the document, and gives up if the user cancels. When the second prompt's Save wrote the late edit into the very file being opened (compared ignoring
+  case), nothing is modified, so the command also stops without replacing the document: the file already holds what is on screen, and the copy it read is older.
 - **A refused or failed open, or a failed demo load,** leaves the document, the canvas and `IsModified` as they were.
 - **`EditAsync(graph)`** shows the edited graph, keeps the view, and marks the document modified; with nothing open it opens an untitled graph that holds the edit. Nothing in the
   app calls it until milestone 7 (§13.1), so the discard prompt is covered by tests but cannot yet be seen in use.

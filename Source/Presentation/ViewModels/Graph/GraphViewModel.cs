@@ -128,6 +128,7 @@ public sealed partial class GraphViewModel : ViewModelBase
 
         Viewport = Viewport.ZoomedBy(factor, new Point2(_size.Width / 2, _size.Height / 2));
     }
+
     // Every size is passed on, and none is dropped for a layout still running: the coordinator cancels the stale ones.
     [ RelayCommand(AllowConcurrentExecutions = true) ]
     private async Task ResizeAsync(Size size)
