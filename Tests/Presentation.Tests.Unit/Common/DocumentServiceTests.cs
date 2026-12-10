@@ -201,6 +201,11 @@ public sealed class DocumentServiceTests
             f.Asked.ShouldBe([ true ]);
             f.Saves.Count.ShouldBe(answer == DiscardChoice.Save ? 1 : 0);
 
+            if (answer == DiscardChoice.Save && !saves)
+            {
+                f.Shown.ShouldBe([ (ToastKind.Error, "Couldn't save: No.") ]);
+            }
+
             bool wentOn = answer == DiscardChoice.Discard || (answer == DiscardChoice.Save && saves);
 
             if (wentOn)

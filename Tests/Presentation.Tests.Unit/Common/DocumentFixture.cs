@@ -30,7 +30,7 @@ public sealed class DocumentFixture
         {
             Asked.Add(call.Arg<bool>());
 
-            return Task.FromResult(Answer);
+            return AskGate is { } gate ? gate.Task : Task.FromResult(Answer);
         });
 
         Dialogs.PickFileToOpenAsync().Returns<Task<GraphLocation?>>(_ => OpenGate is { } gate ? gate.Task : Task.FromResult<GraphLocation?>(OpenPick));
@@ -47,10 +47,10 @@ public sealed class DocumentFixture
               {
                   Opened.Add(call.Arg<OpenGraphCommand>());
 
-                  return OpenThrows ? throw new InvalidOperationException("The store broke.") : new ValueTask<ErrorOr<OpenedGraph>>(OpenResult);
+                  return OpenThrows ? throw new InvalidOperationException("The store broke.") : new ValueTask<ErrorOr<OpenedGraph>>(LoadGate?.Task ?? Task.FromResult(OpenResult));
               });
 
-        Sender.Send(Arg.Any<LoadDemoGraphQuery>(), Arg.Any<CancellationToken>()).Returns(_ => new ValueTask<ErrorOr<GraphDocument>>(DemoResult));
+        Sender.Send(Arg.Any<LoadDemoGraphQuery>(), Arg.Any<CancellationToken>()).Returns(_ => new ValueTask<ErrorOr<GraphDocument>>(DemoGate?.Task ?? Task.FromResult(DemoResult)));
 
         Sender.Send(Arg.Any<SaveGraphCommand>(), Arg.Any<CancellationToken>())
               .Returns(call =>
@@ -86,6 +86,15 @@ public sealed class DocumentFixture
 
     /// <summary>Gets or sets what the discard prompt answers.</summary>
     public DiscardChoice Answer { get; set; } = DiscardChoice.Discard;
+
+    /// <summary>Gets or sets a task that holds the discard prompt open until the test completes it.</summary>
+    public TaskCompletionSource<DiscardChoice>? AskGate { get; set; }
+
+    /// <summary>Gets or sets a task that holds the reading of a file open until the test completes it.</summary>
+    public TaskCompletionSource<ErrorOr<OpenedGraph>>? LoadGate { get; set; }
+
+    /// <summary>Gets or sets a task that holds the loading of the demo open until the test completes it.</summary>
+    public TaskCompletionSource<ErrorOr<GraphDocument>>? DemoGate { get; set; }
 
     /// <summary>Gets or sets the file the open picker returns.</summary>
     public GraphLocation? OpenPick { get; set; } = Somewhere;

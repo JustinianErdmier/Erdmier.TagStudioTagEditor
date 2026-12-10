@@ -12,6 +12,7 @@ public sealed class DocumentSavingTests
 
     private static readonly GraphLocation Somewhere = DocumentFixture.Somewhere;
     private static readonly GraphLocation Elsewhere = DocumentFixture.Elsewhere;
+
     [ Fact ]
     public Task SaveWritesToTheOpenFile()
         => HeadlessSession.RunAsync(async () =>
@@ -121,5 +122,67 @@ public sealed class DocumentSavingTests
             f.Service.Location.ShouldBe(Elsewhere);
             f.Service.IsModified.ShouldBeTrue();
             f.Service.Graph.Tags.Count.ShouldBe(3);
+        });
+
+    [ Fact ]
+    public Task SavingAsChangesTheFileName()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            DocumentFixture f = await DocumentFixture.FileModifiedAsync();
+
+            List<string?> changed = [];
+
+            f.Service.PropertyChanged += (_, change) => changed.Add(change.PropertyName);
+
+            await f.RunAsync(f.Service.SaveAsCommand);
+
+            changed.ShouldContain(nameof(DocumentService.FileName));
+            f.Service.FileName.ShouldBe("two.json");
+        });
+
+    [ Fact ]
+    public Task SaveAsSendsThePreservedData()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            DocumentFixture f = await DocumentFixture.CreateAsync();
+            PreservedStub preserved = new();
+
+            f.OpenResult = new OpenedGraph(new GraphDocument(TagGraph.From([ Alpha ], []), null, preserved), []);
+
+            await f.RunAsync(f.Service.OpenCommand);
+            await f.RunAsync(f.Service.SaveAsCommand);
+
+            f.Saves.ShouldHaveSingleItem().Document.Preserved.ShouldBeSameAs(preserved);
+        });
+
+    [ Fact ]
+    public Task CloseForgetsThePreservedData()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            DocumentFixture f = await DocumentFixture.CreateAsync();
+
+            f.OpenResult = new OpenedGraph(new GraphDocument(TagGraph.From([ Alpha ], []), null, new PreservedStub()), []);
+
+            await f.RunAsync(f.Service.OpenCommand);
+            await f.RunAsync(f.Service.CloseCommand);
+            await f.FinishAsync(f.Service.EditAsync(TagGraph.From([ Alpha, Beta ], [])));
+            await f.RunAsync(f.Service.SaveCommand);
+
+            f.Saves.ShouldHaveSingleItem().Document.Preserved.ShouldBeNull();
+        });
+
+    [ Fact ]
+    public Task ALayoutThatThrowsSurfacesFromTheCommand()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            DocumentFixture f = await DocumentFixture.CreateAsync();
+
+            Task loading = f.Service.LoadDemoCommand.ExecuteAsync(null);
+
+            f.Harness.Runs.ShouldHaveSingleItem().Completion.SetException(new InvalidOperationException("boom"));
+
+            await Should.ThrowAsync<InvalidOperationException>(() => loading);
+
+            f.Service.IsBusy.ShouldBeFalse();
         });
 }

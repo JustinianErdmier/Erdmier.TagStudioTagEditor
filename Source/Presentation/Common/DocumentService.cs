@@ -100,7 +100,15 @@ public sealed partial class DocumentService(ISender sender, IDialogService dialo
     private Task OpenAsync()
         => ExclusiveAsync(async () =>
         {
-            if (!await LeaveAsync() || await dialogs.PickFileToOpenAsync() is not { } picked)
+            if (!await LeaveAsync())
+            {
+                return Task.CompletedTask;
+            }
+
+            // An edit made while the picker or the load is running is not part of what the user agreed to discard.
+            TagGraph agreed = Graph;
+
+            if (await dialogs.PickFileToOpenAsync() is not { } picked)
             {
                 return Task.CompletedTask;
             }
@@ -112,6 +120,11 @@ public sealed partial class DocumentService(ISender sender, IDialogService dialo
             {
                 toasts.Show(ToastKind.Error, DocumentText.OpenFailed(opened.FirstError, name));
 
+                return Task.CompletedTask;
+            }
+
+            if (!await StillAgreedAsync(agreed))
+            {
                 return Task.CompletedTask;
             }
 
@@ -169,6 +182,8 @@ public sealed partial class DocumentService(ISender sender, IDialogService dialo
                 return Task.CompletedTask;
             }
 
+            TagGraph agreed = Graph;
+
             ErrorOr<GraphDocument> loaded = await sender.Send(new LoadDemoGraphQuery());
 
             if (loaded.IsError)
@@ -176,6 +191,11 @@ public sealed partial class DocumentService(ISender sender, IDialogService dialo
                 logger.LogError("Loading the demo graph failed with {ErrorCode}", loaded.FirstError.Code);
                 toasts.Show(ToastKind.Error, Strings.DemoFailed);
 
+                return Task.CompletedTask;
+            }
+
+            if (!await StillAgreedAsync(agreed))
+            {
                 return Task.CompletedTask;
             }
 
@@ -217,7 +237,7 @@ public sealed partial class DocumentService(ISender sender, IDialogService dialo
         await layout;
     }
 
-    // Asks when there are unsaved changes. Saving here is part of the command already running, so it does not take the gate again.
+    // Asks when there are unsaved changes. Saving here is part of the command already running, so it does not take the gate again. An edit made during the save leaves the graph modified, so the\n    // question comes round again; a save that succeeds with nothing edited ends it.
     private async Task<bool> LeaveAsync()
     {
         if (!IsModified)
@@ -230,10 +250,13 @@ public sealed partial class DocumentService(ISender sender, IDialogService dialo
         return await dialogs.AskToDiscardAsync(canSave) switch
         {
             DiscardChoice.Discard => true,
-            DiscardChoice.Save    => canSave && await SaveCoreAsync(askWhere: false),
+            DiscardChoice.Save    => canSave && await SaveCoreAsync(askWhere: false) && await LeaveAsync(),
             _                     => false
         };
     }
+
+    // Asks again if the graph was edited since the user last decided about it, so a late edit is never replaced unasked.
+    private async Task<bool> StillAgreedAsync(TagGraph agreed) => ReferenceEquals(Graph, agreed) || await LeaveAsync();
 
     private async Task<bool> SaveCoreAsync(bool askWhere)
     {
