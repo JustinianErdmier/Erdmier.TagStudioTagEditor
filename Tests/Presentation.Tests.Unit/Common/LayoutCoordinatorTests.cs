@@ -920,4 +920,109 @@ public sealed class LayoutCoordinatorTests
             affected.ShouldNotContain(Gamma.Id);
             affected.ShouldContain(Delta.Id);
         });
-}
+
+    [ Fact ]
+    public Task AnArrangingHandlerThatClosesIsNotOverwrittenByTheStaleScene()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            LayoutHarness harness = new();
+            await harness.Coordinator.ResizeAsync(1000, 600);
+            _ = harness.Coordinator.OpenAsync(TwoPairs(), null);
+            await harness.AdvanceAsync(Ms(300));
+
+            harness.Coordinator.IsArranging.ShouldBeTrue();
+
+            harness.Coordinator.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(LayoutCoordinator.IsArranging) && !harness.Coordinator.IsArranging)
+                {
+                    harness.Coordinator.Close();
+                }
+            };
+
+            await harness.CompleteAsync(0);
+
+            harness.Coordinator.Scene.ShouldBeNull();
+            harness.Coordinator.IsArranging.ShouldBeFalse();
+            harness.FitScenes.ShouldBeEmpty();
+        });
+
+    [ Fact ]
+    public Task TheSceneIsOnShowBeforeArrangingEnds()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            LayoutHarness harness = new();
+            await harness.Coordinator.ResizeAsync(1000, 600);
+            _ = harness.Coordinator.OpenAsync(TwoPairs(), null);
+            await harness.AdvanceAsync(Ms(300));
+
+            List<string?> order = [];
+
+            harness.Coordinator.PropertyChanged += (_, args) => order.Add(args.PropertyName);
+
+            await harness.CompleteAsync(0);
+
+            order.ShouldBe([ nameof(LayoutCoordinator.Scene), nameof(LayoutCoordinator.IsArranging) ]);
+        });
+
+    [ Fact ]
+    public Task AnEditMadeFromAnEditsSceneHandlerSupersedesIt()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            LayoutHarness harness = new();
+            TagGraph second = Graph(Alpha, Beta, Gamma);
+            TagGraph third = Graph(Alpha, Beta, Delta);
+
+            await harness.Coordinator.ResizeAsync(1000, 600);
+            _ = harness.Coordinator.OpenAsync(Graph(Alpha, Beta), null);
+            await harness.CompleteAsync(0);
+
+            bool called = false;
+
+            harness.Coordinator.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(LayoutCoordinator.Scene) && !called && ReferenceEquals(harness.Coordinator.Scene?.Graph, second))
+                {
+                    called = true;
+                    _ = harness.Coordinator.EditAsync(third);
+                }
+            };
+
+            _ = harness.Coordinator.EditAsync(second);
+
+            called.ShouldBeTrue();
+            harness.Coordinator.Scene!.Graph.ShouldBeSameAs(third);
+            harness.Runs.Count.ShouldBe(2);
+            harness.Runs[1].Request.Graph.ShouldBeSameAs(third);
+            harness.Runs[1].Token.IsCancellationRequested.ShouldBeFalse();
+
+            await harness.CompleteAsync(1);
+
+            harness.Coordinator.Scene!.Graph.ShouldBeSameAs(third);
+        });
+
+    [ Fact ]
+    public Task ACloseMadeFromAnEditsSceneHandlerStartsNoLayout()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            LayoutHarness harness = new();
+            TagGraph second = Graph(Alpha, Beta, Gamma);
+
+            await harness.Coordinator.ResizeAsync(1000, 600);
+            _ = harness.Coordinator.OpenAsync(Graph(Alpha, Beta), null);
+            await harness.CompleteAsync(0);
+
+            harness.Coordinator.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(LayoutCoordinator.Scene) && ReferenceEquals(harness.Coordinator.Scene?.Graph, second))
+                {
+                    harness.Coordinator.Close();
+                }
+            };
+
+            _ = harness.Coordinator.EditAsync(second);
+
+            harness.Coordinator.Scene.ShouldBeNull();
+            harness.Runs.Count.ShouldBe(1);
+        });}
+

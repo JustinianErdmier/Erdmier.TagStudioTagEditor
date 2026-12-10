@@ -21,11 +21,13 @@
     <DockPanel>
         <Menu DockPanel.Dock="Top">
             <MenuItem Header="_File">
+                <MenuItem Header="_Load Demo"
+                          Command="{Binding LoadDemoCommand}" />
                 <MenuItem Header="E_xit"
                           Click="OnExitClick" />
             </MenuItem>
         </Menu>
 
-        <Panel />
+        <ContentControl Content="{Binding Graph}" />
     </DockPanel>
 </Window>

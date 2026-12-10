@@ -122,12 +122,14 @@ public sealed partial class LayoutCoordinator(ISender sender, ILabelMeasurer mea
             return Task.CompletedTask;
         }
 
-        Scene = shown with { Graph = graph, Names = Names(graph), Sizes = _sizes };
+        GraphScene edited = shown with { Graph = graph, Names = Names(graph), Sizes = _sizes };
 
         LayoutSignature signature = LayoutSignature.Of(graph, _sizes, Kind);
 
         if (_signature == signature)
         {
+            Scene = edited;
+
             return Task.CompletedTask;
         }
 
@@ -140,22 +142,29 @@ public sealed partial class LayoutCoordinator(ISender sender, ILabelMeasurer mea
         bool fit = wasEmpty || _shownKind is null || pending is { Fit: true };
         bool warm = Kind == LayoutKind.ForceDirected && _shownKind == LayoutKind.ForceDirected && (pending is null || pending.Warm);
 
-        if (!warm)
+        HashSet<int>? affected = null;
+
+        if (warm)
         {
-            return LayOutFresh(fit);
+            affected = [ ..LayoutChanges.Affected(before, sizesBefore, graph, _sizes) ];
+
+            if (pending?.Affected is { } owed)
+            {
+                // A change an earlier warm run was to settle must not be forgotten; a tag since deleted has nothing left to settle.
+                affected.UnionWith(owed.Where(graph.ById.ContainsKey));
+            }
         }
 
-        HashSet<int> affected = [ ..LayoutChanges.Affected(before, sizesBefore, graph, _sizes) ];
+        Scene = edited;
 
-        if (pending?.Affected is { } owed)
+        // What was worked out above is for this graph. A handler of the scene that closed, opened or edited has made another the current one, and has started its own layout.
+        if (!ReferenceEquals(_graph, graph) || _signature != signature)
         {
-            // A change an earlier warm run was to settle must not be forgotten; a tag since deleted has nothing left to settle.
-            affected.UnionWith(owed.Where(graph.ById.ContainsKey));
+            return Task.CompletedTask;
         }
 
-        return Start(new LayoutRun(Kind, true, fit, affected, new CancellationTokenSource()));
+        return warm ? Start(new LayoutRun(Kind, true, fit, affected, new CancellationTokenSource())) : LayOutFresh(fit);
     }
-
     /// <summary>Changes the layout, or runs the current one again, and fits the result.</summary>
     /// <param name="kind">The layout to use.</param>
     /// <returns>
@@ -291,9 +300,12 @@ public sealed partial class LayoutCoordinator(ISender sender, ILabelMeasurer mea
             _shownKind = run.Kind;
             _pending = null;
 
-            StopProgress();
+            // The wait for the progress bar is over, but the bar stays until the scene is on show: a handler of the scene that closes, opens or edits is then the last word.
+            _progress?.Cancel();
+            _progress = null;
 
             Scene = laidOut;
+            IsArranging = false;
 
             // A handler may have closed the document or opened another, whose positions this fit has nothing to do with.
             if (run.Fit && document == _document && Scene is not null)

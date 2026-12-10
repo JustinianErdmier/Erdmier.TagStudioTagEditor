@@ -11,6 +11,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ILabelMeasurer, LabelMeasurer>();
         services.AddSingleton<LayoutCoordinator>();
 
+        services.AddSingleton<GraphViewModel>();
+
         services.AddTransient<MainWindowViewModel>();
 
         return services;

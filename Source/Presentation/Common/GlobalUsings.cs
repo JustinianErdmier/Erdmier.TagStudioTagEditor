@@ -12,6 +12,8 @@ global using CommunityToolkit.Mvvm.ComponentModel;
 global using CommunityToolkit.Mvvm.Input;
 
 global using Erdmier.TagStudioTagEditor.Application.Common.Extensions;
+global using Erdmier.TagStudioTagEditor.Application.Common.Graphs;
+global using Erdmier.TagStudioTagEditor.Application.Features.Documents.LoadDemoGraph;
 global using Erdmier.TagStudioTagEditor.Application.Features.Layout.ArrangeGraph;
 global using Erdmier.TagStudioTagEditor.Domain.Layout;
 global using Erdmier.TagStudioTagEditor.Domain.Tags;
@@ -21,7 +23,9 @@ global using Erdmier.TagStudioTagEditor.Presentation.Controls;
 global using Erdmier.TagStudioTagEditor.Presentation.Models;
 global using Erdmier.TagStudioTagEditor.Presentation.Core.Views;
 global using Erdmier.TagStudioTagEditor.Presentation.ViewModels;
+global using Erdmier.TagStudioTagEditor.Presentation.ViewModels.Graph;
 global using Erdmier.TagStudioTagEditor.Presentation.ViewModels.Shell;
+global using Erdmier.TagStudioTagEditor.Presentation.Views.Graph;
 global using Erdmier.TagStudioTagEditor.Presentation.Views.Shell;
 
 global using ErrorOr;

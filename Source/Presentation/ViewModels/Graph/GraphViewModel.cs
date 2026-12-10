@@ -1,0 +1,123 @@
+namespace Erdmier.TagStudioTagEditor.Presentation.ViewModels.Graph;
+
+/// <summary>
+/// The graph canvas's state (SDD §9.1): the scene the <see cref="LayoutCoordinator" /> keeps, where the graph sits on the screen, and which tag is selected or hovered. It belongs to the UI
+/// thread.
+/// </summary>
+public sealed partial class GraphViewModel : ViewModelBase
+{
+    private readonly LayoutCoordinator _coordinator;
+
+    // The canvas's last size; nothing can be fitted to it until the canvas has been laid out.
+    private Size _size;
+
+    /// <summary>Initialises the view model for the XAML designer; it never lays anything out.</summary>
+    public GraphViewModel() : this(new LayoutCoordinator(null!, null!, TimeProvider.System, null!))
+    {
+    }
+
+    /// <summary>Initialises the view model.</summary>
+    /// <param name="coordinator">Lays the graph out and keeps the scene.</param>
+    [ ActivatorUtilitiesConstructor ]
+    public GraphViewModel(LayoutCoordinator coordinator)
+    {
+        _coordinator = coordinator;
+
+        coordinator.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName is nameof(LayoutCoordinator.Scene) or nameof(LayoutCoordinator.IsArranging) or nameof(LayoutCoordinator.Kind))
+            {
+                OnPropertyChanged(change.PropertyName);
+            }
+        };
+
+        coordinator.FitRequested += (_, _) => Fit();
+    }
+
+    /// <summary>Gets the graph with its positions and routes, or <c>null</c> when nothing is open.</summary>
+    public GraphScene? Scene => _coordinator.Scene;
+
+    /// <summary>Gets whether a layout has taken long enough for the progress bar to show.</summary>
+    public bool IsArranging => _coordinator.IsArranging;
+
+    /// <summary>Gets the layout in use.</summary>
+    public LayoutKind Kind => _coordinator.Kind;
+
+    /// <summary>Gets or sets where the graph sits on the screen.</summary>
+    [ ObservableProperty ]
+    public partial GraphViewport Viewport { get; set; } = GraphViewport.Default;
+
+    /// <summary>Gets or sets the selected tag's ID, or <c>null</c> when none is.</summary>
+    [ ObservableProperty ]
+    public partial int? SelectedTagId { get; set; }
+
+    /// <summary>Gets or sets the hovered tag's ID, or <c>null</c> when none is.</summary>
+    [ ObservableProperty ]
+    public partial int? HoveredTagId { get; set; }
+
+    /// <summary>Opens a document: nothing is selected or hovered, and the graph is laid out and fitted.</summary>
+    /// <param name="document">The document.</param>
+    /// <returns>A task that ends when the layout is applied, dropped or not needed.</returns>
+    public Task OpenAsync(GraphDocument document)
+    {
+        SelectedTagId = null;
+        HoveredTagId = null;
+
+        return _coordinator.OpenAsync(document.Graph, document.Layout);
+    }
+
+    /// <summary>Shows nothing: no selection, no hover, and the view back at its start.</summary>
+    public void Close()
+    {
+        SelectedTagId = null;
+        HoveredTagId = null;
+        Viewport = GraphViewport.Default;
+
+        _coordinator.Close();
+    }
+
+    /// <summary>Shows an edited graph, keeping the view. A selected or hovered tag that has gone from the graph is let go.</summary>
+    /// <param name="graph">The graph after the edit.</param>
+    /// <returns>A task that ends when the layout is applied, dropped or not needed.</returns>
+    public Task EditAsync(TagGraph graph)
+    {
+        if (SelectedTagId is { } selected && !graph.ById.ContainsKey(selected))
+        {
+            SelectedTagId = null;
+        }
+
+        if (HoveredTagId is { } hovered && !graph.ById.ContainsKey(hovered))
+        {
+            HoveredTagId = null;
+        }
+
+        return _coordinator.EditAsync(graph);
+    }
+
+    /// <summary>Changes the layout, or runs the current one again; the result is fitted.</summary>
+    /// <param name="kind">The layout to use.</param>
+    /// <returns>A task that ends when the layout is applied, dropped or not needed.</returns>
+    public Task SwitchToAsync(LayoutKind kind) => _coordinator.SwitchToAsync(kind);
+
+    /// <summary>Brings every placed tag of the graph into view.</summary>
+    public void Fit()
+    {
+        if (Scene is not { } scene || _size.Width < 1 || _size.Height < 1)
+        {
+            return;
+        }
+
+        Dictionary<int, Point2> placed = scene.Positions.Where(position => scene.Graph.ById.ContainsKey(position.Key)).ToDictionary();
+
+        Viewport = GraphViewport.From(FitCalculator.Fit(new FitRequest(placed, scene.Sizes, _size.Width, _size.Height)));
+    }
+
+    // Every size is passed on, and none is dropped for a layout still running: the coordinator cancels the stale ones.
+    [ RelayCommand(AllowConcurrentExecutions = true) ]
+    private async Task ResizeAsync(Size size)
+    {
+        _size = size;
+
+        await _coordinator.ResizeAsync(size.Width, size.Height);
+    }
+}
