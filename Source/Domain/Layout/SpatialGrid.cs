@@ -3,11 +3,12 @@ using System.Runtime.InteropServices;
 namespace Erdmier.TagStudioTagEditor.Domain.Layout;
 
 /// <summary>
-/// A uniform grid over axis-aligned boxes, each with an index of 0 or more (§8.8). It only narrows which boxes are looked at: the caller makes the exact test.
-/// Boxes that merely share an edge touch. Nothing here depends on the order of a dictionary: cells are found by key and indexes are compared, never enumerated.
+/// A uniform grid over axis-aligned boxes, each with an index of 0 or more (§8.8), for finding the boxes near a point or region. It only narrows which boxes are
+/// looked at: the caller makes the exact test. Boxes that merely share an edge touch. Nothing here depends on the order of a dictionary: cells are found by key and
+/// indexes are compared, never enumerated. Not thread-safe.
 /// </summary>
 /// <param name="cellSize">The side of a cell, in pixels; above 0.</param>
-internal sealed class SpatialGrid(double cellSize)
+public sealed class SpatialGrid(double cellSize)
 {
     private readonly double _inverseCellSize = 1 / cellSize;
     private readonly Dictionary<long, int> _cellOf = [];
