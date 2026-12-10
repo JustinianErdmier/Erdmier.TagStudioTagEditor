@@ -30,6 +30,7 @@ Plan: [`Docs/Plans/Epic-1-MVP/milestone-5-graph-canvas.md`](../../Plans/Epic-1-M
   Without it, 60 fps is out of reach. Cost if wrong: reverting one commit, and 15 fps on 1,000 tags.
 - **R11.** The app uses DirectComposition with a flip swap chain instead of Avalonia's default. It rules out acrylic, which the app does not use, and falls back to the default.
   Without it 1,000 tags miss the goal: 17–25 ms a frame. Cost if wrong: six lines in `Program.cs`.
+- **R12.** Dashed links are drawn over plain ones rather than in graph order, so that one shader serves them all. Cost if wrong: one sort.
 
 ## Progress
 
@@ -37,14 +38,21 @@ Plan: [`Docs/Plans/Epic-1-MVP/milestone-5-graph-canvas.md`](../../Plans/Epic-1-M
 - **Task 2** (`fb45552`): viewport, tag outline, link path, hit testing. Plan defect: the corner point (49, 14) is outside a 5 px corner, so it is tested at margin 1. Approved.
 - **Task 3** (`06f63c1`, `6d5d764`): the layout coordinator. Review: a re-entrant call from a scene handler was lost; fixed, re-reviewed, approved.
 - **Task 4** (`865ce71`, `4fa733a`): drawing. Review: links routed by Hierarchical vanished at the view's edge, and some drawing tests could not fail; fixed.
-- **Task 5** (`0f1849d`, and the commit before this line): mouse input. Review: a pan outlived its button when another was held, and Alt+drag would open the File menu. The first is fixed; Task 6 fixes the second.
-- **Task 6** (`bd6f7fb`, and the fix before this line): the demo in the window. Tried in the real app through UI Automation: it loads, fits, and survives maximise, minimise and restore. Review: three edge cases, fixed. The controller's re-review follows.
-- **Task 7**: 60 fps on 1,000 tags and 2,000 links, which a first attempt put at 15 fps. Median / p95 frame: pan 67/114 → 6/11 ms, zoom 59/83 → 4/9, pan with a tag selected 51/82 → 5/12 (Release, 1920 × 1009, 120 Hz, Iris Xe). 1–2% of pan frames still take about 30 ms, unexplained.
+- **Task 5** (`0f1849d`, `4dbfafc`): mouse input. Review: a pan outlived its button when another was held, and Alt-drag would open the File menu. The first is fixed here, the
+  second in Task 6; re-reviewed, approved.
+- **Task 6** (`bd6f7fb`, `6914292`): the demo in the window. Tried in the real app through UI Automation: it loads, fits, and survives maximise, minimise and restore. Nobody has
+  yet dragged, hovered or zoomed by hand. Review: three edge cases, fixed; re-reviewed, approved.
+- **Task 7** (`e8a8416`, `2a513b6`): 60 fps on 1,000 tags and 2,000 links, which a first attempt put at 15 fps and gave up on; a second, on Opus, met it. Median / p95 frame: pan
+  67/114 → 6/11 ms, zoom 59/83 → 4/9, pan with a tag selected 51/82 → 5/12 (Release, 1920 × 1009, 120 Hz, Iris Xe). Review: dashed and routed links took up to 1.3 s to rebuild,
+  and no test covered the caches; fixed.
 - **Task 8**: the SDD brought up to date.
 <!-- progress -->
 
 ## Outstanding
 
+- **When a big library is first opened:** Hierarchical on 1,000 tags at 10% zoom can take 18–31 ms a zoom step (a coarser curve tolerance would cut its points by a fifth), and 1–2%
+  of Force-Directed pan frames take about 30 ms, unexplained.
+- **When a scaled screen or remote desktop is to hand:** the drawing and the composition mode are untried there.
 - **Owner:** `CLAUDE.md` still says `Domain.Tests.Unit` is yet to come, and its `Tests/` tree leaves it out (from milestone 2).
 
 ## Incidents

@@ -982,7 +982,8 @@ How it draws:
 - **Links are one mesh** of triangles, which Skia hands to the GPU; stroking each link on the CPU took most of a frame at 2,000 links. A line is a strip with a rim one pixel wide
   that fades out, in place of antialiasing, so a link's edge differs slightly from a stroked one (92–98% of pixels within 2 of 255, over 99% within 4). The mesh is
   rebuilt when the zoom, the highlight or the scene changes, or when a pan leaves its margin of 500 screen pixels past the visible area; a pan inside it draws the same mesh. The UI
-  thread and the render thread share a mesh, and the last to let go frees it.
+  thread and the render thread share a mesh, and the last to let go frees it. Dashes are a repeating shader along the line, so a dashed link costs what a plain one does; dashed
+  links are drawn over plain ones. A link's curve is cut into as many straight steps as its bend needs to stay within 0.3 px.
 - **Labels** are laid out once for a scene (`TextLayout`); `FormattedText` laid them out again at every draw. The labels of each 512-unit cell are joined into one `GlyphRun`
   (`LabelBatch`), and drawn only when their cell is in view and the text is 4 px or more on the screen.
 - **The glow** and a tag's other parts are drawn with the tag, and culled by the glow's square, which holds them all.
@@ -1009,8 +1010,10 @@ Milestone 5 measured the real `GraphCanvas` on 1,000 tags and 2,000 links, in Re
 
 "Built" gives two runs. Three changes were needed: links as one mesh, labels laid out once, and the composition mode. Without the composition mode the medians were 17.0 / 17.2 /
 24.9 (pan, zoom, selected); with the old drawing, even in the new mode, 52.9 / 41.1 / 42.4. Joining labels into batches is headroom: without it the medians were 8.4 / 4.9 / 7.6.
-About 1% of pan frames take about 30 ms, unexplained. Not measured: other graph sizes, routed layouts, many dashed links, screens scaled above 100%, resizing, remote desktop and
-other machines. The speed is measured once, by hand, not asserted by a test: headless drawing runs on the CPU, so it would measure the wrong thing.
+About 1% of pan frames take about 30 ms, unexplained. Rebuilding the mesh, which a zoom step does on the UI thread, takes under 13 ms at the median for Force-Directed, Circular and
+Hierarchical, dashed or not, at 10% to 300%. Hierarchical at 10% is the slowest, and on a slower run takes 18–31 ms. Not measured: frames in routed or heavily dashed graphs,
+other graph sizes, screens scaled above 100%, resizing, remote desktop and other machines. The speed is measured once, by hand, not asserted by a test: headless drawing runs on
+the CPU, so it would measure the wrong thing.
 
 ## 11. Errors and Logging
 
