@@ -138,14 +138,14 @@ The counts read "1 tags" for one tag, as the SDD's wording has it.
   attributes, plain or attached: `Text`, `Content`, `Header`, `Title`, `PlaceholderText`, `Watermark`, `Tip`, `Name` (only as `AutomationProperties.Name`), `HelpText`. Symbols
   such as `−`, `+` and `◆` pass, and `<Design.…>` elements are skipped. Put the check in a method that takes the XML, so it can be tested on samples.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `NoViewHoldsLiteralText`: no offenders, each reported as `file: element.attribute = text`.
   - `LiteralTextIsFound` (theory): `<TextBlock Text="Hi" />`, `<Button>Hi</Button>`, `<Button ToolTip.Tip="Hi" />` and `<Button AutomationProperties.Name="Hi" />` each report one;
     `<Button Content="+" />`, `<TextBlock Text="{Binding Name}" />` and `<TextBlock Name="Hi" />` report none.
-- [ ] **Step 2: Run them.** Architecture tests. Expected: `NoViewHoldsLiteralText` fails on the menu in `MainWindow.axaml`.
-- [ ] **Step 3: Add the resources and use them.**
-- [ ] **Step 4: Run the architecture and Presentation tests.** Expected: all pass.
-- [ ] **Step 5: Commit.** `feat(✨): keep the words in resources`
+- [x] **Step 2: Run them.** Architecture tests. Expected: `NoViewHoldsLiteralText` fails on the menu in `MainWindow.axaml`.
+- [x] **Step 3: Add the resources and use them.**
+- [x] **Step 4: Run the architecture and Presentation tests.** Expected: all pass.
+- [x] **Step 5: Commit.** `feat(✨): keep the words in resources`
 
 ---
 
