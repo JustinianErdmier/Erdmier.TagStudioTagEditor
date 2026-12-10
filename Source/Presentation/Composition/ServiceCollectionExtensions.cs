@@ -13,6 +13,9 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton<GraphViewModel>();
 
+        services.AddSingleton<ToastHostViewModel>();
+        services.AddSingleton<IToastService>(provider => provider.GetRequiredService<ToastHostViewModel>());
+
         services.AddTransient<MainWindowViewModel>();
 
         return services;
