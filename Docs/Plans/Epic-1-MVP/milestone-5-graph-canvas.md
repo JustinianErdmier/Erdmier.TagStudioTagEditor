@@ -272,7 +272,7 @@ internal sealed class GraphPalette;   // the brushes GraphCanvas draws with, fro
 - **Caching:** `LinkPath`s and labels live until the scene changes; drawn link shapes and pens until the zoom or the link's state changes. Panning rebuilds nothing. Nothing is
   measured or searched inside `Render` that a cache could hold.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - `GraphHighlightTests`: each `LinkState` in §10.3's order (the selected tag's link wins over the hovered one's); a hovered tag dims nothing; a selection dims every tag linked
     neither to it nor to the hovered tag; `AMissingTagHighlightsNothing`.
   - `GraphCanvasDrawingTests`, on a canvas in a shown window, colours within 3 of 255 in each channel:
@@ -284,10 +284,10 @@ internal sealed class GraphPalette;   // the brushes GraphCanvas draws with, fro
       the same at zoom 0.5 and 2, within 2 px).
     - `ATagWithNoPositionIsNotDrawn`; `AnUnknownPositionIsIgnored`; `ASceneOfNothingDraws` (null, and an empty graph).
     - `ChangingAPropertyRedraws`: setting each of the four properties changes the frame.
-- [ ] **Step 2: Run the Presentation tests.** Expect a compile failure.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run the Presentation tests, then the architecture tests.** Expect both to pass.
-- [ ] **Step 5: Commit.** `feat(✨): draw the graph`
+- [x] **Step 2: Run the Presentation tests.** Expect a compile failure.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run the Presentation tests, then the architecture tests.** Expect both to pass.
+- [x] **Step 5: Commit.** `feat(✨): draw the graph`
 
 ### Task 5: Hover, selection, zoom and pan
 
