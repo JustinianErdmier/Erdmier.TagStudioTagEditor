@@ -20,6 +20,7 @@
 | 2026-12-09 | First draft, written with the foundation wiring (milestone 1). Rulings taken without the owner are in [Appendix A](#appendix-a-rulings). |
 | 2026-12-09 | Milestone 2 (domain model): aligned §1.3, §5, §7.7, D13 and §14.2 with the code and with TagStudio 9.6.4 (C10–C12).                      |
 | 2026-12-09 | Milestone 3 (graph file): aligned §4.5, §5.6, §6, §11.2 and §14.2 (C13) with the code; added `IDemoGraphSource`.                         |
+| 2026-12-09 | Milestone 4 (layout engine): aligned §4.5, §4.8, §8, §10.5, §12, D11, §14.2 (C14), §14.3 and Appendix A with the code; added figures.    |
 
 ## Table of Contents
 
@@ -234,8 +235,8 @@ Application declares the seams in `Common/Abstractions/`; Infrastructure impleme
 | `IGraphStore`                        | Load and save a graph document (§6.1) | `JsonGraphStore`; a TagStudio library store in Epic 2 |
 | `IDemoGraphSource`                   | The demo graph that ships (§5.6)      | `EmbeddedDemoGraphSource`                             |
 
-Domain declares `ILayoutEngine` (§8.1). Presentation keeps its own seams in `Presentation/Common/`: `IDialogService` (file pickers, confirmations, the tag editor), `IToastService`,
-`ILabelMeasurer` (text widths; §8.2) and `IUiDispatcher`.
+Domain declares `ILayoutEngine` and implements it as `LayoutEngine`; Application registers that in its DI (§8.1). Presentation keeps its own seams in `Presentation/Common/`:
+`IDialogService` (file pickers, confirmations, the tag editor), `IToastService`, `ILabelMeasurer` (text widths; §8.2) and `IUiDispatcher`.
 
 ### 4.6 Packages
 
@@ -269,12 +270,14 @@ The MVP has no settings file.
 
 ### 4.8 Threading and Data Flow
 
-1. **Handlers run off the UI thread.** `BackgroundBehaviour`, the outermost Mediator pipeline behaviour (milestone 4), moves each message onto the thread pool, so no layout or file
+1. **Handlers run off the UI thread.** `BackgroundBehaviour`, the outermost Mediator pipeline behaviour, moves each message onto the thread pool, so no layout or file
    access runs on the UI thread.
 2. **The graph is immutable.** A background layout can read a `TagGraph` while the user edits, because an edit makes a new one. No locks are needed.
 3. **Newer work cancels older work.** `LayoutCoordinator` holds one `CancellationTokenSource`. The layouts check the token on every iteration, and a result that arrives for a
    cancelled request is dropped.
 4. **Results are applied once.** A finished `LayoutResult` is assigned on the UI thread in a single step.
+5. **Edits are made one at a time.** An editing command finishes after `Send` returns, so `DocumentService` makes one edit at a time: two edits made from the same graph would
+   lose one.
 
 ```mermaid
 sequenceDiagram
@@ -650,7 +653,7 @@ which is when the lens must close:
 
 ### 8.1 Contract
 
-Pure code under `Domain/Layout/`, with no UI dependency. One `ILayoutEngine` picks the layout for the request:
+Pure code under `Domain/Layout/`, with no UI dependency. One `ILayoutEngine` picks the layout for the request; its implementation, `LayoutEngine`, runs the layout `Kind` names:
 
 ```csharp
 public sealed record LayoutRequest(
@@ -658,8 +661,8 @@ public sealed record LayoutRequest(
     IReadOnlyDictionary<int, NodeSize> Sizes,
     double CanvasWidth, double CanvasHeight,
     LayoutKind Kind,
-    IReadOnlyDictionary<int, Point2>? Previous,   // null = fresh run
-    IReadOnlySet<int>? Affected);                 // tags free to move in a warm run
+    IReadOnlyDictionary<int, Point2>? Previous = null,   // null = fresh run
+    IReadOnlySet<int>? Affected = null);                 // tags free to move in a warm run
 
 public sealed record LayoutResult(
     IReadOnlyDictionary<int, Point2> Positions,
@@ -670,6 +673,11 @@ public interface ILayoutEngine
     LayoutResult Run(LayoutRequest request, CancellationToken cancellationToken);
 }
 ```
+
+`LayoutKind` is a SmartEnum: Force-Directed, Hierarchical and Circular, named as in the graph file. `Sizes` holds a size for every tag; a tag without one cannot be laid out. A
+position is a tag's centre, and the Y axis points down. A canvas side below 1 counts as 1, so a minimised window gives no `NaN` positions. `Previous` and `Affected` matter only
+to a warm Force-Directed run (§8.6); the other layouts ignore them. `Routes` holds the routed links only: for each, the waypoints from the child's end to the parent's, without the
+two ends. Only Hierarchical routes links, and a link not listed is drawn as the single curve (§8.2). A cancelled run throws `OperationCanceledException`.
 
 **Determinism.** The same request gives the same result. Four traps when porting from JavaScript:
 
@@ -705,8 +713,9 @@ public interface ILayoutEngine
 
 Parents above children, one row per depth, rows 130 px apart.
 
-1. **Depth** is the longest chain of parents above a tag. A link that would close a loop is skipped; tags reachable only through a loop start at 0. Use an explicit stack, not
-   recursion.
+1. **Depth** is the longest chain of parents above a tag. Walk the graph down its child links, depth-first, first from each tag with no parent and then from each tag not yet
+   visited, in tag order and with children in link order. A link that reaches a tag on the current path closes a loop and is skipped; the depth is the longest chain over the
+   links left. A graph with no loop is unaffected, and which link of a loop is skipped depends on tag order. Use an explicit stack, not recursion.
 2. **Placeholders**: a link spanning several rows gets a 14 px placeholder in each row it crosses.
 3. **Ordering**: pack each row with 24 px gaps. Then 12 alternating down and up sweeps, each sorting a row by the mean x of its neighbours in the rows above (down) or below (up).
    Then swap neighbours in a row while that lowers the crossings with adjacent rows, up to 30 rounds.
@@ -714,12 +723,12 @@ Parents above children, one row per depth, rows 130 px apart.
    average where its tags want to be.
 5. **Compression**: an empty vertical band wider than 60 px shrinks to 60 px.
 6. **Line clearing**, up to 40 rounds: a tag another link runs through (12 px margin) slides sideways in its row; then each row is re-packed in x order *without* re-centring.
-7. **Routes**: links with placeholders are Catmull-Rom curves through them; the others use the shared curve.
+7. **Routes**: links with placeholders are Catmull-Rom curves through them, and `Routes` (§8.1) holds their waypoints; the others use the shared curve.
 
 ### 8.5 Circular
 
-One circle in tag order, from the top. Each tag's share is proportional to its width + 14. The radius is the larger of 0.38 × min(W, H) and 1.15 × (total of width + 14) ÷ 2π, then
-grows by ×1.05 until every minimum gap holds (D15).
+One circle in tag order, from the top: the first tag's centre is at the top, so a lone tag sits there. Each tag's share is proportional to its width + 14. The radius is the larger
+of 0.38 × min(W, H) and 1.15 × (total of width + 14) ÷ 2π, then grows by ×1.05 until every minimum gap holds (D15).
 
 ### 8.6 When the Layout Runs (FR-20)
 
@@ -731,15 +740,20 @@ grows by ×1.05 until every minimum gap holds (D15).
 | An edit that changes the layout signature               | Warm (Force-Directed) or fresh (others) | Unchanged |
 | Any other edit (aliases, Is Hidden)                     | None                                    | Unchanged |
 
-**Layout signature**: the sorted tag IDs each with its rounded width, plus the sorted links, plus (Force-Directed only) each tag's shown categories. So renaming a tag, changing a
-disambiguating parent or its shorthand, adding or removing a tag or link, and (Force-Directed) changing Is Category or category visibility all re-run the layout.
+**Layout signature** (`LayoutSignature.Of`, a value that compares equal when no new layout is needed): the sorted tag IDs each with its width rounded half away from zero, plus the
+sorted links, plus (Force-Directed only) each tag's shown categories. So renaming a tag, changing a disambiguating parent or its shorthand, adding or removing a tag or link, and
+(Force-Directed) changing Is Category or category visibility all re-run the layout.
 
-**Affected tags**: new tags; tags whose width, parents, children or categories changed; and their direct neighbours.
+**Affected tags** (`LayoutChanges.Affected`, from the graph and sizes before and after an edit): new tags; tags whose rounded width, parents, children or shown categories changed;
+and their direct neighbours. The set holds IDs in the graph after the edit: a deleted tag is never in it, but its former neighbours are, as their links changed.
 
-**Warm run** (Force-Directed). Start from the current positions. A new tag starts 70 px below a linked tag, or near the centre. Affected tags move under the normal forces. Every
-other tag swaps the centring pull for a pull of strength 1.0 back to where it was. Run 40 iterations from a temperature of 0.01 × W, then the final settle.
+**Warm run** (Force-Directed). It is warm when the request's previous positions hold any tag of the graph; otherwise it is fresh. Start from the previous positions. A new tag
+starts beside the first tag linked to it that was placed before, 70 px below it and up to 40 px to either side, or within 30 px of the centre when there is none. Affected tags and
+new tags move under the normal forces. Every other tag feels only a pull of strength 1.0 back to where it was: no repulsion, attraction, category grouping or centring (§14.2,
+C14). The overlap passes and line clearing still move any tag. Run 40 iterations from a temperature of 0.01 × W, then the final settle.
 
-When a warm run is cancelled by a newer edit, the newer run's affected set includes the cancelled run's, so no change is forgotten.
+When a warm run is cancelled by a newer edit, the newer run's affected set includes the cancelled run's, so no change is forgotten. When a fresh run is cancelled by an edit, the
+newer run is fresh too, and keeps the cancelled run's Fit. The positions of another graph or layout are never passed as `Previous`.
 
 ### 8.7 Fit (FR-21)
 
@@ -747,24 +761,49 @@ Zoom and pan so every tag, plus 12 px above for the category marker, fits the vi
 that does not fit at 50% is centred. Then, while any tag would sit under the legend (8 px margin), reduce the zoom by ×0.95, up to 20 times and never below 50%. `FitCalculator` is
 pure and lives in Domain.
 
+`FitCalculator.Fit(FitRequest)` returns a `FittedView(Zoom, PanX, PanY)`: a point on the screen is its graph position × `Zoom` + the pan. A `FitRequest` holds the positions of the
+tags to fit, from which the caller leaves out any tag not to be fitted (a position with no size is ignored); their sizes; the visible width and height, less the sidebar's
+width when it is open; and, if tags are to stay clear of it, the legend's box on the screen. A box of no width or height counts as 1 px. With nothing to fit the view is
+zoom 1 and no pan.
+
 ### 8.8 Performance and Large Graphs (NFR-1, NFR-2, D11)
 
 A line-by-line port will not meet NFR-1. The prototype, run in Node 22 on a generated graph of 100 tags and 200 links, took about 5 s for Force-Directed and 12 s for Hierarchical:
-a fifth of the required graph, at several times the budget. The C# engine must therefore change the *data structures* but not the *results*:
+a fifth of the required graph, at several times the budget. On 500 tags and 1,000 links its Force-Directed layout took 193 s. The C# engine therefore changes the *data
+structures* but not the *results*:
 
-| Hot spot                      | Prototype                                                    | Required approach                                                                                        |
-|-------------------------------|--------------------------------------------------------------|----------------------------------------------------------------------------------------------------------|
-| Repulsion                     | Every pair, O(N²)                                            | A uniform grid of cell size 2.5k. The force is zero beyond 2.5k, so this is exact, not an approximation. |
-| Overlap passes                | Every pair, up to 200 × 40 times                             | A uniform grid sized to the largest node plus its gap                                                    |
-| Line clearing                 | Every tag × link × segment                                   | A uniform grid over segment bounding boxes                                                               |
-| Crossing counts when swapping | Every pair of segments, recounted for the whole row per swap | Count only the two swapped tags' links: the change in crossings is local                                 |
-| Categories                    | Recomputed per tag per call                                  | Cached per `TagGraph`                                                                                    |
+| Hot spot                      | Prototype                                                    | Approach                                                                                                                                                                                                                                                                                                                                                                                     |
+|-------------------------------|--------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Repulsion                     | Every pair, O(N²)                                            | Positions in packed arrays. Four tags at a time are rejected by comparing each coordinate difference with 2.5k: a distance is never less than either. The exact distance, in scalar code, decides.                                                                                                                                                                                           |
+| Overlap passes                | Every pair, up to 200 × 40 times                             | Packed arrays and one "may be near" bit for each pair, worked out from where each tag was when last anchored, with room for both to drift (12 px either way). A tag is anchored again when it drifts further, so no pair the exact test would push is missed. A settle pass skips a pair neither tag of which has moved since the previous pass started: it was clear then and is clear now. Before the settle, a tag's bits are worked out on the spot from where the tags are, with no room to drift. |
+| Line clearing, Force-Directed | Every tag × link × segment                                   | Links four at a time, rejected by a box that contains the curve, padded for a drift of 6 px of its ends from where the box was made. The curve of a link that is in reach is worked out from where its ends are now and its segments are tested four at a time.                                                                                                                              |
+| Line clearing, Hierarchical   | Every tag × link × segment                                   | A uniform grid (`SpatialGrid`, cells one row gap wide) over the boxes of the links' groups of six samples                                                                                                                                                                                                                                                                                         |
+| Crossing counts when swapping | Every pair of segments, recounted for the whole row per swap | Count only the two swapped tags' links: the change in crossings is local                                                                                                                                                                                                                                                                                                                     |
+| Categories                    | Recomputed per tag per call                                  | Cached per `TagGraph`                                                                                                                                                                                                                                                                                                                                                                        |
 
-Visit grid candidates in index order, so floating-point sums match the all-pairs version; a test compares the two. Milestone 4 measures 500 tags with 1,000 links and records the
-figures in its ledger.
+Every filter only rejects; the prototype's own arithmetic, in its own operator order, decides. Pairs are handled in the prototype's order, against positions as they are at that
+moment, so the result equals an all-pairs run bit for bit. A test compares the two (§12.3).
 
-**Possible future solution.** One exact algorithm serves every size for now (D11). If large graphs still perform poorly, switch to a faster, approximate algorithm (such as
-Barnes–Hut) above a size threshold. The costs: a second algorithm to build and test, and layouts that change as a graph crosses the threshold.
+On a graph as crowded as 500 tags and 1,000 links on a 1280 × 700 canvas, the final settle can use all 40 rounds and leave a few pairs closer than their gap, as the prototype does
+(22 pairs in its run). The speed budget is met either way, and the gap rule is asserted on the demo and the random graphs.
+
+**Measured** in a Release build on an i7-11370H laptop, 500 tags and 1,000 links on 1280 × 700, the median of three runs:
+
+| Layout         | Fresh                              | Warm (a rename) |
+|----------------|------------------------------------|-----------------|
+| Force-Directed | 1.57 s                             | 0.29 s          |
+| Hierarchical   | 0.67 s (1.0 s on a cold first run) | n/a             |
+| Circular       | 0.02 s                             | n/a             |
+
+All are inside NFR-1 (2 s) and NFR-2 (0.5 s). The opt-in test that takes them is the only test that asserts the budget (§12.1):
+
+```powershell
+$env:TAGSTUDIO_PERFORMANCE='1'; dotnet test --project Tests/Domain.Tests.Unit/Domain.Tests.Unit.csproj -c Release --filter-class "*LayoutPerformanceTests" --output Detailed
+```
+
+**Possible future solution.** One exact algorithm serves every size for now (D11). The packed scans cost more as graphs grow: a fresh Force-Directed run on 2,000 tags and 4,000
+links takes about 20 s, and above 500 tags a grid may beat them. If large graphs still perform poorly, switch to a faster, approximate algorithm (such as Barnes–Hut) above a size
+threshold. The costs: a second algorithm to build and test, and layouts that change as a graph crosses the threshold.
 
 ## 9. User Interface
 
@@ -913,8 +952,8 @@ converts between screen and graph coordinates.
 
 ### 10.5 Rendering Performance (NFR-4)
 
-Skip tags and links outside the visible area; skip labels below 4 px on screen; share pens per state rather than making one per link; find the tag under the pointer through the
-layout's uniform grid. Milestone 5 measures a 1,000-tag graph.
+Skip tags and links outside the visible area; skip labels below 4 px on screen; share pens per state rather than making one per link; find the tag under the pointer through a
+uniform grid over the tags' boxes. Milestone 5 measures a 1,000-tag graph.
 
 ## 11. Errors and Logging
 
@@ -960,7 +999,7 @@ xUnit v3 on Microsoft.Testing.Platform, with Shouldly and NSubstitute. Run with 
 **Headless UI tests** go through `HeadlessSession`, over the plain `Avalonia.Headless` package. `Avalonia.Headless.XUnit` 12.2 is built against xUnit v3 3.2.2 and throws
 `MissingMethodException` on the 4.x this solution uses.
 
-### 12.2 TagStudio Parity Fixtures
+### 12.2 Parity and Baseline Fixtures
 
 `Tests/Domain.Tests.Unit/Fixtures/category-parity.json` holds 300 random graphs with TagStudio's own answers: 3–14 tags; 35% categories; any ordered pair linked with 18%
 probability, loops included; each tag excluding each category with 20% probability. The Python script beside it, `generate_category_parity.py` (standard library only), builds
@@ -970,19 +1009,33 @@ needed). TagStudio's source is never stored in this repository. The script is re
 uncategorised group, and `CategoryParityTests` also asserts the file's `tagStudioVersion` is `9.6.4`. The fixture's graphs are too small to reach the 1,024-step
 cut-off, which a unit test covers.
 
+**Layout baselines.** `Tests/Domain.Tests.Unit/Fixtures/layout-baseline.json` and `hierarchical-baseline.json` hold what the prototype's own layouts did on a 1280 × 700 canvas. The
+Node script beside them, `generate_layout_baseline.mjs` (no dependencies), reads the prototype from `Docs/UserInterfaceDesign/` and runs only the sections of it between its comment
+markers; none of the prototype's code is copied into this repository. Every run gives identical bytes, and the script is re-run only when the prototype's layouts or the recipe
+change. A label is 6.2 px a character, as in §14.2's measurements, and the category IDs of each tag are handed to the prototype in ID order, as the port uses them: their order
+changes the last digit of a sum, which these layouts amplify.
+
+- `layout-baseline.json`: the 50 random graphs of §12.3 item 4, from `mulberry32` seeds 1 to 50 and the recipe above (3–14 tags, 35% categories, links 18%, exclusions
+  20%), each with the number of lines the prototype's Force-Directed and Hierarchical layouts leave running through tags.
+- `hierarchical-baseline.json`: six graphs (seeds 6, 7, 11, 13, 41 and 44; 8–25 tags) from a loop-free recipe of their own, each with the width of every tag stated outright and the
+  prototype's Hierarchical positions and routes. The C# layout must reproduce them to within 0.01 px (§12.3 item 4).
+
 ### 12.3 Automated Checks
 
 1. **Category parity**: §12.2.
 2. **Domain rules**: one test per rule.
 3. **File format**: a round trip keeps every field; each refusal and repair in §6.3; files with `positions` or `entryCount` open and are saved without them; `demo-tag-graph.json`
    opens.
-4. **Layout invariants**, on the demo graph and on 50 random graphs from a fixed seed:
+4. **Layout invariants**, on the demo graph and on 50 random graphs from a fixed seed (§12.2):
     - No two tags closer than 24 px, or 60 px when linked (all layouts).
-    - No link through a tag other than its own ends: Force-Directed and Hierarchical. Strict on the demo graph; on random graphs see D16.
+    - No link through a tag other than its own ends: Force-Directed and Hierarchical. Strict on the demo graph, laid out on a 1280 × 700 canvas, where the prototype itself leaves
+      one at some other sizes. On random graphs see D16, which compares the totals over the 50 graphs, not each graph: one graph's count can flip on the last digit of a cosine.
     - Hierarchical on the demo graph: at most 9 crossings.
     - The same input gives the same output.
-    - A warm run after a rename, an Is Category change, a deletion and an added child: unaffected tags move ≤ 15 px on average and ≤ 40 px at most.
-5. **Fit**: never below 50%, and no tag under the legend unless the zoom is at 50%.
+    - A warm run after a rename, an Is Category change, a deletion and an added child: unaffected tags move ≤ 15 px on average and ≤ 40 px at most (§14.2, C14).
+    - The packed scans of §8.8 give the same positions, bit for bit, as an all-pairs version kept in the test project, fresh and warm.
+    - Hierarchical matches the prototype's positions and routes on the six baseline graphs. Invariants alone let three of its steps be deleted unnoticed.
+5. **Fit**: never below 50%, and no tag under the legend unless the zoom is at 50% or the 20 steps of §8.7 are used up.
 
 ### 12.4 Acceptance Scenarios
 
@@ -1046,7 +1099,7 @@ All are settled except D13, which is deferred to Epic 2. D1–D3 came from the o
 | D8  | Panning                                 | Also left-drag on empty canvas                                                         | Easy to discover, and harmless because tags cannot be dragged.                                                                                                                            |
 | D9  | Window chrome                           | Standard title bar                                                                     | Snap layouts and accessibility come free.                                                                                                                                                 |
 | D10 | Distribution                            | Self-contained single-file `.exe`, not AOT                                             | No installer or runtime needed; §13.3 says why not AOT.                                                                                                                                   |
-| D11 | Large-graph threshold                   | None: one exact algorithm at every size                                                | §8.8. The repulsion cut-off makes a grid exact, so no approximation is needed. If performance proves a problem, an approximate algorithm above a threshold is a possible future solution. |
+| D11 | Large-graph threshold                   | None: one exact algorithm at every size                                                | §8.8. Every filter only rejects pairs that cannot matter, so the scans are exact and no approximation is needed. If performance proves a problem, an approximate algorithm above a threshold is a possible future solution.  |
 | D12 | SQLite access (Epic 2)                  | `Microsoft.Data.Sqlite` with hand-written SQL                                          | The schema belongs to TagStudio: EF Core's migrations are no use, and its model would drift.                                                                                              |
 | D13 | Library also open in TagStudio (Epic 2) | **Deferred to Epic 2.** Suggested: read-only with a warning                            | TagStudio's `main` keeps a tag cache (`tag_cache.py`; 9.6.4 has none), so it may not notice, or may overwrite, another program's writes. To be verified in Epic 2.                        |
 | D14 | Version pin (Epic 2)                    | One build per TagStudio release                                                        | One set of fixtures and one schema to trust per release.                                                                                                                                  |
@@ -1060,7 +1113,7 @@ Between the design spec and the prototype, within the spec, and with TagStudio i
 | #   | Conflict                                                                                                                                                                                                                           | Resolution                                                                        |
 |-----|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
 | C1  | The spec says every layout meets the gaps and that the prototype passed. On the demo graph the prototype's Circular layout leaves tags 15 px apart (needs 24) and linked tags 19 px apart (needs 60).                              | D15                                                                               |
-| C2  | The spec says no Force-Directed link crosses a tag on 50 random graphs. With the §12.2 generator, the prototype failed on 14 of 50 (Hierarchical on none): the 40-round settle can run out, and dense graphs may have no solution. | D16                                                                               |
+| C2  | The spec says no Force-Directed link crosses a tag on 50 random graphs. With the §12.2 generator, the prototype left 14 such lines, on 12 of 50 graphs (Hierarchical on none): the 40-round settle can run out, and dense graphs may have no solution. | D16                                                                               |
 | C3  | The spec requires 500 tags in 2 s from a faithful port; the prototype takes seconds at 100.                                                                                                                                        | §8.8                                                                              |
 | C4  | The prototype draws a *resting* disambiguating link solid (it dashes only above 8% opacity); the spec says dashed.                                                                                                                 | Always dashed                                                                     |
 | C5  | The prototype skips the discard prompt when the graph has no tags; the spec always asks.                                                                                                                                           | Always ask (§7.2)                                                                 |
@@ -1072,15 +1125,16 @@ Between the design spec and the prototype, within the spec, and with TagStudio i
 | C11 | R-6 clears a deleted tag from other tags' exclusions. TagStudio's `main` does so; 9.6.4's `Library.remove_tag` does not.                                                                                                           | R-6 stands: this app can reuse the highest ID, so a stale one could bind wrongly. |
 | C12 | 9.6.4 ignores a disambiguating parent whose ID is 0 (`if tag.disambiguation_id:`).                                                                                                                                                 | R-3 stands: tag 0 is a parent like any other.                                     |
 | C13 | The prototype reads a flag like JavaScript: `"isCategory": "yes"` or `1` is true.                                                                                                                                                  | Only `true` is true. The prototype itself only ever writes `true` or `false`.     |
+| C14 | The spec's warm run lets unaffected tags feel every force but centring, yet §12.3 allows them ≤ 15 px on average and ≤ 40 px at most. On 101 edits to the demo, the prototype's forces fail that 95 times (17.5 px with no edit).  | Unaffected tags feel only the pull home (§8.6): 95 of 101 pass.                   |
 
-The measurements behind C1–C3 ran the prototype's own layout code in Node, with label widths estimated at 6.2 px a character, so treat the figures as close, not exact.
+The measurements behind C1–C3 and C14 ran the prototype's own layout code in Node, with label widths estimated at 6.2 px a character, so treat the figures as close, not exact.
 
 ### 14.3 Risks
 
 | Risk                                                  | Likelihood            | Mitigation                                                                                    |
 |-------------------------------------------------------|-----------------------|-----------------------------------------------------------------------------------------------|
-| Layouts miss NFR-1                                    | High for a naive port | §8.8's data structures from the start; measured in milestone 4, before any UI depends on them |
-| The port's layouts differ subtly from the prototype's | Medium                | Test invariants, not coordinates; §8.1's determinism rules                                    |
+| Layouts miss NFR-1                                    | Low, now measured     | §8.8's data structures; 1.57 s at worst on 500 tags and 1,000 links, against the 2 s budget   |
+| The port's layouts differ subtly from the prototype's | Medium                | Test invariants, not coordinates (except Hierarchical's baselines); §8.1's determinism rules  |
 | TagStudio changes its tag rules                       | Medium                | Pinned to 9.6.4; parity fixtures regenerate from source                                       |
 | Custom-drawn canvas is poor for screen readers        | Medium                | The automation peer (§9.6), tested headless                                                   |
 | Avalonia.Headless lags behind xUnit                   | Low                   | `HeadlessSession` isolates it in one file                                                     |
@@ -1088,7 +1142,7 @@ The measurements behind C1–C3 ran the prototype's own layout code in Node, wit
 
 ## Appendix A: Rulings
 
-Decisions taken while writing this draft, and what each costs if wrong.
+Decisions taken while writing and building the design, and what each costs if wrong.
 
 | Ruling                                                                                                            | Cost if wrong                                     |
 |-------------------------------------------------------------------------------------------------------------------|---------------------------------------------------|
@@ -1105,6 +1159,17 @@ Decisions taken while writing this draft, and what each costs if wrong.
 | A tag whose ID is above `int.MaxValue` is skipped, with the usual repair.                                         | Wider IDs throughout. TagStudio never gets there. |
 | The log may hold a file's path, inside an error's reason, but never its contents.                                 | Dropping one log parameter.                       |
 | Saving an empty graph is allowed in the store; the UI disables Save (§6.2).                                       | One validator.                                    |
+| In a warm run, unaffected tags feel only the pull home (§8.6, C14); the owner saw this before milestone 4 began.  | One condition in the force loop.                  |
+| Depths skip each link that closes a loop, then take the longest chain (§8.4).                                     | Other rows for graphs with loops.                 |
+| D16 compares totals over the 50 graphs.                                                                           | One assertion.                                    |
+| "No line through a tag on the demo" is tested at 1280 × 700 only (§12.3).                                         | One number.                                       |
+| A canvas side below 1 counts as 1 (§8.1).                                                                         | One line.                                         |
+| The speed budget is asserted only by the opt-in test (§8.8).                                                      | One condition.                                    |
+| The circle's first tag is at the top (§8.5); the prototype starts half that tag's share further round.            | One line.                                         |
+| The baseline script hands the prototype its category IDs in ID order (§12.2).                                     | A stricter test.                                  |
+| Hierarchical is also pinned to the prototype's positions on six graphs, although §14.3 prefers invariants.        | One fixture.                                      |
+| Fit keeps the 20 legend steps of §8.7, so a small graph can, rarely, keep a tag under the legend above 50%.       | One constant.                                     |
+| Repulsion, the overlap passes and line clearing scan packed arrays, not grids (§8.8).                              | Speed, far past 500 tags.                         |
 
 ## Appendix B: Constants
 
