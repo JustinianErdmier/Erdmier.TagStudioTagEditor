@@ -22,6 +22,7 @@
 | 2026-12-09 | Milestone 3 (graph file): aligned §4.5, §5.6, §6, §11.2 and §14.2 (C13) with the code; added `IDemoGraphSource`.                         |
 | 2026-12-09 | Milestone 4 (layout engine): aligned §4.5, §4.8, §8, §10.5, §12, D11, §14.2 (C14), §14.3 and Appendix A with the code; added figures.    |
 | 2026-12-09 | Milestone 5 (graph canvas): aligned §3.3, §4.5–§4.8, §7.3, §8.6, §9.2, §10, §12.1, §14.3 and Appendices A, B to the code.                |
+| 2026-12-09 | Milestone 6 (shell and documents): aligned §3.4, §4.5, §4.8, §6.4, §7, §9, §11.1, §12 and Appendix A with the code.                      |
 
 ## Table of Contents
 
@@ -139,7 +140,7 @@ Test projects are abbreviated: **Dom** `Domain.Tests.Unit`, **App** `Application
 | FR-4        | Unsaved changes are protected                    | §7.2      | `DocumentService`                            | Pre, AS-7                         |
 | FR-5        | What counts as a change                          | §7.2      | `DocumentService`                            | Pre, AS-3                         |
 | FR-6        | Opening resets the view                          | §7.2      | `GraphViewModel`                             | Pre, AS-2                         |
-| FR-7        | File menu and shortcuts                          | §7.2      | `MenuBarViewModel`                           | Pre, AS-1, AS-7, AS-8             |
+| FR-7        | File menu and shortcuts                          | §7.2      | `DocumentService`, `MenuBarViewModel`        | Pre, AS-1, AS-7, AS-8             |
 | FR-8        | Toolbar                                          | §9.3      | `ToolbarViewModel`                           | Pre                               |
 | FR-9        | Canvas interaction                               | §7.3      | `GraphCanvas`, `GraphViewport`               | Pre, AS-4, AS-10                  |
 | FR-10       | Context menu                                     | §7.4      | `GraphContextMenuView`                       | Pre, AS-6                         |
@@ -237,9 +238,20 @@ Application declares the seams in `Common/Abstractions/`; Infrastructure impleme
 | `IDemoGraphSource`                   | The demo graph that ships (§5.6)      | `EmbeddedDemoGraphSource`                             |
 
 Domain declares `ILayoutEngine` and implements it as `LayoutEngine`; Application registers that in its DI (§8.1). Presentation keeps its own seams in `Presentation/Common/`:
-`ILabelMeasurer` (text widths; §8.2), and, as the milestones that need them arrive, `IDialogService` (file pickers, confirmations, the tag editor) and `IToastService`.
-There is no `IUiDispatcher`: every `await` in `LayoutCoordinator` resumes on the UI thread (§4.8). `LayoutCoordinator` and `GraphViewModel` are singletons, and the
-coordinator takes Mediator's `ISender`, so a test gives it a substitute.
+`ILabelMeasurer` (text widths; §8.2), `IDialogService` and `IToastService`.
+
+- `IDialogService` asks the questions that need a window: `AskToDiscardAsync(canSave)` (answering a `DiscardChoice`: Save, Discard or Cancel), `PickFileToOpenAsync()` and
+  `PickFileToSaveAsync(currentFileName)` (each a `GraphLocation`, or null when the user cancelled). `DialogService` implements it over a `Func<Window>` for the main window, asked
+  each time because the window does not exist when the service is made, and over `IGraphStore.Describe()` for the file filter and default name (§9.4). Milestone 7 adds the tag
+  editor and the delete prompt.
+- `IToastService` has one method, `Show(ToastKind kind, string message)`. `ToastHostViewModel` implements it (§7.8).
+- `DocumentService` is the open document (§6.4): `IsOpen`, `Graph`, `Location`, `FileName`, `IsModified` and `IsBusy`; the six File commands (`NewCommand`, `OpenCommand`,
+  `SaveCommand`, `SaveAsCommand`, `CloseCommand`, `LoadDemoCommand`); `ConfirmLeaveAsync()`, for the window's close and Exit; and `EditAsync(graph)`, which every edit will come
+  through. It takes `ISender`, `IDialogService`, `IToastService`, `GraphViewModel` and a logger.
+
+There is no `IUiDispatcher`: every `await` in `LayoutCoordinator` resumes on the UI thread (§4.8). `LayoutCoordinator`, `GraphViewModel`, `ToastHostViewModel`, `DialogService`,
+`DocumentService`, `MenuBarViewModel`, `ToolbarViewModel`, `CanvasOverlayViewModel` and `MainWindowViewModel` are singletons, and the coordinator and `DocumentService` take
+Mediator's `ISender`, so a test gives them a substitute. `ConfirmDialogViewModel` is the exception: each prompt makes its own.
 
 ### 4.6 Packages
 
@@ -283,8 +295,10 @@ The MVP has no settings file.
    (the graph, each tag's display name and size, its positions and its routes) as `Scene`, clears `IsArranging`, and then raises `FitRequested` if the run is to be fitted. A
    handler of any of these may open, edit or close in turn, and finds the coordinator as it will stay. `Kind` is the layout in use. `IsArranging` turns true once a layout has
    been awaited for 300 ms, counted from the first one still unfinished.
-5. **Edits are made one at a time.** An editing command finishes after `Send` returns, so `DocumentService` makes one edit at a time: two edits made from the same graph would
-   lose one.
+5. **One command at a time.** `DocumentService` takes `IsBusy` before the first `await` of a File command, or of `ConfirmLeaveAsync`, and gives it back when the command ends, its
+   prompt and file picker included. The layout a command started is awaited after the gate opens, so a slow layout never blocks the menu. While `IsBusy` is set the six commands are
+   disabled and a second call does nothing. From milestone 7, editing commands are sent one at a time too: an editing command finishes after `Send` returns, so two edits made from
+   the same graph would lose one. `EditAsync` takes no gate, so an edit made while a command runs is neither blocked nor lost (§6.4).
 6. **One thread, one scene.** The coordinator is called from the UI thread alone, so it needs no lock. Opening a graph blanks the canvas: `Scene` becomes the new graph with
    no positions, and nothing is drawn until its first layout is applied. The same happens when an edit leaves a graph with no tags. A layout that fails is logged by its error
    code and leaves the scene as it was.
@@ -528,8 +542,24 @@ stateDiagram-v2
     Untitled --> NothingOpen: Close
 ```
 
-New, Open and Load Demo also work from every state, after the prompt when there are unsaved changes. `DocumentService` (Presentation) owns the state as three values: whether a
-graph is open, its `GraphLocation` if any, and whether it is modified. It knows nothing about which store is in use.
+New, Open and Load Demo also work from every state, after the prompt when there are unsaved changes. `DocumentService` (Presentation) owns the state: whether a graph is open
+(`IsOpen`), the graph (`Graph`), its `GraphLocation` if any (`Location`), whether it is modified (`IsModified`) and whether a command is running (`IsBusy`). It knows nothing about
+which store is in use. It holds the File commands itself, so the menu, the start message's buttons and the shortcuts share one set to enable and disable. A failure is a toast;
+cancelling a prompt or a picker changes nothing and shows none.
+
+- **One command at a time.** A command takes the `IsBusy` gate before its first `await` (§4.8, item 5). While it is held all six commands are disabled, and `Ctrl+O` pressed twice,
+  or Close during a slow open, does nothing the second time, so only one picker or prompt is ever open. Closing the window, or Exit, while a command runs is refused without asking:
+  the window stays, and the user closes it again once the command has ended. A close that finds unsaved changes holds the gate while the prompt is up, so a second close from the
+  taskbar stays closed.
+- **Leaving a document.** New, Open, Close, Load Demo and the window's close ask when `IsModified`; Open asks before its picker. Discard goes on. Cancel, or closing the prompt,
+  stops. Save saves first, to the current file or, for an untitled graph, by asking where, and goes on only if the save succeeded, so a cancelled picker or a failed save stops too.
+- **A save writes the graph it started with.** An edit made while the file is being written is not in it, so the document stays modified, and when the save was part of leaving, the
+  question comes round again. A successful save makes the file written the document's `Location`, and the title shows its name.
+- **An edit made while a file or the demo loads.** The user agreed to discard the graph as it was when the prompt was answered. If `Graph` has changed since, the command asks again
+  before it replaces the document, and gives up if the user cancels.
+- **A refused or failed open, or a failed demo load,** leaves the document, the canvas and `IsModified` as they were.
+- **`EditAsync(graph)`** shows the edited graph, keeps the view, and marks the document modified; with nothing open it opens an untitled graph that holds the edit. Nothing in the
+  app calls it until milestone 7 (§13.1), so the discard prompt is covered by tests but cannot yet be seen in use.
 
 ### 6.5 Planned: TagStudio Library Store (Epic 2)
 
@@ -551,7 +581,9 @@ The MVP must not build this. It is designed here so the MVP leaves room for it. 
 
 ### 7.1 Start-Up (FR-1, FR-2)
 
-The app opens with no graph. The canvas is blank but for a centred message and three buttons, **+ New Tag**, **Open…**, and **Load Demo**:
+The app opens with no graph. The canvas is blank but for a centred message and three buttons, **+ New Tag**, **Open…**, and **Load Demo**. Until milestone 7 has an editor for it to
+open, **+ New Tag** is left out, here and in the toolbar (§9.3), rather than shown doing nothing; the message already says "Create a tag". The message shows while nothing is open
+or the open graph has no tags, and only the message and its buttons take clicks: the rest of the overlay lets the pointer through to the canvas. The wording:
 
 | State          | Heading             | Line                                                                             |
 |----------------|---------------------|----------------------------------------------------------------------------------|
@@ -573,7 +605,9 @@ The app opens with no graph. The canvas is blank but for a centred message and t
 - **Unsaved changes (FR-4).** New, Open, Close, Load Demo, Exit and the window's close button ask first: "Discard unsaved changes?", with **Save**, **Discard changes** and
   **Cancel** (D6). Save goes on only if the save succeeds. Save is disabled in the prompt when the graph has no tags, because an empty graph cannot be saved.
 - **What counts as a change (FR-5).** Any create, edit or delete since the last New, Open, Load Demo or Save. Layout, zoom, selection, search and lens never count.
-- **Opening resets the view (FR-6).** Opening or loading clears the selection, hover, search and lens, then runs a fresh layout with Fit.
+- **Opening resets the view (FR-6).** Opening or loading clears the selection, hover, search and lens, then runs a fresh layout with Fit. Search and the lens arrive in milestone 8;
+  until then it clears the selection and hover.
+- **Shortcuts** are key bindings on the window, because a closed menu's items are not in the tree to hear them. `Alt+F4` is the platform's own.
 
 ### 7.3 Canvas Interaction (FR-9)
 
@@ -658,7 +692,11 @@ which is when the lens must close:
 
 ### 7.8 Toasts, Legend and Hint Bar (FR-16)
 
-- **Toasts** stack top-right, last 3 s and can be clicked away. Kinds: success, warning, error. Creating, updating and deleting tags, file actions and repairs all show one.
+- **Toasts** stack top-right, at most 280 px wide, last 3 s and can be clicked away. Kinds: success, warning, error. Creating, updating and deleting tags, file actions and repairs
+  all show one; milestone 6 shows the file actions and repairs, and the tag toasts arrive with milestone 7. A toast is cut with an ellipsis after six lines, because a damaged file
+  can list hundreds of repairs and would cover the window; the log still has the counts. The wording is the prototype's: New shows "New empty graph", Close "Closed", Load Demo
+  "Loaded the demo graph", Open `Opened "{file}" ({n} tags)` and Save `Saved "{file}"`; repairs are one warning, "Fixed while opening: …" (§6.3), and failures are §11.1's.
+  Cancelling a picker shows none.
 - **The legend** lists Tag (pill), Category tag (◆, rounded rect), Hidden tag (hides its files), → Child to parent, → Disambiguating parent; plus Search match and Child of a match
   while searching; plus Shows under the category and Hidden from the category while a lens is open.
 - **The hint bar** reads: Click select · Double-click edit · Right-click menu · Scroll zoom · Alt+drag pan.
@@ -873,10 +911,23 @@ Left to right:
 6. Spacer, then **−**, the zoom percentage, **+** and **Fit**.
 7. Separator, then **+ New Tag**.
 
+Milestone 6 builds items 5 and 6: the layout buttons, whose active one is highlighted and carries the tooltip "Click again to re-run this layout"; the zoom percentage, rounded half
+away from zero, between buttons named "Zoom out" and "Zoom in" (drawn − and +); and **Fit**, with the tooltip "Fit the whole graph in view". Items 1 to 4 arrive in milestone 8 and
+item 7 in milestone 7.
+
 ### 9.4 Dialogues
 
 File pickers use `TopLevel.StorageProvider`. The tag editor (400 px wide) and confirmations (340 px) are modal. `Esc` cancels and `Enter` runs the main button, except that a
 destructive button is never the default. Document shortcuts do nothing while a dialogue is open.
+
+As built in milestone 6:
+
+- **The file pickers** are the Windows common dialogues over the main window, titled by the system ("Open" and "Save As"): the app sets no title and no start folder. Both filter to
+  "Tag graph" (`*.json`, the store's file pattern). Save As suggests the open file's name, or `tag-graph.json` (the store's default name) for an untitled graph; adds `.json` to a
+  name typed without an extension; and asks before overwriting ("Confirm Save As"), where answering No returns to the picker. A chosen file with no local path counts as cancelled.
+- **The discard prompt** is a modal window over the main window, 340 px wide and as tall as its content, fixed in size, with no taskbar button, titled with the app's name. It shows
+  the heading "Discard unsaved changes?" over three buttons: **Save**, primary and the default (`Enter`), disabled when the graph has no tags; **Discard changes**, destructive and
+  never the default; and **Cancel**, which answers `Esc`. Closing the window any other way is Cancel. With Save disabled, `Enter` does nothing: it never discards.
 
 ### 9.5 Keyboard Map
 
@@ -897,6 +948,15 @@ selects the tag. Icon-only buttons have accessible names.
 
 All user-facing text lives in `Presentation/Resources/Strings.resx`. Application and Infrastructure return error *codes* with their parameters, and Presentation turns them into
 text. TagStudio's US spellings (such as "Favorite") stay. From milestone 6, an architecture test fails on literal text in a view.
+
+`Strings` is generated at build time from the resource file: `Presentation.csproj` marks `Strings.resx` with the MSBuild resource generator (`Generator` `MSBuild:Compile`), which
+writes a public static class `Strings` in `Erdmier.TagStudioTagEditor.Presentation.Resources` under `obj`, so nothing generated is checked in and a view or view model that names a
+key the file lacks fails the build. A view binds with `{x:Static res:Strings.Key}`; code reads `Strings.Key`, and fills `{0}` and `{1}` with
+`string.Format(CultureInfo.CurrentCulture, …)`. An underscore in a menu header marks its access key. `DocumentText` words a document's refusals and repairs from SDD §6.3 and §11.1.
+
+The check is `LiteralTextTests` in `Tests.Architecture`. It parses every `.axaml` under `Views/` and fails on any `Text`, `Content`, `Header`, `Title`, `PlaceholderText`,
+`Watermark`, `Tip`, `HelpText` or `AutomationProperties.Name`, or any element text, that holds a letter and is not a `{…}` expression; `Design.*` blocks are skipped, and a bare
+symbol such as + or − passes. It does not see words inside a binding's `StringFormat`, so none is used for wording.
 
 ## 10. Rendering and Visual Design
 
@@ -1019,13 +1079,15 @@ the CPU, so it would measure the wrong thing.
 
 ### 11.1 Errors
 
-Expected failures are `ErrorOr` errors with stable codes; the UI shows them as toasts.
+Expected failures are `ErrorOr` errors with stable codes; the UI shows them as toasts. `DocumentText` words them: the toast names a file by its name, not its path; a code from an
+open that §6.3 does not list reads as `GraphFile.ReadFailed`; and nothing a toast shows, a tag's name or a file's name, is logged.
 
 | Code                                              | Shown as                                                                   |
 |---------------------------------------------------|----------------------------------------------------------------------------|
 | `GraphFile.*` (§6.3)                              | Error toast: `Couldn't open "{file}": {message}`                           |
 | `GraphFile.ReadFailed`                            | Error toast: `Couldn't read "{file}".`                                     |
 | `GraphFile.WriteFailed`                           | Error toast: `Couldn't save: {reason}`. The graph stays modified.          |
+| The demo graph cannot be loaded                   | Error toast: `Couldn't load the demo graph.`; logged at Error by its code  |
 | `Tag.BuiltIn`, `Tag.NotFound`, `Tag.NameRequired` | Never reachable from the UI; logged at Warning and shown as an error toast |
 
 **Unexpected exceptions** (NFR-7) are logged at Error. `CrashHandler` then shows an error dialogue that offers to save the graph to the Recovery folder, and closes the app. It
@@ -1046,13 +1108,13 @@ Tag names, aliases and file contents are never logged: a tag library is personal
 
 ### 12.1 Test Projects
 
-| Project                            | Covers                                                                                                                                                                                                                                         |
-|------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `Domain.Tests.Unit`                | One test per rule in §5.3; category parity; search; lens; the layouts and their invariants; Fit; the opt-in performance test                                                                                                                   |
-| `Application.Tests.Unit`           | Handlers, validators and pipeline behaviours                                                                                                                                                                                                   |
-| `Infrastructure.Tests.Integration` | The JSON store against a temporary folder; the composition; logging                                                                                                                                                                            |
-| `Presentation.Tests.Unit`          | View models with a substituted `IMediator`; views and acceptance scenarios on the headless platform                                                                                                                                            |
-| `Tests.Architecture`               | Layer direction and the composition-root exception; one type per file; file-scoped namespaces that mirror folders; nothing but the `.csproj` at a project root; every message returns `IErrorOr`; view pairing; `MainWindow.axaml` ≤ 100 lines |
+| Project                            | Covers                                                                                                                                                                                                                                                                    |
+|------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `Domain.Tests.Unit`                | One test per rule in §5.3; category parity; search; lens; the layouts and their invariants; Fit; the opt-in performance test                                                                                                                                              |
+| `Application.Tests.Unit`           | Handlers, validators and pipeline behaviours                                                                                                                                                                                                                              |
+| `Infrastructure.Tests.Integration` | The JSON store against a temporary folder; the composition; logging                                                                                                                                                                                                       |
+| `Presentation.Tests.Unit`          | View models with a substituted `IMediator`; views and acceptance scenarios on the headless platform (`AcceptanceTests`, §12.4)                                                                                                                                            |
+| `Tests.Architecture`               | Layer direction and the composition-root exception; one type per file; file-scoped namespaces that mirror folders; nothing but the `.csproj` at a project root; every message returns `IErrorOr`; view pairing; no literal text in a view; `MainWindow.axaml` ≤ 100 lines |
 
 xUnit v3 on Microsoft.Testing.Platform, with Shouldly and NSubstitute. Run with `dotnet test --solution Erdmier.TagStudioTagEditor.slnx`.
 
@@ -1101,7 +1163,9 @@ changes the last digit of a sum, which these layouts amplify.
 
 ### 12.4 Acceptance Scenarios
 
-Headless where possible; milestone 9 also runs all ten in the real app.
+Headless where possible; milestone 9 also runs all ten in the real app. `AcceptanceTests` runs AS-1, AS-2, AS-7, AS-8 and AS-9 from milestone 6, in a shown `MainWindow` over the
+real services and a temporary folder, with only `IDialogService` substituted, and with real clicks and keys (`AcceptanceHost`). AS-1 finds two buttons until milestone 7 adds New
+Tag (§7.1), and AS-7's edit comes through `DocumentService.EditAsync` until milestone 7 has an editor to make it with.
 
 | ID    | Scenario                                                                                                                                         |
 |-------|--------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -1244,6 +1308,13 @@ Decisions taken while writing and building the design, and what each costs if wr
 | 60 fps is measured by hand and recorded in §10.5, not asserted by a test.                                         | A slowdown could go unseen.                       |
 | Links are one Skia mesh, so their antialiasing differs slightly (§10.4).                                          | One commit; 15 fps on 1,000 tags.                 |
 | The app uses DirectComposition, which rules out acrylic; it uses none (§10.5).                                    | Six lines in `Program.cs`.                        |
+| **+ New Tag** waits for milestone 7, in the toolbar and on the start message (§7.1).                              | Two buttons.                                      |
+| Nothing can be edited before milestone 7, so the discard prompt cannot be seen in use (§6.4).                     | None.                                             |
+| The window will not close while a file is being opened or saved (§6.4).                                           | One condition.                                    |
+| Toasts for New, Close, Load Demo, Open and Save use the prototype's wording; cancelling shows none (§7.8).        | A few strings.                                    |
+| A toast is cut after six lines (§7.8).                                                                            | One number.                                       |
+| "1 tags · 0 relationships" stays as this document words it (NFR-9).                                               | One string.                                       |
+| `DocumentService` holds the File commands itself (§4.5, §6.4).                                                    | Moving six methods.                               |
 
 ## Appendix B: Constants
 
