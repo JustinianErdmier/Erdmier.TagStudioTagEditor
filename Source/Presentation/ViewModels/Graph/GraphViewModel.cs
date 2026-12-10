@@ -55,13 +55,18 @@ public sealed partial class GraphViewModel : ViewModelBase
     [ ObservableProperty ]
     public partial int? HoveredTagId { get; set; }
 
-    /// <summary>Opens a document: nothing is selected or hovered, and the graph is laid out and fitted.</summary>
+    /// <summary>Opens a document: nothing is selected or hovered, and the graph is laid out and fitted. A graph with no tags has nothing to fit, so the view goes back to its start.</summary>
     /// <param name="document">The document.</param>
     /// <returns>A task that ends when the layout is applied, dropped or not needed.</returns>
     public Task OpenAsync(GraphDocument document)
     {
         SelectedTagId = null;
         HoveredTagId = null;
+
+        if (document.Graph.Tags.Count == 0)
+        {
+            Viewport = GraphViewport.Default;
+        }
 
         return _coordinator.OpenAsync(document.Graph, document.Layout);
     }

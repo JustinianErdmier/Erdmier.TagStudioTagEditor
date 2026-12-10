@@ -205,4 +205,19 @@ public sealed class GraphViewModelTests
             harness.Runs[1].Request.CanvasWidth.ShouldBe(800);
             harness.Runs[1].Request.CanvasHeight.ShouldBe(400);
         });
+
+    [ Fact ]
+    public Task OpeningAnEmptyGraphResetsTheViewport()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            (LayoutHarness harness, GraphViewModel viewModel) = await OpenedAsync();
+
+            viewModel.Viewport = new GraphViewport(1.5, 20, 30);
+
+            // Nothing is laid out, so nothing will fit the view, and the old one would be left pointing at nothing.
+            await viewModel.OpenAsync(Document());
+
+            harness.Runs.Count.ShouldBe(1);
+            viewModel.Viewport.ShouldBe(GraphViewport.Default);
+        });
 }

@@ -14,6 +14,8 @@ global using CommunityToolkit.Mvvm.Input;
 global using Erdmier.TagStudioTagEditor.Application.Common.Extensions;
 global using Erdmier.TagStudioTagEditor.Application.Common.Graphs;
 global using Erdmier.TagStudioTagEditor.Application.Features.Documents.LoadDemoGraph;
+global using Erdmier.TagStudioTagEditor.Application.Features.Documents.OpenGraph;
+global using Erdmier.TagStudioTagEditor.Application.Features.Documents.SaveGraph;
 global using Erdmier.TagStudioTagEditor.Application.Features.Layout.ArrangeGraph;
 global using Erdmier.TagStudioTagEditor.Domain.Layout;
 global using Erdmier.TagStudioTagEditor.Domain.Tags;
