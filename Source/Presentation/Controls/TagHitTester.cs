@@ -7,7 +7,6 @@ internal sealed class TagHitTester
 
     private readonly GraphScene    _scene;
     private readonly SpatialGrid   _grid = new(CellSize);
-    private readonly List<int>     _found = [];
 
     /// <summary>Indexes the tags of a scene.</summary>
     /// <param name="scene">The scene.</param>
@@ -31,11 +30,13 @@ internal sealed class TagHitTester
     /// <returns>The ID of the last tag, in <see cref="TagGraph.Tags" /> order, whose outline holds the point; <c>null</c> when there is none.</returns>
     public int? TagAt(Point2 graphPoint)
     {
-        _grid.Collect(graphPoint.X, graphPoint.Y, graphPoint.X, graphPoint.Y, -1, _found);
+        List<int> found = [];
 
-        for (int slot = _found.Count - 1; slot >= 0; slot--)
+        _grid.Collect(graphPoint.X, graphPoint.Y, graphPoint.X, graphPoint.Y, -1, found);
+
+        for (int slot = found.Count - 1; slot >= 0; slot--)
         {
-            Tag tag = _scene.Graph.Tags[_found[slot]];
+            Tag tag = _scene.Graph.Tags[found[slot]];
 
             if (TagOutline.Contains(graphPoint, _scene.Positions[tag.Id], _scene.Sizes[tag.Id], TagOutline.CornerOf(tag, _scene.Sizes[tag.Id]), 0))
             {

@@ -9,7 +9,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private readonly ISender _sender;
     private readonly ILogger<MainWindowViewModel> _logger;
 
-    /// <summary>Initialises the view model for the XAML designer; its commands do nothing.</summary>
+    /// <summary>Initialises the view model for the XAML designer, which never runs its commands.</summary>
     public MainWindowViewModel() : this(new GraphViewModel(), null!, Microsoft.Extensions.Logging.Abstractions.NullLogger<MainWindowViewModel>.Instance)
     {
     }

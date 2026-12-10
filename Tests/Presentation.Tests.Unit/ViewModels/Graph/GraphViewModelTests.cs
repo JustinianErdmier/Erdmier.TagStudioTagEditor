@@ -74,6 +74,7 @@ public sealed class GraphViewModelTests
 
             viewModel.Viewport.ShouldBe(GraphViewport.From(FitCalculator.Fit(new FitRequest(placed, scene.Sizes, 1000, 600))));
         });
+
     [ Fact ]
     public Task AnEditKeepsTheViewport()
         => HeadlessSession.RunAsync(async () =>
@@ -169,6 +170,27 @@ public sealed class GraphViewModelTests
         });
 
     [ Fact ]
+    public Task AZeroSizeDoesNotLoseTheFit()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            LayoutHarness harness = new();
+            GraphViewModel viewModel = new(harness.Coordinator);
+
+            // A minimised window reports no size at all.
+            await viewModel.ResizeCommand.ExecuteAsync(new Size(1000, 600));
+            await viewModel.ResizeCommand.ExecuteAsync(new Size(0, 0));
+
+            Task opening = viewModel.OpenAsync(Document(Alpha, Beta));
+
+            await harness.CompleteAsync(0);
+            await opening;
+
+            GraphScene scene = viewModel.Scene.ShouldNotBeNull();
+
+            viewModel.Viewport.ShouldBe(GraphViewport.From(FitCalculator.Fit(new FitRequest(scene.Positions, scene.Sizes, 1000, 600))));
+        });
+
+    [ Fact ]
     public Task AResizeDuringALongLayoutIsNotDropped()
         => HeadlessSession.RunAsync(async () =>
         {
@@ -184,4 +206,3 @@ public sealed class GraphViewModelTests
             harness.Runs[1].Request.CanvasHeight.ShouldBe(400);
         });
 }
-

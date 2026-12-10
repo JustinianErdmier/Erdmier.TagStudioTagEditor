@@ -13,11 +13,17 @@ public sealed partial class MainWindow : Window
         // an Alt-drag on the canvas would open the File menu and take the focus the moment Alt is let go.
         KeyDownEvent.AddClassHandler<MainWindow>((window, e) => window.OnAltDown(e), RoutingStrategies.Tunnel, handledEventsToo: true);
         KeyUpEvent.AddClassHandler<MainWindow>((window, e) => window.OnAltUp(e), RoutingStrategies.Tunnel, handledEventsToo: true);
-        PointerPressedEvent.AddClassHandler<MainWindow>((window, _) => window.OnPointerPressed(), RoutingStrategies.Tunnel, handledEventsToo: true);
+        PointerPressedEvent.AddClassHandler<MainWindow>((window, e) => window.OnPointerPress(e), RoutingStrategies.Tunnel, handledEventsToo: true);
     }
 
     /// <summary>Initialises the window from its XAML.</summary>
-    public MainWindow() => InitializeComponent();
+    public MainWindow()
+    {
+        InitializeComponent();
+
+        // Alt+Tab away: the window never sees Alt come up, so what it knew of Alt is let go.
+        Deactivated += (_, _) => ForgetAlt();
+    }
 
     private static bool IsAlt(KeyEventArgs e) => e.Key is Key.LeftAlt or Key.RightAlt;
 
@@ -30,9 +36,10 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void OnPointerPressed()
+    // Only a press that has Alt in it counts: after a lost Alt release, a later plain click is not an Alt-drag.
+    private void OnPointerPress(PointerPressedEventArgs e)
     {
-        if (_altIsDown)
+        if (_altIsDown && e.KeyModifiers.HasFlag(KeyModifiers.Alt))
         {
             _pointerPressedWithAlt = true;
         }
@@ -51,6 +58,11 @@ public sealed partial class MainWindow : Window
             e.Handled = true;
         }
 
+        ForgetAlt();
+    }
+
+    private void ForgetAlt()
+    {
         _altIsDown = false;
         _pointerPressedWithAlt = false;
     }

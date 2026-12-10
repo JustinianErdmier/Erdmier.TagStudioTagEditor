@@ -1002,6 +1002,77 @@ public sealed class LayoutCoordinatorTests
         });
 
     [ Fact ]
+    public Task AnEditMadeFromAnEditsSceneHandlerKeepsTheTagsTheFirstEditAffected()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            LayoutHarness harness = new();
+            TagGraph second = Graph(Alpha, Beta, Gamma);
+            TagGraph third = Graph(Alpha, Beta, Gamma, Delta);
+
+            await harness.Coordinator.ResizeAsync(1000, 600);
+            _ = harness.Coordinator.OpenAsync(Graph(Alpha, Beta), null);
+            await harness.CompleteAsync(0);
+
+            bool called = false;
+
+            harness.Coordinator.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(LayoutCoordinator.Scene) && !called && ReferenceEquals(harness.Coordinator.Scene?.Graph, second))
+                {
+                    called = true;
+                    _ = harness.Coordinator.EditAsync(third);
+                }
+            };
+
+            _ = harness.Coordinator.EditAsync(second);
+
+            harness.Runs.Count.ShouldBe(2);
+
+            IReadOnlySet<int> affected = harness.Runs[1].Request.Affected.ShouldNotBeNull();
+
+            affected.ShouldContain(Gamma.Id);
+            affected.ShouldContain(Delta.Id);
+        });
+
+    [ Fact ]
+    public Task AnEditThatChangesNothingMadeFromAnEditsSceneHandlerStillLaysOut()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            LayoutHarness harness = new();
+            TagGraph second = Graph(Alpha, Beta, Gamma);
+
+            // The same layout inputs as the second, in another graph: an alias does not change what a layout depends on.
+            TagGraph third = Graph(Alpha, Beta, Gamma with { Aliases = [ "Third" ] });
+
+            await harness.Coordinator.ResizeAsync(1000, 600);
+            _ = harness.Coordinator.OpenAsync(Graph(Alpha, Beta), null);
+            await harness.CompleteAsync(0);
+
+            bool called = false;
+
+            harness.Coordinator.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(LayoutCoordinator.Scene) && !called && ReferenceEquals(harness.Coordinator.Scene?.Graph, second))
+                {
+                    called = true;
+                    _ = harness.Coordinator.EditAsync(third);
+                }
+            };
+
+            _ = harness.Coordinator.EditAsync(second);
+
+            called.ShouldBeTrue();
+            harness.Runs.Count.ShouldBe(2);
+            harness.Runs[1].Request.Graph.ShouldBeSameAs(third);
+            harness.Runs[1].Token.IsCancellationRequested.ShouldBeFalse();
+
+            await harness.CompleteAsync(1);
+
+            harness.Coordinator.Scene!.Graph.ShouldBeSameAs(third);
+            harness.Coordinator.Scene.Positions.Count.ShouldBe(3);
+        });
+
+    [ Fact ]
     public Task ACloseMadeFromAnEditsSceneHandlerStartsNoLayout()
         => HeadlessSession.RunAsync(async () =>
         {
@@ -1024,5 +1095,5 @@ public sealed class LayoutCoordinatorTests
 
             harness.Coordinator.Scene.ShouldBeNull();
             harness.Runs.Count.ShouldBe(1);
-        });}
-
+        });
+}

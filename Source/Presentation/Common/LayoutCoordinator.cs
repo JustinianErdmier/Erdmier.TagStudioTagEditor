@@ -155,16 +155,16 @@ public sealed partial class LayoutCoordinator(ISender sender, ILabelMeasurer mea
             }
         }
 
+        // The run is owed before the scene is published, so a handler that edits again finds it and builds on it; it is sent only if the handler left it owed.
+        LayoutRun run = warm ? new LayoutRun(Kind, true, fit, affected, new CancellationTokenSource()) : new LayoutRun(Kind, false, fit, null, HasSize ? new CancellationTokenSource() : null);
+
+        SetPending(run);
+
         Scene = edited;
 
-        // What was worked out above is for this graph. A handler of the scene that closed, opened or edited has made another the current one, and has started its own layout.
-        if (!ReferenceEquals(_graph, graph) || _signature != signature)
-        {
-            return Task.CompletedTask;
-        }
-
-        return warm ? Start(new LayoutRun(Kind, true, fit, affected, new CancellationTokenSource())) : LayOutFresh(fit);
+        return Send(run);
     }
+
     /// <summary>Changes the layout, or runs the current one again, and fits the result.</summary>
     /// <param name="kind">The layout to use.</param>
     /// <returns>
@@ -261,7 +261,13 @@ public sealed partial class LayoutCoordinator(ISender sender, ILabelMeasurer mea
     {
         SetPending(run);
 
-        if (run.Cancellation is null)
+        return Send(run);
+    }
+
+    // Sends the run, built from the graph and sizes now current, unless it has been superseded or is waiting for a canvas size.
+    private Task Send(LayoutRun run)
+    {
+        if (run.Cancellation is null || !ReferenceEquals(_pending, run))
         {
             return Task.CompletedTask;
         }

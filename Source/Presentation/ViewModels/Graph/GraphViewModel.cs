@@ -116,7 +116,11 @@ public sealed partial class GraphViewModel : ViewModelBase
     [ RelayCommand(AllowConcurrentExecutions = true) ]
     private async Task ResizeAsync(Size size)
     {
-        _size = size;
+        // A minimised window reports no size; the last real one is kept for a fit.
+        if (size.Width >= 1 && size.Height >= 1)
+        {
+            _size = size;
+        }
 
         await _coordinator.ResizeAsync(size.Width, size.Height);
     }

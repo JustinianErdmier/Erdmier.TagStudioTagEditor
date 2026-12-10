@@ -27,7 +27,21 @@ public sealed class LinkPathTests
     [ Fact ]
     public void TagsLessThanAPixelApartHaveNoPath()
     {
-        GraphScene scene = SceneFactory.Create(new Dictionary<int, Point2> { [ 1 ] = new(0, 0), [ 2 ] = new(0.5, 0) }, [ Link ]);
+        // The route leaves both tags well behind and comes back, so only the distance between the ends can rule the link out.
+        GraphScene scene = SceneFactory.Create(
+            new Dictionary<int, Point2> { [ 1 ] = new(0, 0), [ 2 ] = new(0.5, 0) },
+            [ Link ],
+            routes: new Dictionary<TagLink, IReadOnlyList<Point2>> { [ Link ] = [ new Point2(0, 200) ] });
+
+        LinkPath.Create(scene, Link).ShouldBeNull();
+    }
+
+    [ Fact ]
+    public void AMissingSizeHasNoPath()
+    {
+        GraphScene scene = SceneFactory.Create(new Dictionary<int, Point2> { [ 1 ] = new(0, 0), [ 2 ] = new(300, 0) }, [ Link ]);
+
+        scene = scene with { Sizes = scene.Sizes.Where(size => size.Key != 2).ToDictionary() };
 
         LinkPath.Create(scene, Link).ShouldBeNull();
     }
@@ -50,6 +64,41 @@ public sealed class LinkPathTests
         Point2   arrowBase = path.PointAt(path.ArrowBase(11));
 
         Math.Sqrt(Math.Pow(arrowBase.X - tip.X, 2) + Math.Pow(arrowBase.Y - tip.Y, 2)).ShouldBe(11, 0.05);
+    }
+
+    [ Fact ]
+    public void TheArrowBaseOfARoutedLinkIsItsLengthFromTheTip()
+    {
+        GraphScene scene = SceneFactory.Create(
+            new Dictionary<int, Point2> { [ 1 ] = new(0, 0), [ 2 ] = new(300, 0) },
+            [ Link ],
+            routes: new Dictionary<TagLink, IReadOnlyList<Point2>> { [ Link ] = [ new Point2(150, 120) ] });
+
+        LinkPath path = LinkPath.Create(scene, Link).ShouldNotBeNull();
+        Point2   tip = path.PointAt(path.End);
+        Point2   arrowBase = path.PointAt(path.ArrowBase(11));
+
+        Math.Sqrt(Math.Pow(arrowBase.X - tip.X, 2) + Math.Pow(arrowBase.Y - tip.Y, 2)).ShouldBe(11, 0.05);
+    }
+
+    [ Fact ]
+    public void TheArrowBaseReachesTheLastPartialStepDownToTheStart()
+    {
+        GraphScene scene = SceneFactory.Create(new Dictionary<int, Point2> { [ 1 ] = new(0, 0), [ 2 ] = new(300, 0) }, [ Link ]);
+
+        LinkPath path = LinkPath.Create(scene, Link).ShouldNotBeNull();
+        Point2   tip = path.PointAt(path.End);
+        Point2   start = path.PointAt(path.Start);
+
+        // Just under the whole visible length: the answer lies between the start and the last whole step before it.
+        double length = Math.Sqrt(Math.Pow(start.X - tip.X, 2) + Math.Pow(start.Y - tip.Y, 2)) - 0.3;
+        double u = path.ArrowBase(length);
+
+        u.ShouldBeGreaterThan(path.Start);
+
+        Point2 arrowBase = path.PointAt(u);
+
+        Math.Sqrt(Math.Pow(arrowBase.X - tip.X, 2) + Math.Pow(arrowBase.Y - tip.Y, 2)).ShouldBe(length, 0.05);
     }
 
     [ Fact ]

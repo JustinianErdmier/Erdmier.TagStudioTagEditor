@@ -72,8 +72,11 @@ internal sealed class LinkPath
 
         double near = End;
 
-        for (double u = End - ArrowStep; u > Start; u -= ArrowStep)
+        for (double u = End; u > Start;)
         {
+            // The last step is the partial one that ends on the start.
+            u = Math.Max(Start, u - ArrowStep);
+
             if (DistanceFrom(tip, PointAt(u)) >= length)
             {
                 // The coarse step overshoots by up to a step: bisect between the last point that was too near and this one.
