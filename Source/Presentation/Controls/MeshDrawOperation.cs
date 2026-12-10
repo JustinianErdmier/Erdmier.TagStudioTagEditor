@@ -10,6 +10,17 @@ namespace Erdmier.TagStudioTagEditor.Presentation.Controls;
 /// <param name="mesh">The mesh, with a share for this to release.</param>
 internal sealed class MeshDrawOperation(Rect bounds, Mesh mesh) : ICustomDrawOperation
 {
+    private const double DashShare = DrawingPens.LinkDashOn / (DrawingPens.LinkDashOn + DrawingPens.LinkDashOff);
+    private const double HalfPixel = 0.5 / (DrawingPens.LinkDashOn + DrawingPens.LinkDashOff);
+
+    // One dash and the gap after it, each end fading over a pixel. The GPU repeats it along a line, where a shape for every dash would take most of a second to build.
+    private static readonly SKShader Dashes = SKShader.CreateLinearGradient(
+        new SKPoint(0, 0),
+        new SKPoint(1, 0),
+        [ SKColors.White.WithAlpha(128), SKColors.White, SKColors.White, SKColors.White.WithAlpha(0), SKColors.White.WithAlpha(0), SKColors.White.WithAlpha(128) ],
+        [ 0, (float) HalfPixel, (float) (DashShare - HalfPixel), (float) (DashShare + HalfPixel), (float) (1 - HalfPixel), 1 ],
+        SKShaderTileMode.Repeat);
+
     /// <inheritdoc />
     public Rect Bounds => bounds;
 
@@ -21,7 +32,7 @@ internal sealed class MeshDrawOperation(Rect bounds, Mesh mesh) : ICustomDrawOpe
     {
         if (context.TryGetFeature<ISkiaSharpApiLeaseFeature>() is not { } skia)
         {
-            return;
+            throw new InvalidOperationException("The graph is drawn with Skia, and this renderer does not use it.");
         }
 
         using ISkiaSharpApiLease lease = skia.Lease();
@@ -30,9 +41,10 @@ internal sealed class MeshDrawOperation(Rect bounds, Mesh mesh) : ICustomDrawOpe
         // Multiplied by the mesh's own colours, so white at the canvas's opacity.
         paint.Color = SKColors.White.WithAlpha((byte) Math.Round(255 * lease.CurrentOpacity));
 
-        foreach (SKVertices part in mesh.Parts)
+        foreach ((SKVertices vertices, bool dashed) in mesh.Parts)
         {
-            lease.SkCanvas.DrawVertices(part, SKBlendMode.Modulate, paint);
+            paint.Shader = dashed ? Dashes : null;
+            lease.SkCanvas.DrawVertices(vertices, SKBlendMode.Modulate, paint);
         }
     }
 

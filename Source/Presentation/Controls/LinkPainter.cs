@@ -9,15 +9,14 @@ internal sealed class LinkPainter(GraphPalette palette)
     // How far past the visible area the mesh goes, in screen pixels: how far a pan can go before it is built again.
     private const double MarginInPixels = 500;
 
-    private Mesh?                     _mesh;
-    private IReadOnlyList<DrawnLink>? _links;
-    private GraphHighlight?           _highlight;
-    private double                    _pixel;
-    private Rect                      _area;
+    private Mesh?           _mesh;
+    private GraphHighlight? _highlight;
+    private double          _pixel;
+    private Rect            _area;
 
     /// <summary>Draws the links that are in view.</summary>
     /// <param name="context">The drawing context, already transformed by the viewport.</param>
-    /// <param name="links">The links.</param>
+    /// <param name="links">The links: a new scene's come with a new highlight, so that the mesh is built again.</param>
     /// <param name="pens">The pens for the zoom.</param>
     /// <param name="highlight">What is selected and hovered.</param>
     /// <param name="visible">The visible area, in graph coordinates.</param>
@@ -26,9 +25,8 @@ internal sealed class LinkPainter(GraphPalette palette)
     {
         bool sameZoom = pixel == _pixel;
 
-        if (_mesh is null || links != _links || highlight != _highlight || !sameZoom || !_area.Contains(visible))
+        if (_mesh is null || highlight != _highlight || !sameZoom || !_area.Contains(visible))
         {
-            _links = links;
             _highlight = highlight;
             _pixel = pixel;
 
@@ -44,7 +42,10 @@ internal sealed class LinkPainter(GraphPalette palette)
 
     private Mesh Build(IReadOnlyList<DrawnLink> links, DrawingPens pens, GraphHighlight highlight, Rect reach, double pixel)
     {
-        MeshBuilder builder = new(pixel);
+        MeshBuilder builder = new(pixel, reach);
+
+        // Dashed lines need parts of their own, so they wait until the end.
+        List<(DrawnLink Link, ImmutablePen Pen)> dashed = [];
 
         foreach (DrawnLink link in links)
         {
@@ -56,12 +57,27 @@ internal sealed class LinkPainter(GraphPalette palette)
             LinkState state = highlight.StateOf(link.Link);
 
             link.Prepare(pens.Zoom, palette.ShowsArrow(state));
-            builder.AddLine(link.Line, pens.Link(state, link.IsDisambiguating));
+
+            ImmutablePen pen = pens.Link(state, link.IsDisambiguating);
+
+            if (link.IsDisambiguating)
+            {
+                dashed.Add((link, pen));
+            }
+            else
+            {
+                builder.AddLine(link.Line, pen);
+            }
 
             if (link.Arrow is [ var tip, var left, var right ])
             {
                 builder.AddTriangle(tip, left, right, palette.ArrowBrush(state));
             }
+        }
+
+        foreach ((DrawnLink link, ImmutablePen pen) in dashed)
+        {
+            builder.AddLine(link.Line, pen);
         }
 
         return builder.Build();

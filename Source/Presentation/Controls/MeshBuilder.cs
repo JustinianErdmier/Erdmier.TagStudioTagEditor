@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 using SkiaSharp;
 
 namespace Erdmier.TagStudioTagEditor.Presentation.Controls;
@@ -7,35 +9,48 @@ namespace Erdmier.TagStudioTagEditor.Presentation.Controls;
 ///     mesh straight to the GPU. A mesh is not antialiased, so each shape has a rim one pixel wide that fades to nothing.
 /// </summary>
 /// <param name="pixel">The size of a device pixel, in graph units.</param>
-internal sealed class MeshBuilder(double pixel)
+/// <param name="reach">The area the mesh is for, in graph units: a line is left out where it is outside.</param>
+internal sealed class MeshBuilder(double pixel, Rect reach)
 {
-    // An index is 16 bits, so a part has at most 65,536 corners; this size also keeps its arrays off the large object heap.
+    // A part this size keeps its arrays off the large object heap.
     private const int PartSize = 4000;
 
-    // Fade, solid, solid, fade.
-    private const int CornersAcross = 4;
+    // An index is 16 bits, so a part has at most 65,536 corners. This leaves room for the rows that end a line.
+    private const int LargestPart = 65000;
 
-    private readonly double           _half = pixel / 2;
-    private readonly List<SKVertices> _parts = [];
-    private readonly List<SKPoint>    _points = new(PartSize);
-    private readonly List<SKColor>    _colours = new(PartSize);
-    private readonly List<ushort>     _indices = new(PartSize * 5);
+    // A line up to this wide, in pixels, has no solid middle worth a corner of its own.
+    private const double Narrow = 1.3;
 
-    // The line being added, and how far along it each of its points is.
+    // The cosine of the turn beyond which a bend is too sharp for a mitre.
+    private const double SharpTurn = 0.5;
+
+    private readonly double                                   _half = pixel / 2;
+    private readonly List<(SKVertices Vertices, bool Dashed)> _parts = [];
+    private readonly List<SKPoint>                            _points = new(PartSize);
+    private readonly List<SKColor>                            _colours = new(PartSize);
+    private readonly List<ushort>                             _indices = new(PartSize * 5);
+
+    // How many dashes along its line each point is, from 0.
+    private readonly List<SKPoint> _dashes = new(PartSize);
+
+    // The line being added.
     private readonly List<Point2> _line = [];
-    private readonly List<double> _distances = [];
 
-    /// <summary>Adds a line.</summary>
+    private bool _dashed;
+
+    /// <summary>Adds the parts of a line that are in reach.</summary>
     /// <param name="points">Points along it, close enough to look like its curve.</param>
     /// <param name="pen">The colour, width and dashes.</param>
     public void AddLine(IReadOnlyList<Point2> points, ImmutablePen pen)
     {
         _line.Clear();
-        _distances.Clear();
 
         foreach (Point2 point in points)
         {
-            Keep(point);
+            if (_line.Count == 0 || point != _line[ ^1 ])
+            {
+                _line.Add(point);
+            }
         }
 
         if (_line.Count < 2)
@@ -43,26 +58,13 @@ internal sealed class MeshBuilder(double pixel)
             return;
         }
 
-        SKColor colour = ColourOf(pen.Brush);
-        double  length = _distances[ ^1 ];
+        double[] dashes = [ ..pen.DashStyle?.Dashes ?? [] ];
 
-        if (pen.DashStyle?.Dashes is not { Count: 2 } dashes)
-        {
-            AddPiece(0, length, pen.Thickness, colour);
-
-            return;
-        }
-
-        double on = dashes[ 0 ] * pen.Thickness;
-        double period = on + dashes[ 1 ] * pen.Thickness;
-
-        for (double from = 0; from < length; from += period)
-        {
-            AddPiece(from, Math.Min(from + on, length), pen.Thickness, colour);
-        }
+        Start(dashes.Length > 0);
+        AddRows(pen.Thickness, dashes.Sum() * pen.Thickness, ColourOf(pen.Brush));
     }
 
-    /// <summary>Adds a filled triangle.</summary>
+    /// <summary>Adds a filled triangle, which is never dashed.</summary>
     /// <param name="a">A corner.</param>
     /// <param name="b">A corner.</param>
     /// <param name="c">A corner.</param>
@@ -71,7 +73,7 @@ internal sealed class MeshBuilder(double pixel)
     {
         SKColor colour = ColourOf(brush);
 
-        EndFullPart();
+        Start(false);
 
         int first = _points.Count;
 
@@ -105,94 +107,145 @@ internal sealed class MeshBuilder(double pixel)
 
     private static double Distance(Point2 a, Point2 b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
 
-    private static Point2 Between(Point2 a, Point2 b, double share) => new(a.X + (b.X - a.X) * share, a.Y + (b.Y - a.Y) * share);
-
-    // Adds a point of the line, unless it is the same as the last.
-    private void Keep(Point2 point)
+    // Adds the line as rows of corners across it, each joined to the one before. Its two ends fade over a pixel, as its sides do.
+    private void AddRows(double width, double dashPeriod, SKColor colour)
     {
-        double step = _line.Count == 0 ? 0 : Distance(_line[ ^1 ], point);
+        // Fade, solid, fade for a narrow line; fade, solid, solid, fade for others. Either way the line covers its width.
+        bool   narrow = width <= Narrow * pixel;
+        int    corners = narrow ? 3 : 4;
+        double core = narrow ? 0 : width / 2 - _half;
+        double rim = narrow ? width : width / 2 + _half;
 
-        if (_line.Count == 0 || step > 0)
+        SKColor clear = colour.WithAlpha(0);
+
+        int    last = _line.Count - 2;
+        double travelled = 0;
+        bool   joins = false;
+        Vector next = Direction(0, out double nextLength);
+
+        for (int i = 0; i <= last; i++)
         {
-            _distances.Add(_line.Count == 0 ? 0 : _distances[ ^1 ] + step);
-            _line.Add(point);
+            Point2 from = _line[ i ];
+            Vector along = next;
+            double length = nextLength;
+            double fade = Math.Min(_half, length / 2);
+
+            if (i < last)
+            {
+                next = Direction(i + 1, out nextLength);
+            }
+
+            // A line long enough to fill a part on its own.
+            if (_points.Count >= LargestPart)
+            {
+                EndPart();
+
+                joins = false;
+            }
+
+            if (!InReach(from, _line[ i + 1 ]))
+            {
+                joins = false;
+            }
+            else
+            {
+                if (i == 0)
+                {
+                    AddRow(-_half, along, 0);
+                    AddRow(fade, along, colour.Alpha);
+                }
+                else if (!joins)
+                {
+                    AddRow(0, along, colour.Alpha);
+                }
+
+                if (i == last)
+                {
+                    AddRow(length - fade, along, colour.Alpha);
+                    AddRow(length + _half, along, 0);
+                }
+                else
+                {
+                    // At a bend, the row stands half-way between the two pieces' directions, and is longer so that both keep their width.
+                    double turn = along.X * next.X + along.Y * next.Y;
+
+                    AddRow(length, turn > SharpTurn ? (along + next) / (1 + turn) : along, colour.Alpha);
+                }
+            }
+
+            travelled += length;
+
+            continue;
+
+            void AddRow(double distance, Vector across, byte alpha)
+            {
+                double x = from.X + along.X * distance;
+                double y = from.Y + along.Y * distance;
+
+                int first = _points.Count;
+
+                CollectionsMarshal.SetCount(_points, first + corners);
+                CollectionsMarshal.SetCount(_colours, first + corners);
+
+                Span<SKPoint> points = CollectionsMarshal.AsSpan(_points)[ first.. ];
+                Span<SKColor> colours = CollectionsMarshal.AsSpan(_colours)[ first.. ];
+
+                points[ 0 ] = new SKPoint((float) (x - across.Y * rim), (float) (y + across.X * rim));
+                points[ 1 ] = new SKPoint((float) (x - across.Y * core), (float) (y + across.X * core));
+                points[ ^2 ] = new SKPoint((float) (x + across.Y * core), (float) (y - across.X * core));
+                points[ ^1 ] = new SKPoint((float) (x + across.Y * rim), (float) (y - across.X * rim));
+
+                colours[ 0 ] = colours[ ^1 ] = clear;
+                colours[ 1 ] = colours[ ^2 ] = colour.WithAlpha(alpha);
+
+                if (_dashed)
+                {
+                    float dash = (float) ((travelled + distance) / dashPeriod);
+
+                    // The second number only spreads the corners out: Skia leaves out a triangle that has no area in its texture.
+                    for (int corner = 0; corner < corners; corner++)
+                    {
+                        _dashes.Add(new SKPoint(dash, corner));
+                    }
+                }
+
+                if (joins)
+                {
+                    int count = _indices.Count;
+
+                    CollectionsMarshal.SetCount(_indices, count + 6 * (corners - 1));
+
+                    Span<ushort> indices = CollectionsMarshal.AsSpan(_indices)[ count.. ];
+
+                    // Two triangles between each pair of corners in the last row and the same pair in this one.
+                    for (int corner = 0; corner < corners - 1; corner++)
+                    {
+                        Span<ushort> pair = indices.Slice(6 * corner, 6);
+
+                        pair[ 0 ] = checked((ushort) (first - corners + corner));
+                        pair[ 1 ] = pair[ 3 ] = checked((ushort) (first - corners + corner + 1));
+                        pair[ 2 ] = pair[ 5 ] = checked((ushort) (first + corner));
+                        pair[ 4 ] = checked((ushort) (first + corner + 1));
+                    }
+                }
+
+                joins = true;
+            }
         }
     }
 
-    // Adds the part of the line between two distances along it. Its two ends fade over a pixel, as its sides do.
-    private void AddPiece(double from, double to, double width, SKColor colour)
+    private Vector Direction(int piece, out double length)
     {
-        EndFullPart();
+        Point2 from = _line[ piece ];
+        Point2 to = _line[ piece + 1 ];
 
-        double fade = Math.Min(_half, (to - from) / 2);
-        int    i = 0;
+        length = Distance(from, to);
 
-        Cut(from - _half, 0, joins: false);
-        Cut(from + fade, colour.Alpha, joins: true);
-
-        while (i < _line.Count - 2 && _distances[ i + 1 ] < to - fade)
-        {
-            if (_distances[ i + 1 ] > from + fade)
-            {
-                Cut(_distances[ i + 1 ], colour.Alpha, joins: true);
-            }
-
-            i++;
-        }
-
-        Cut(to - fade, colour.Alpha, joins: true);
-        Cut(to + _half, 0, joins: true);
-
-        return;
-
-        // One row of corners across the line, joined to the row before.
-        void Cut(double distance, byte alpha, bool joins)
-        {
-            while (i < _line.Count - 2 && _distances[ i + 1 ] < distance)
-            {
-                i++;
-            }
-
-            // At a bend, the row stands half-way between the two pieces' directions.
-            bool   bend = i < _line.Count - 2 && _distances[ i + 1 ] == distance;
-            Point2 before = _line[ i ];
-            Point2 after = _line[ i + 1 ];
-            Point2 at = Between(before, after, (distance - _distances[ i ]) / (_distances[ i + 1 ] - _distances[ i ]));
-
-            double dx = (after.X - before.X) / (_distances[ i + 1 ] - _distances[ i ]);
-            double dy = (after.Y - before.Y) / (_distances[ i + 1 ] - _distances[ i ]);
-
-            if (bend)
-            {
-                double reach = _distances[ i + 2 ] - _distances[ i + 1 ];
-
-                dx += (_line[ i + 2 ].X - after.X) / reach;
-                dy += (_line[ i + 2 ].Y - after.Y) / reach;
-
-                double length = Math.Sqrt(dx * dx + dy * dy);
-
-                (dx, dy) = length == 0 ? (0, 0) : (dx / length, dy / length);
-            }
-
-            SKColor solid = colour.WithAlpha(alpha);
-            SKColor clear = colour.WithAlpha(0);
-
-            double core = Math.Max(0, width / 2 - _half);
-            double rim = width / 2 + _half;
-            int    first = _points.Count;
-
-            AddPoint(at.X - dy * rim, at.Y + dx * rim, clear);
-            AddPoint(at.X - dy * core, at.Y + dx * core, solid);
-            AddPoint(at.X + dy * core, at.Y - dx * core, solid);
-            AddPoint(at.X + dy * rim, at.Y - dx * rim, clear);
-
-            for (int corner = first; joins && corner < first + CornersAcross - 1; corner++)
-            {
-                AddIndices(corner - CornersAcross, corner - CornersAcross + 1, corner);
-                AddIndices(corner - CornersAcross + 1, corner + 1, corner);
-            }
-        }
+        return new Vector((to.X - from.X) / length, (to.Y - from.Y) / length);
     }
+
+    private bool InReach(Point2 a, Point2 b)
+        => Math.Max(a.X, b.X) >= reach.Left && Math.Min(a.X, b.X) <= reach.Right && Math.Max(a.Y, b.Y) >= reach.Top && Math.Min(a.Y, b.Y) <= reach.Bottom;
 
     // Moves a corner in and out along the line that halves it, so that both its edges move by half a pixel.
     private void AddCorner(Point2 corner, Point2 next, Point2 previous, SKColor colour)
@@ -235,12 +288,15 @@ internal sealed class MeshBuilder(double pixel)
         _indices.Add((ushort) c);
     }
 
-    private void EndFullPart()
+    // Starts a shape, in a new part if this one is full or of the other kind.
+    private void Start(bool dashed)
     {
-        if (_points.Count >= PartSize)
+        if (_points.Count >= PartSize || dashed != _dashed)
         {
             EndPart();
         }
+
+        _dashed = dashed;
     }
 
     private void EndPart()
@@ -250,8 +306,9 @@ internal sealed class MeshBuilder(double pixel)
             return;
         }
 
-        _parts.Add(SKVertices.CreateCopy(SKVertexMode.Triangles, _points.ToArray(), null, _colours.ToArray(), _indices.ToArray()));
+        _parts.Add((SKVertices.CreateCopy(SKVertexMode.Triangles, _points.ToArray(), _dashed ? _dashes.ToArray() : null, _colours.ToArray(), _indices.ToArray()), _dashed));
         _points.Clear();
+        _dashes.Clear();
         _colours.Clear();
         _indices.Clear();
     }

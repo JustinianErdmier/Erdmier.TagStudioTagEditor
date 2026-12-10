@@ -10,6 +10,7 @@ internal sealed class TagPainter(GraphPalette palette)
 
     private IReadOnlyList<DrawnTag>?  _tags;
     private GraphHighlight?           _highlight;
+    private bool                      _dims;
     private IReadOnlyList<LabelBatch> _dimmedLabels = [];
     private IReadOnlyList<LabelBatch> _labels = [];
 
@@ -21,16 +22,27 @@ internal sealed class TagPainter(GraphPalette palette)
     /// <param name="visible">The visible area, in graph coordinates.</param>
     public void Paint(DrawingContext context, IReadOnlyList<DrawnTag> tags, DrawingPens pens, GraphHighlight highlight, Rect visible)
     {
-        if (tags != _tags || highlight != _highlight)
+        bool dims = highlight.SelectedId is not null;
+
+        // With nothing dimmed before or now, as when the pointer moves from tag to tag, every label stays where it is.
+        if (tags != _tags || (highlight != _highlight && (dims || _dims)))
         {
             _tags = tags;
             _highlight = highlight;
+            _dims = dims;
+
+            foreach (LabelBatch batch in _dimmedLabels.Concat(_labels))
+            {
+                batch.Dispose();
+            }
+
             _dimmedLabels = LabelBatch.Gather(tags.Where(tag => highlight.IsDimmed(tag.Id)));
             _labels = LabelBatch.Gather(tags.Where(tag => !highlight.IsDimmed(tag.Id)));
         }
 
-        // Layouts keep tags apart, so drawing them out of order, or a label after a later tag, shows no overlap wrongly.
-        if (highlight.SelectedId is not null)
+        // Labels come after every tag, so a glow shines under its neighbours' labels, where tag by tag it would cover those of earlier tags. Layouts keep the tags
+        // themselves apart, so drawing them out of order, or a label after a later tag, shows nothing else differently.
+        if (dims)
         {
             // One opacity layer for the lot, rather than one per tag.
             using (context.PushOpacity(DimmedOpacity))

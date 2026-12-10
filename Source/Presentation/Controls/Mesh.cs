@@ -6,13 +6,13 @@ namespace Erdmier.TagStudioTagEditor.Presentation.Controls;
 ///     Coloured triangles in Skia's memory. Whoever keeps or draws a mesh shares it: the UI thread makes one and the render thread may still be drawing it when the next takes its
 ///     place, so the last to let go frees it.
 /// </summary>
-/// <param name="parts">The triangles, in drawing order.</param>
-internal sealed class Mesh(IReadOnlyList<SKVertices> parts)
+/// <param name="parts">The triangles, in drawing order, and whether each part is dashed.</param>
+internal sealed class Mesh(IReadOnlyList<(SKVertices Vertices, bool Dashed)> parts)
 {
     private int _holders = 1;
 
-    /// <summary>The triangles, in drawing order.</summary>
-    public IReadOnlyList<SKVertices> Parts => parts;
+    /// <summary>The triangles, in drawing order, and whether each part is dashed: its texture runs from 0 to 1 over a dash and the gap after it.</summary>
+    public IReadOnlyList<(SKVertices Vertices, bool Dashed)> Parts => parts;
 
     /// <summary>Takes a share of the mesh. Its maker already has one.</summary>
     /// <returns>The mesh.</returns>
@@ -31,9 +31,9 @@ internal sealed class Mesh(IReadOnlyList<SKVertices> parts)
             return;
         }
 
-        foreach (SKVertices part in parts)
+        foreach ((SKVertices vertices, _) in parts)
         {
-            part.Dispose();
+            vertices.Dispose();
         }
     }
 }

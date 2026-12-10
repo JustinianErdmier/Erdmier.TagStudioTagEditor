@@ -11,10 +11,14 @@ internal sealed class DrawnLink
 
     private const int StepsPerSpan = 28;
 
+    // However large a span is on the screen, this many steps leave no corner that shows.
+    private const int MaximumSteps = 28;
+
     // How far the line may stray from the curve, in screen pixels.
-    private const double Tolerance = 0.2;
+    private const double Tolerance = 0.3;
 
     private readonly IReadOnlyList<Point2>? _route;
+    private readonly List<Point2>           _line = [];
 
     private double _zoom = double.NaN;
     private bool   _hasArrow;
@@ -51,7 +55,7 @@ internal sealed class DrawnLink
     public Rect Bounds { get; }
 
     /// <summary>Points along the line, once <see cref="Prepare" /> has worked it out; empty when it is too short to show.</summary>
-    public IReadOnlyList<Point2> Line { get; private set; } = [];
+    public IReadOnlyList<Point2> Line => _line;
 
     /// <summary>The arrowhead's tip and its other two corners, once <see cref="Prepare" /> has worked it out; empty when the link has none.</summary>
     public IReadOnlyList<Point2> Arrow { get; private set; } = [];
@@ -74,7 +78,13 @@ internal sealed class DrawnLink
         double baseU = withArrow ? Path.ArrowBase(length) : end;
         double lineEnd = withArrow ? baseU + (end - baseU) * ArrowOverlap : end;
 
-        Line = lineEnd > Path.Start ? BuildLine(Path.Start, lineEnd, Tolerance / zoom) : [];
+        _line.Clear();
+
+        if (lineEnd > Path.Start)
+        {
+            BuildLine(Path.Start, lineEnd, Tolerance / zoom);
+        }
+
         Arrow = withArrow ? BuildArrow(baseU, end, length) : [];
     }
 
@@ -117,57 +127,55 @@ internal sealed class DrawnLink
         return new Rect(left, top, Math.Max(a.X, Math.Max(b.X, c.X)) - left, Math.Max(a.Y, Math.Max(b.Y, c.Y)) - top);
     }
 
-    private IReadOnlyList<Point2> BuildLine(double from, double to, double tolerance)
+    // Each span, between one waypoint and the next, is a curve of its own.
+    private void BuildLine(double from, double to, double tolerance)
     {
-        bool routed = _route is { Count: > 0 };
+        int spans = (_route?.Count ?? 0) + 1;
 
-        // A link with no route is one quadratic curve, and n steps bring the line n² times nearer to it. How near one step is, its middle tells.
-        int steps = routed
-            ? StepsPerSpan * (_route!.Count + 1)
-            : Math.Max(1, (int) Math.Ceiling(Math.Sqrt(Stray(Path!.PointAt((from + to) / 2), Path.PointAt(from), Path.PointAt(to)) / tolerance)));
+        _line.Add(Path!.PointAt(from));
 
-        Point2[] points = new Point2[ steps + 1 ];
-
-        for (int i = 0; i <= steps; i++)
+        for (int span = 0; span < spans; span++)
         {
-            points[ i ] = Path!.PointAt(from + (to - from) * i / steps);
-        }
+            double start = Math.Max(from, (double) span / spans);
+            double end = Math.Min(to, (span + 1.0) / spans);
 
-        return routed ? Simplified(points, tolerance) : points;
-    }
-
-    // A spline runs nearly straight between most waypoints, where it needs few points.
-    private static List<Point2> Simplified(Point2[] points, double tolerance)
-    {
-        List<Point2> result = [ points[ 0 ] ];
-
-        int kept = 0;
-
-        for (int i = 2; i < points.Length; i++)
-        {
-            Point2 start = points[ kept ];
-            Point2 end = points[ i ];
-
-            if (points[ (kept + 1)..i ].Any(point => Stray(point, start, end) > tolerance))
+            if (end > start)
             {
-                kept = i - 1;
-                result.Add(points[ kept ]);
+                AddSpan(start, end, tolerance);
             }
         }
-
-        result.Add(points[ ^1 ]);
-
-        return result;
     }
 
-    // How far a point lies from the straight line through two others.
-    private static double Stray(Point2 point, Point2 a, Point2 b)
+    // Adds the points of a span after its first. A span is at most a cubic, so four points along it give all the others (Newton's forward differences), sooner than
+    // working each one out from the route.
+    private void AddSpan(double from, double to, double tolerance)
     {
-        double dx = b.X - a.X;
-        double dy = b.Y - a.Y;
-        double length = Math.Sqrt(dx * dx + dy * dy);
+        Point2 a = Path!.PointAt(from);
+        Point2 b = Path.PointAt(from + (to - from) / 3);
+        Point2 c = Path.PointAt(from + (to - from) * 2 / 3);
+        Point2 d = Path.PointAt(to);
 
-        return length == 0 ? 0 : Math.Abs(dx * (point.Y - a.Y) - dy * (point.X - a.X)) / length;
+        Point2 first = Minus(b, a);
+        Point2 second = Minus(Minus(c, b), first);
+        Point2 third = Minus(Minus(Minus(d, c), Minus(c, b)), second);
+
+        // A straight step strays from a curve by at most an eighth of the curve's second derivative, and n steps by n² times less. A cubic's is greatest at one of its ends.
+        double bend = 9 * Math.Max(Length(Minus(second, third)), Length(new Point2(second.X + 2 * third.X, second.Y + 2 * third.Y)));
+        int    steps = Math.Clamp((int) Math.Ceiling(Math.Sqrt(bend / (8 * tolerance))), 1, MaximumSteps);
+
+        for (int i = 1; i <= steps; i++)
+        {
+            double t = 3.0 * i / steps;
+            double t2 = t * (t - 1) / 2;
+            double t3 = t2 * (t - 2) / 3;
+
+            _line.Add(new Point2(a.X + t * first.X + t2 * second.X + t3 * third.X, a.Y + t * first.Y + t2 * second.Y + t3 * third.Y));
+        }
+
+        return;
+
+        static double Length(Point2 vector) => Math.Sqrt(vector.X * vector.X + vector.Y * vector.Y);
+        static Point2 Minus(Point2 left, Point2 right) => new(left.X - right.X, left.Y - right.Y);
     }
 
     private Point2[] BuildArrow(double baseU, double end, double length)

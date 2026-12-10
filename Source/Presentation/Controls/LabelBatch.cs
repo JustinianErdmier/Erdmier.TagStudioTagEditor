@@ -3,7 +3,7 @@ using Avalonia.Media.TextFormatting;
 namespace Erdmier.TagStudioTagEditor.Presentation.Controls;
 
 /// <summary>The labels of many tags as one piece of text. It is faster to draw than the labels one by one.</summary>
-internal sealed class LabelBatch
+internal sealed class LabelBatch : IDisposable
 {
     private const double CellSize = 512;
 
@@ -67,6 +67,15 @@ internal sealed class LabelBatch
         foreach (GlyphRun run in _runs)
         {
             context.DrawGlyphRun(brush, run);
+        }
+    }
+
+    /// <summary>Frees the glyphs. A drawing that has recorded the labels keeps a share of them, so a frame still on its way to the screen is safe.</summary>
+    public void Dispose()
+    {
+        foreach (GlyphRun run in _runs)
+        {
+            run.Dispose();
         }
     }
 }

@@ -3,9 +3,13 @@ namespace Erdmier.TagStudioTagEditor.Presentation.Controls;
 /// <summary>The pens of a frame, made once per zoom and shared by every link and tag. Widths and dashes are in graph units, so that they keep their size on the screen (SDD §10.4).</summary>
 internal sealed class DrawingPens
 {
+    /// <summary>How long a dash of a link is, in screen pixels.</summary>
+    public const double LinkDashOn = 6;
+
+    /// <summary>How long the gap after a dash of a link is, in screen pixels.</summary>
+    public const double LinkDashOff = 3;
+
     private const double GridWidth = 0.5;
-    private const double LinkDashOn = 6;
-    private const double LinkDashOff = 3;
     private const double TagDashOn = 4;
     private const double TagDashOff = 3;
 
