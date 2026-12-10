@@ -330,6 +330,58 @@ public sealed class GraphCanvasInputTests
         });
 
     [ Fact ]
+    public Task ReleasingTheStartingButtonFirstEndsThePan()
+        => Run((_, canvas, window) =>
+        {
+            window.MouseDown(Empty, MouseButton.Middle);
+            window.MouseMove(new Point(210, 60), RawInputModifiers.MiddleMouseButton);
+            window.MouseDown(new Point(210, 60), MouseButton.Right, RawInputModifiers.MiddleMouseButton);
+
+            canvas.Viewport.PanX.ShouldBe(10);
+
+            // The right button is still down, so the mouse reports this release as a move.
+            window.MouseUp(new Point(210, 60), MouseButton.Middle, RawInputModifiers.RightMouseButton);
+            window.MouseMove(new Point(260, 60), RawInputModifiers.RightMouseButton);
+
+            canvas.Viewport.PanX.ShouldBe(10);
+        });
+
+    [ Fact ]
+    public Task AnAltOrMiddlePressOnEmptyCanvasKeepsTheSelection()
+        => Run((_, canvas, window) =>
+        {
+            window.MouseDown(Empty, MouseButton.Left, RawInputModifiers.Alt);
+            window.MouseUp(Empty, MouseButton.Left, RawInputModifiers.Alt);
+
+            canvas.SelectedTagId.ShouldBe(1);
+
+            window.MouseDown(Empty, MouseButton.Middle);
+            window.MouseUp(Empty, MouseButton.Middle);
+
+            canvas.SelectedTagId.ShouldBe(1);
+        }, selected: 1);
+
+    [ Fact ]
+    public Task AViewChangedFromOutsideRefreshesTheHover()
+        => Run((_, canvas, window) =>
+        {
+            window.MouseMove(OnTagOne);
+            canvas.HoveredTagId.ShouldBe(1);
+
+            window.MouseWheel(OnTagOne, new Vector(0, 1));
+
+            canvas.HoveredTagId.ShouldBe(1);
+
+            canvas.Viewport = new GraphViewport(1, 500, 0);
+
+            canvas.HoveredTagId.ShouldBeNull();
+
+            canvas.Viewport = GraphViewport.Default;
+
+            canvas.HoveredTagId.ShouldBe(1);
+        });
+
+    [ Fact ]
     public Task AnotherButtonDoesNotEndThePan()
         => Run((_, canvas, window) =>
         {
