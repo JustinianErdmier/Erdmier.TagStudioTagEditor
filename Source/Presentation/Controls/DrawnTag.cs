@@ -1,3 +1,5 @@
+using Avalonia.Media.TextFormatting;
+
 namespace Erdmier.TagStudioTagEditor.Presentation.Controls;
 
 /// <summary>A tag as the canvas draws it: its box, label and marker, worked out once for a scene so that a frame measures and builds nothing.</summary>
@@ -31,7 +33,7 @@ internal sealed class DrawnTag
         GlowRadius = glowRadius;
         Reach = new Rect(centre.X - glowRadius, centre.Y - glowRadius, glowRadius * 2, glowRadius * 2);
 
-        Label = new FormattedText(name, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, LabelFont.Typeface, LabelFont.Size, palette.TagLabel);
+        Label = new TextLayout(name, LabelFont.Typeface, LabelFont.Size, palette.TagLabel);
         LabelOrigin = new Point(centre.X - Label.Width / 2, centre.Y + LabelNudge - Label.Height / 2);
 
         if (tag.IsCategory)
@@ -78,7 +80,7 @@ internal sealed class DrawnTag
     public StreamGeometry? Marker { get; }
 
     /// <summary>The label, centred on the tag and half a pixel down.</summary>
-    public FormattedText Label { get; }
+    public TextLayout Label { get; }
 
     /// <summary>Where the label's top-left corner goes.</summary>
     public Point LabelOrigin { get; }

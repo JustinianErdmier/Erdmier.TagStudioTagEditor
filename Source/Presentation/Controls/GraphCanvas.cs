@@ -101,8 +101,9 @@ public sealed class GraphCanvas : Control
 
             SceneDrawing drawing = _drawing ??= new SceneDrawing(scene, palette);
             GraphHighlight highlight = _highlight ??= new GraphHighlight(scene.Graph, SelectedTagId, HoveredTagId);
+            double pixel = 1 / (viewport.Zoom * (TopLevel.GetTopLevel(this)?.RenderScaling ?? 1));
 
-            (_linkPainter ??= new LinkPainter(palette)).Paint(context, drawing.Links, _pens, highlight, visible);
+            (_linkPainter ??= new LinkPainter(palette)).Paint(context, drawing.Links, _pens, highlight, visible, pixel);
             (_tagPainter ??= new TagPainter(palette)).Paint(context, drawing.Tags, _pens, highlight, visible);
         }
     }

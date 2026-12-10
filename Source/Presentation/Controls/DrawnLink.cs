@@ -1,6 +1,6 @@
 namespace Erdmier.TagStudioTagEditor.Presentation.Controls;
 
-/// <summary>A link as the canvas draws it: its curve for the scene, and the shapes of its line and arrowhead for the zoom they were last built at. It belongs to the UI thread.</summary>
+/// <summary>A link as the canvas draws it: its curve for the scene, and its line and arrowhead for the zoom they were last worked out at. It belongs to the UI thread.</summary>
 internal sealed class DrawnLink
 {
     private const double ArrowLength = 11;
@@ -10,6 +10,9 @@ internal sealed class DrawnLink
     private const double ArrowOverlap = 0.3;
 
     private const int StepsPerSpan = 28;
+
+    // How far the line may stray from the curve, in screen pixels.
+    private const double Tolerance = 0.2;
 
     private readonly IReadOnlyList<Point2>? _route;
 
@@ -47,13 +50,13 @@ internal sealed class DrawnLink
     /// <summary>A box that holds the whole link, in graph coordinates.</summary>
     public Rect Bounds { get; }
 
-    /// <summary>The line, once <see cref="Prepare" /> has built it; <c>null</c> when it is too short to show.</summary>
-    public StreamGeometry? Line { get; private set; }
+    /// <summary>Points along the line, once <see cref="Prepare" /> has worked it out; empty when it is too short to show.</summary>
+    public IReadOnlyList<Point2> Line { get; private set; } = [];
 
-    /// <summary>The arrowhead, once <see cref="Prepare" /> has built it; <c>null</c> when the link has none.</summary>
-    public StreamGeometry? Arrow { get; private set; }
+    /// <summary>The arrowhead's tip and its other two corners, once <see cref="Prepare" /> has worked it out; empty when the link has none.</summary>
+    public IReadOnlyList<Point2> Arrow { get; private set; } = [];
 
-    /// <summary>Builds the shapes, unless they are already built for this zoom and arrowhead.</summary>
+    /// <summary>Works out the shapes, unless they are already worked out for this zoom and arrowhead.</summary>
     /// <param name="zoom">The zoom: the arrowhead is 11 px on the screen, so <c>11 / zoom</c> in graph units.</param>
     /// <param name="withArrow">Whether the link has an arrowhead.</param>
     public void Prepare(double zoom, bool withArrow)
@@ -71,8 +74,8 @@ internal sealed class DrawnLink
         double baseU = withArrow ? Path.ArrowBase(length) : end;
         double lineEnd = withArrow ? baseU + (end - baseU) * ArrowOverlap : end;
 
-        Line = lineEnd > Path.Start ? BuildLine(Path.Start, lineEnd) : null;
-        Arrow = withArrow ? BuildArrow(baseU, end, length) : null;
+        Line = lineEnd > Path.Start ? BuildLine(Path.Start, lineEnd, Tolerance / zoom) : [];
+        Arrow = withArrow ? BuildArrow(baseU, end, length) : [];
     }
 
     // An unrouted link is a quadratic curve, which stays inside the hull of its three points. A routed link's spline can swing far past its waypoints, so its box is taken
@@ -114,63 +117,71 @@ internal sealed class DrawnLink
         return new Rect(left, top, Math.Max(a.X, Math.Max(b.X, c.X)) - left, Math.Max(a.Y, Math.Max(b.Y, c.Y)) - top);
     }
 
-    private StreamGeometry BuildLine(double from, double to)
+    private IReadOnlyList<Point2> BuildLine(double from, double to, double tolerance)
     {
-        StreamGeometry geometry = new();
+        bool routed = _route is { Count: > 0 };
 
-        using StreamGeometryContext context = geometry.Open();
+        // A link with no route is one quadratic curve, and n steps bring the line n² times nearer to it. How near one step is, its middle tells.
+        int steps = routed
+            ? StepsPerSpan * (_route!.Count + 1)
+            : Math.Max(1, (int) Math.Ceiling(Math.Sqrt(Stray(Path!.PointAt((from + to) / 2), Path.PointAt(from), Path.PointAt(to)) / tolerance)));
 
-        Point2 start = Path!.PointAt(from);
+        Point2[] points = new Point2[ steps + 1 ];
 
-        context.BeginFigure(new Point(start.X, start.Y), false);
-
-        if (_route is { Count: > 0 })
+        for (int i = 0; i <= steps; i++)
         {
-            int steps = StepsPerSpan * (_route.Count + 1);
-
-            for (int i = 1; i <= steps; i++)
-            {
-                Point2 point = Path.PointAt(from + (to - from) * i / steps);
-
-                context.LineTo(new Point(point.X, point.Y));
-            }
-        }
-        else
-        {
-            // A link with no route is one quadratic curve, so the part of it between two parameters is another: its control point lies on the tangent at the first.
-            Point2 child = Path.PointAt(0);
-            Point2 parent = Path.PointAt(1);
-            Point2 control = LinkGeometry.ControlPoint(child, parent);
-            Point2 end = Path.PointAt(to);
-
-            double reach = to - from;
-            double dx = (1 - from) * (control.X - child.X) + from * (parent.X - control.X);
-            double dy = (1 - from) * (control.Y - child.Y) + from * (parent.Y - control.Y);
-
-            context.QuadraticBezierTo(new Point(start.X + reach * dx, start.Y + reach * dy), new Point(end.X, end.Y));
+            points[ i ] = Path!.PointAt(from + (to - from) * i / steps);
         }
 
-        context.EndFigure(false);
-
-        return geometry;
+        return routed ? Simplified(points, tolerance) : points;
     }
 
-    private StreamGeometry BuildArrow(double baseU, double end, double length)
+    // A spline runs nearly straight between most waypoints, where it needs few points.
+    private static List<Point2> Simplified(Point2[] points, double tolerance)
+    {
+        List<Point2> result = [ points[ 0 ] ];
+
+        int kept = 0;
+
+        for (int i = 2; i < points.Length; i++)
+        {
+            Point2 start = points[ kept ];
+            Point2 end = points[ i ];
+
+            if (points[ (kept + 1)..i ].Any(point => Stray(point, start, end) > tolerance))
+            {
+                kept = i - 1;
+                result.Add(points[ kept ]);
+            }
+        }
+
+        result.Add(points[ ^1 ]);
+
+        return result;
+    }
+
+    // How far a point lies from the straight line through two others.
+    private static double Stray(Point2 point, Point2 a, Point2 b)
+    {
+        double dx = b.X - a.X;
+        double dy = b.Y - a.Y;
+        double length = Math.Sqrt(dx * dx + dy * dy);
+
+        return length == 0 ? 0 : Math.Abs(dx * (point.Y - a.Y) - dy * (point.X - a.X)) / length;
+    }
+
+    private Point2[] BuildArrow(double baseU, double end, double length)
     {
         Point2 tip = Path!.PointAt(end);
         Point2 back = Path.PointAt(baseU);
 
         double angle = Math.Atan2(tip.Y - back.Y, tip.X - back.X);
 
-        StreamGeometry geometry = new();
-
-        using StreamGeometryContext context = geometry.Open();
-
-        context.BeginFigure(new Point(tip.X, tip.Y), true);
-        context.LineTo(new Point(tip.X - length * Math.Cos(angle - ArrowHalfAngle), tip.Y - length * Math.Sin(angle - ArrowHalfAngle)));
-        context.LineTo(new Point(tip.X - length * Math.Cos(angle + ArrowHalfAngle), tip.Y - length * Math.Sin(angle + ArrowHalfAngle)));
-        context.EndFigure(true);
-
-        return geometry;
+        return
+        [
+            tip,
+            new Point2(tip.X - length * Math.Cos(angle - ArrowHalfAngle), tip.Y - length * Math.Sin(angle - ArrowHalfAngle)),
+            new Point2(tip.X - length * Math.Cos(angle + ArrowHalfAngle), tip.Y - length * Math.Sin(angle + ArrowHalfAngle))
+        ];
     }
 }

@@ -1,10 +1,19 @@
 namespace Erdmier.TagStudioTagEditor.Presentation.Controls;
 
-/// <summary>Draws the links of a scene, in graph coordinates.</summary>
+/// <summary>Draws the links of a scene, in graph coordinates. It keeps the mesh of the last frame, which a pan can draw again.</summary>
 internal sealed class LinkPainter(GraphPalette palette)
 {
     // How far past the visible area a link may reach and still show: an arrowhead's length, in screen pixels.
     private const double ReachInPixels = 12;
+
+    // How far past the visible area the mesh goes, in screen pixels: how far a pan can go before it is built again.
+    private const double MarginInPixels = 500;
+
+    private Mesh?                     _mesh;
+    private IReadOnlyList<DrawnLink>? _links;
+    private GraphHighlight?           _highlight;
+    private double                    _pixel;
+    private Rect                      _area;
 
     /// <summary>Draws the links that are in view.</summary>
     /// <param name="context">The drawing context, already transformed by the viewport.</param>
@@ -12,9 +21,30 @@ internal sealed class LinkPainter(GraphPalette palette)
     /// <param name="pens">The pens for the zoom.</param>
     /// <param name="highlight">What is selected and hovered.</param>
     /// <param name="visible">The visible area, in graph coordinates.</param>
-    public void Paint(DrawingContext context, IReadOnlyList<DrawnLink> links, DrawingPens pens, GraphHighlight highlight, Rect visible)
+    /// <param name="pixel">The size of a device pixel, in graph units.</param>
+    public void Paint(DrawingContext context, IReadOnlyList<DrawnLink> links, DrawingPens pens, GraphHighlight highlight, Rect visible, double pixel)
     {
-        Rect reach = visible.Inflate(ReachInPixels / pens.Zoom);
+        bool sameZoom = pixel == _pixel;
+
+        if (_mesh is null || links != _links || highlight != _highlight || !sameZoom || !_area.Contains(visible))
+        {
+            _links = links;
+            _highlight = highlight;
+            _pixel = pixel;
+
+            // A zoom builds it again on every frame, so then the margin would be wasted.
+            _area = sameZoom ? visible.Inflate(MarginInPixels / pens.Zoom) : visible;
+
+            _mesh?.Release();
+            _mesh = Build(links, pens, highlight, _area.Inflate(ReachInPixels / pens.Zoom), pixel);
+        }
+
+        context.Custom(new MeshDrawOperation(visible, _mesh.Share()));
+    }
+
+    private Mesh Build(IReadOnlyList<DrawnLink> links, DrawingPens pens, GraphHighlight highlight, Rect reach, double pixel)
+    {
+        MeshBuilder builder = new(pixel);
 
         foreach (DrawnLink link in links)
         {
@@ -26,16 +56,14 @@ internal sealed class LinkPainter(GraphPalette palette)
             LinkState state = highlight.StateOf(link.Link);
 
             link.Prepare(pens.Zoom, palette.ShowsArrow(state));
+            builder.AddLine(link.Line, pens.Link(state, link.IsDisambiguating));
 
-            if (link.Line is { } line)
+            if (link.Arrow is [ var tip, var left, var right ])
             {
-                context.DrawGeometry(null, pens.Link(state, link.IsDisambiguating), line);
-            }
-
-            if (link.Arrow is { } arrow)
-            {
-                context.DrawGeometry(palette.ArrowBrush(state), null, arrow);
+                builder.AddTriangle(tip, left, right, palette.ArrowBrush(state));
             }
         }
+
+        return builder.Build();
     }
 }

@@ -8,6 +8,11 @@ internal sealed class TagPainter(GraphPalette palette)
     // Below this size on the screen a label cannot be read, so it is not drawn.
     private const double SmallestLabel = 4;
 
+    private IReadOnlyList<DrawnTag>?  _tags;
+    private GraphHighlight?           _highlight;
+    private IReadOnlyList<LabelBatch> _dimmedLabels = [];
+    private IReadOnlyList<LabelBatch> _labels = [];
+
     /// <summary>Draws the tags that are in view: the dimmed ones first, as one group, then the rest in order.</summary>
     /// <param name="context">The drawing context, already transformed by the viewport.</param>
     /// <param name="tags">The tags.</param>
@@ -16,26 +21,42 @@ internal sealed class TagPainter(GraphPalette palette)
     /// <param name="visible">The visible area, in graph coordinates.</param>
     public void Paint(DrawingContext context, IReadOnlyList<DrawnTag> tags, DrawingPens pens, GraphHighlight highlight, Rect visible)
     {
+        if (tags != _tags || highlight != _highlight)
+        {
+            _tags = tags;
+            _highlight = highlight;
+            _dimmedLabels = LabelBatch.Gather(tags.Where(tag => highlight.IsDimmed(tag.Id)));
+            _labels = LabelBatch.Gather(tags.Where(tag => !highlight.IsDimmed(tag.Id)));
+        }
+
+        // Layouts keep tags apart, so drawing them out of order, or a label after a later tag, shows no overlap wrongly.
         if (highlight.SelectedId is not null)
         {
-            // One opacity layer for the lot, rather than one per tag. Layouts keep tags apart, so drawing them out of order shows no overlap wrongly.
+            // One opacity layer for the lot, rather than one per tag.
             using (context.PushOpacity(DimmedOpacity))
             {
-                foreach (DrawnTag tag in tags)
-                {
-                    if (highlight.IsDimmed(tag.Id) && visible.Intersects(tag.Reach))
-                    {
-                        Paint(context, tag, pens, highlight);
-                    }
-                }
+                Paint(context, tags, pens, highlight, visible, true, _dimmedLabels);
             }
         }
 
+        Paint(context, tags, pens, highlight, visible, false, _labels);
+    }
+
+    private void Paint(DrawingContext context, IReadOnlyList<DrawnTag> tags, DrawingPens pens, GraphHighlight highlight, Rect visible, bool dimmed, IReadOnlyList<LabelBatch> labels)
+    {
         foreach (DrawnTag tag in tags)
         {
-            if (!highlight.IsDimmed(tag.Id) && visible.Intersects(tag.Reach))
+            if (highlight.IsDimmed(tag.Id) == dimmed && visible.Intersects(tag.Reach))
             {
                 Paint(context, tag, pens, highlight);
+            }
+        }
+
+        if (LabelFont.Size * pens.Zoom >= SmallestLabel)
+        {
+            foreach (LabelBatch batch in labels.Where(batch => visible.Intersects(batch.Bounds)))
+            {
+                batch.Draw(context, palette.TagLabel);
             }
         }
     }
@@ -52,11 +73,6 @@ internal sealed class TagPainter(GraphPalette palette)
         }
 
         context.DrawRectangle(palette.TagFill, pens.Tag(selected, hovered, tag.IsCategory, tag.IsHidden), tag.Outline, tag.Corner, tag.Corner);
-
-        if (LabelFont.Size * pens.Zoom >= SmallestLabel)
-        {
-            context.DrawText(tag.Label, tag.LabelOrigin);
-        }
 
         if (tag.Marker is { } marker)
         {

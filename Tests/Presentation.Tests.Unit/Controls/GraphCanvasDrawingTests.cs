@@ -495,6 +495,53 @@ public sealed class GraphCanvasDrawingTests
             categoryFrame[ 200, 143 ].R.ShouldBeGreaterThan((byte) 60);
         });
 
+    [ Fact ]
+    public Task ALabelIsDrawnAndDimsWithItsTag()
+        => HeadlessSession.RunAsync(() =>
+        {
+            GraphScene scene = TwoLinks();
+
+            // The brightest pixel of tag 3, whose border is darker than its label.
+            int Brightest(int? selected)
+            {
+                CanvasWindow window = new(scene, selected: selected);
+                int          brightness = CanvasWindow.Brightness(CanvasWindow.Best(window.Frame(), new Point2(80, 250), CanvasWindow.Brightness, 12));
+
+                window.Close();
+
+                return brightness;
+            }
+
+            Brightest(null).ShouldBeGreaterThan(150);
+            Brightest(3).ShouldBeGreaterThan(150);
+            Brightest(1).ShouldBeLessThan(80);
+        });
+
+    [ Fact ]
+    public Task PanningDrawsTheLinksThatComeIntoView()
+        => HeadlessSession.RunAsync(() =>
+        {
+            GraphScene   scene = TwoLinks();
+            CanvasWindow panned = new(scene, new GraphViewport(1, 3000, 0));
+
+            // Near enough to keep the first mesh's margin, then far past it.
+            foreach (double pan in new double[] { 2900, 0 })
+            {
+                panned.Frame();
+                panned.Canvas.Viewport = new GraphViewport(1, pan, 0);
+            }
+
+            RenderedFrame frame = panned.Frame();
+
+            panned.Close();
+
+            CanvasWindow fresh = new(scene);
+
+            CanvasWindow.Differ(fresh.Frame(), frame).ShouldBeFalse();
+
+            fresh.Close();
+        });
+
     // A route that jumps sideways makes the curve swing far past its waypoints.
     private static GraphScene Routed(out TagLink link, out Point2 overshoot, out double worst)
     {
