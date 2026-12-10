@@ -117,6 +117,17 @@ public sealed partial class GraphViewModel : ViewModelBase
         Viewport = GraphViewport.From(FitCalculator.Fit(new FitRequest(placed, scene.Sizes, _size.Width, _size.Height)));
     }
 
+    /// <summary>Zooms about the centre of the canvas, so the graph point there stays put. Nothing changes before the canvas has a size, or at a zoom limit.</summary>
+    /// <param name="factor">What to multiply the zoom by.</param>
+    public void ZoomBy(double factor)
+    {
+        if (_size.Width < 1 || _size.Height < 1)
+        {
+            return;
+        }
+
+        Viewport = Viewport.ZoomedBy(factor, new Point2(_size.Width / 2, _size.Height / 2));
+    }
     // Every size is passed on, and none is dropped for a layout still running: the coordinator cancels the stale ones.
     [ RelayCommand(AllowConcurrentExecutions = true) ]
     private async Task ResizeAsync(Size size)

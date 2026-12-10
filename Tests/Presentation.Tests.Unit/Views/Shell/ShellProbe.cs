@@ -8,7 +8,7 @@ internal static class ShellProbe
     {
         toasts ??= new ToastHostViewModel(new ManualTimeProvider());
 
-        MainWindow window = new() { DataContext = new MainWindowViewModel(fixture.Service, fixture.View, new MenuBarViewModel(fixture.Service), toasts) };
+        MainWindow window = new() { DataContext = new MainWindowViewModel(fixture.Service, fixture.View, new MenuBarViewModel(fixture.Service), new ToolbarViewModel(fixture.View), new CanvasOverlayViewModel(fixture.Service), toasts) };
 
         window.Show();
         Dispatcher.UIThread.RunJobs();

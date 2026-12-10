@@ -220,4 +220,38 @@ public sealed class GraphViewModelTests
             harness.Runs.Count.ShouldBe(1);
             viewModel.Viewport.ShouldBe(GraphViewport.Default);
         });
+
+    [ Fact ]
+    public Task ZoomingKeepsTheCentreStill()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            GraphViewModel viewModel = new(new LayoutHarness().Coordinator);
+
+            await viewModel.ResizeCommand.ExecuteAsync(new Size(800, 600));
+
+            viewModel.Viewport = new GraphViewport(1.3, 37, -12);
+
+            Point2 centre = viewModel.Viewport.ToGraph(new Point2(400, 300));
+
+            viewModel.ZoomBy(GraphViewport.ButtonOut);
+
+            viewModel.Viewport.Zoom.ShouldBe(1.3 * GraphViewport.ButtonOut, 1e-9);
+
+            Point2 after = viewModel.Viewport.ToScreen(centre);
+
+            after.X.ShouldBe(400, 1e-9);
+            after.Y.ShouldBe(300, 1e-9);
+        });
+
+    [ Fact ]
+    public Task ZoomingWithoutACanvasSizeChangesNothing()
+        => HeadlessSession.RunAsync(() =>
+        {
+            GraphViewModel viewModel = new(new LayoutHarness().Coordinator);
+
+            viewModel.Viewport = new GraphViewport(1.3, 37, -12);
+            viewModel.ZoomBy(GraphViewport.ButtonIn);
+
+            viewModel.Viewport.ShouldBe(new GraphViewport(1.3, 37, -12));
+        });
 }

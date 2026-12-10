@@ -126,4 +126,52 @@
     <data name="Untitled" xml:space="preserve">
         <value>Untitled</value>
     </data>
+    <data name="NothingOpenHeading" xml:space="preserve">
+        <value>No graph open</value>
+    </data>
+    <data name="NothingOpenLine" xml:space="preserve">
+        <value>Create a tag, open a saved tag graph (.json), or load the demo graph to explore.</value>
+    </data>
+    <data name="EmptyGraphHeading" xml:space="preserve">
+        <value>This graph is empty</value>
+    </data>
+    <data name="EmptyGraphLine" xml:space="preserve">
+        <value>Add a tag to start building it, or open a saved tag graph (.json) instead.</value>
+    </data>
+    <data name="OpenButton" xml:space="preserve">
+        <value>Open…</value>
+    </data>
+    <data name="LoadDemoButton" xml:space="preserve">
+        <value>Load Demo</value>
+    </data>
+    <data name="LayoutLabel" xml:space="preserve">
+        <value>Layout:</value>
+    </data>
+    <data name="ForceDirected" xml:space="preserve">
+        <value>Force-Directed</value>
+    </data>
+    <data name="Hierarchical" xml:space="preserve">
+        <value>Hierarchical</value>
+    </data>
+    <data name="Circular" xml:space="preserve">
+        <value>Circular</value>
+    </data>
+    <data name="RerunLayoutTip" xml:space="preserve">
+        <value>Click again to re-run this layout</value>
+    </data>
+    <data name="ZoomPercent" xml:space="preserve">
+        <value>{0}%</value>
+    </data>
+    <data name="ZoomOut" xml:space="preserve">
+        <value>Zoom out</value>
+    </data>
+    <data name="ZoomIn" xml:space="preserve">
+        <value>Zoom in</value>
+    </data>
+    <data name="Fit" xml:space="preserve">
+        <value>Fit</value>
+    </data>
+    <data name="FitTip" xml:space="preserve">
+        <value>Fit the whole graph in view</value>
+    </data>
 </root>

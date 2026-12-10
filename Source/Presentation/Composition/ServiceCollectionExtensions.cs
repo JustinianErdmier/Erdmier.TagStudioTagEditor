@@ -25,6 +25,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<DocumentService>();
 
         services.AddSingleton<MenuBarViewModel>();
+        services.AddSingleton<ToolbarViewModel>();
+        services.AddSingleton<CanvasOverlayViewModel>();
         services.AddSingleton<MainWindowViewModel>();
 
         return services;

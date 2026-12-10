@@ -1,0 +1,57 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:graph="using:Erdmier.TagStudioTagEditor.Presentation.ViewModels.Graph"
+             xmlns:res="using:Erdmier.TagStudioTagEditor.Presentation.Resources"
+             mc:Ignorable="d"
+             x:Class="Erdmier.TagStudioTagEditor.Presentation.Views.Graph.CanvasOverlayView"
+             x:DataType="graph:CanvasOverlayViewModel"
+             IsVisible="{Binding IsVisible}">
+    <Design.DataContext>
+        <graph:CanvasOverlayViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="Button.start">
+            <Setter Property="Background" Value="{StaticResource ControlFillBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource ControlTextBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+    </UserControl.Styles>
+
+    <!-- Nothing but the message takes a click: the rest of this control has no background, so the canvas behind it hears the pointer (SDD §7.8). -->
+    <Border x:Name="Message"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            MaxWidth="360"
+            Padding="24"
+            Background="Transparent">
+        <StackPanel>
+            <TextBlock HorizontalAlignment="Center"
+                       Margin="0,0,0,6"
+                       FontSize="15"
+                       FontWeight="SemiBold"
+                       Foreground="{StaticResource TextPrimaryBrush}"
+                       Text="{Binding Heading}" />
+            <TextBlock Margin="0,0,0,16"
+                       FontSize="12"
+                       LineHeight="18"
+                       TextAlignment="Center"
+                       TextWrapping="Wrap"
+                       Foreground="{StaticResource TextMutedBrush}"
+                       Text="{Binding Line}" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8">
+                <Button Classes="start"
+                        Content="{x:Static res:Strings.OpenButton}"
+                        Command="{Binding Documents.OpenCommand}" />
+                <Button Classes="start"
+                        Content="{x:Static res:Strings.LoadDemoButton}"
+                        Command="{Binding Documents.LoadDemoCommand}" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

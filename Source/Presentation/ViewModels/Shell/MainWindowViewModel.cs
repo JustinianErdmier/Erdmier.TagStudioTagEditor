@@ -13,7 +13,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     {
     }
 
-    private MainWindowViewModel(DocumentService documents, GraphViewModel graph, ToastHostViewModel toasts) : this(documents, graph, new MenuBarViewModel(documents), toasts)
+    private MainWindowViewModel(DocumentService documents, GraphViewModel graph, ToastHostViewModel toasts) : this(documents, graph, new MenuBarViewModel(documents), new ToolbarViewModel(graph), new CanvasOverlayViewModel(documents), toasts)
     {
     }
 
@@ -21,13 +21,17 @@ public sealed class MainWindowViewModel : ViewModelBase
     /// <param name="documents">The open document, which the title follows and the window's closing asks.</param>
     /// <param name="graph">The graph canvas's view model.</param>
     /// <param name="menuBar">The menu bar's view model.</param>
+    /// <param name="toolbar">The toolbar's view model.</param>
+    /// <param name="overlay">The start message's view model.</param>
     /// <param name="toasts">The toast stack's view model.</param>
     [ ActivatorUtilitiesConstructor ]
-    public MainWindowViewModel(DocumentService documents, GraphViewModel graph, MenuBarViewModel menuBar, ToastHostViewModel toasts)
+    public MainWindowViewModel(DocumentService documents, GraphViewModel graph, MenuBarViewModel menuBar, ToolbarViewModel toolbar, CanvasOverlayViewModel overlay, ToastHostViewModel toasts)
     {
         Documents = documents;
         Graph = graph;
         MenuBar = menuBar;
+        Toolbar = toolbar;
+        Overlay = overlay;
         Toasts = toasts;
 
         documents.PropertyChanged += (_, change) =>
@@ -47,6 +51,12 @@ public sealed class MainWindowViewModel : ViewModelBase
 
     /// <summary>Gets the menu bar's view model.</summary>
     public MenuBarViewModel MenuBar { get; }
+
+    /// <summary>Gets the toolbar's view model.</summary>
+    public ToolbarViewModel Toolbar { get; }
+
+    /// <summary>Gets the start message's view model.</summary>
+    public CanvasOverlayViewModel Overlay { get; }
 
     /// <summary>Gets the toast stack's view model.</summary>
     public ToastHostViewModel Toasts { get; }
