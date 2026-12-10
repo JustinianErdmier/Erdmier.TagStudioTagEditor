@@ -222,7 +222,7 @@ public sealed partial class LayoutCoordinator : ObservableObject   // (ISender s
   size is only remembered.
 - `IsArranging`'s 300 ms counts from the first unfinished run, and a newer run does not restart it.
 
-- [ ] **Step 1: Write the failing tests**, with `ISender` substituted so each run finishes when the test says so.
+- [x] **Step 1: Write the failing tests**, with `ISender` substituted so each run finishes when the test says so.
   - Opening: `OpeningRunsAFreshLayoutAndFits`; `OpeningKeepsTheKindWhenTheFileNamesNone`; `OpeningWaitsForACanvasSize`; `AnEmptyGraphRunsNoLayout`; `ClosingClearsTheScene`;
     `OpeningAnotherGraphShowsNoOldPositions`.
   - Edits: `AnAliasRunsNoLayoutButUpdatesTheScene`; `ARenameRunsAWarmLayoutWithoutFit` (`Previous` and `Affected` are as `LayoutChanges` gives);
@@ -233,10 +233,10 @@ public sealed partial class LayoutCoordinator : ObservableObject   // (ISender s
     `ResizingTwiceRunsOnce`; `ACanvasOfNoSizeIsIgnored`; `TheSameSizeIsIgnored`.
   - Progress: `ProgressAppearsAfterThreeHundredMilliseconds`; `AQuickLayoutShowsNoProgress`; `ANewerRunDoesNotRestartTheWait`.
   - `AnUnexpectedExceptionReachesTheCaller`.
-- [ ] **Step 2: Run the Presentation tests.** Expect a compile failure.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run the Presentation tests, then the architecture tests.** Expect both to pass.
-- [ ] **Step 5: Commit.** `feat(✨): decide when to lay a graph out`
+- [x] **Step 2: Run the Presentation tests.** Expect a compile failure.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run the Presentation tests, then the architecture tests.** Expect both to pass.
+- [x] **Step 5: Commit.** `feat(✨): decide when to lay a graph out`
 
 ### Task 4: Drawing the graph
 
