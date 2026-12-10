@@ -235,16 +235,16 @@ public sealed class DialogService(Func<Window> owner, IGraphStore store) : IDial
   `Describe().DefaultFileName`, adds the extension, and lets Windows ask before overwriting. A file without a local path counts as cancelled.
 - Headless tests cannot open a picker, so keep that code thin; Task 7 tries it in the app.
 
-- [ ] **Step 1: Write the failing tests** (a `DialogService` over a shown headless window, and `Substitute.For<IGraphStore>()`)
+- [x] **Step 1: Write the failing tests** (a `DialogService` over a shown headless window, and `Substitute.For<IGraphStore>()`)
   - `EachAnswerIsReturned` (theory): clicking each button returns its choice, and the prompt closes.
   - `ClosingThePromptCancels`, `EscapeCancels`, `EnterSaves`.
   - `EnterDoesNothingWhenSaveIsDisabled`: with `canSave` false the prompt stays open, and `Esc` then cancels.
   - `NoDestructiveButtonIsTheDefault`.
   - `AButtonKeepsItsColourWhenHovered` (theory: primary, destructive): the pixel inside it is its fill, at rest and hovered.
-- [ ] **Step 2: Run them.** Presentation tests. Expected: FAIL, the types do not exist.
-- [ ] **Step 3: Implement.** Register `IDialogService` over the desktop lifetime's main window.
-- [ ] **Step 4: Run the Presentation and architecture tests.** Expected: all pass.
-- [ ] **Step 5: Commit.** `feat(✨): ask before discarding changes`
+- [x] **Step 2: Run them.** Presentation tests. Expected: FAIL, the types do not exist.
+- [x] **Step 3: Implement.** Register `IDialogService` over the desktop lifetime's main window.
+- [x] **Step 4: Run the Presentation and architecture tests.** Expected: all pass.
+- [x] **Step 5: Commit.** `feat(✨): ask before discarding changes`
 
 ---
 

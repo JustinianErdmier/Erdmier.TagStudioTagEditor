@@ -26,6 +26,7 @@ The owner saw R1 and R2 before saying go.
 
 - **Task 1** (`ab01d64`): string resources, and the check for text left in a view. Approved. The check does not see words inside a binding's `StringFormat`.
 - **Task 2** (`3acd102`): toasts. Approved; two small tidy-ups go into a later task's commit.
+- **Task 3** (`5185d53`): the prompt and the pickers. Review: the prompt could be minimised, leaving the app looking frozen; fixed with Task 5.
 <!-- progress -->
 
 ## Outstanding
