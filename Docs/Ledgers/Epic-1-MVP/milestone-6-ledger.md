@@ -34,6 +34,7 @@ The owner saw R1 and R2 before saying go.
   name and unsaved mark, fixed after Task 6. Worth trying by hand: signing out of Windows with unsaved changes.
 - **Task 6** (`42155ed`), and Task 4's fixes (`5066bba`): the toolbar and the start screen. Review: reopening the file already open could lose an edit made while it loads, and
   nothing tested that the window holds the toolbar and the message. Both are fixed after Task 7.
+- **Task 7**: the acceptance tests, the app tried by UI Automation, and the SDD. No defect found in the app.
 <!-- progress -->
 
 ## Outstanding

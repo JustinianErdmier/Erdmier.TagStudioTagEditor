@@ -414,20 +414,20 @@ public sealed partial class CanvasOverlayViewModel : ViewModelBase  // the real 
 - Create: `Tests/Presentation.Tests.Unit/Views/Shell/AcceptanceTests.cs`
 - Modify: `Docs/Specs/1-tagstudio-tag-editor-master-design.md`
 
-- [ ] **Step 1: Write the acceptance tests**, in a shown `MainWindow` over the real services in a temporary folder, with a substituted `IDialogService` and real clicks and keys.
+- [x] **Step 1: Write the acceptance tests**, in a shown `MainWindow` over the real services in a temporary folder, with a substituted `IDialogService` and real clicks and keys.
   They should pass at once; a failure is a defect to fix.
   - `As1StartUp`: "No graph open"; its two buttons; Close and Save disabled.
   - `As2LoadDemo`: 28 tags and 28 relationships, fitted.
   - `As7UnsavedChanges`: an edit through `DocumentService`, then `Ctrl+N` asks; after `Ctrl+S`, it does not.
   - `As8SaveAndReopen`: demo, Hierarchical, Save As, Close, Open: the same tags and links, in Hierarchical.
   - `As9ARefusedFile`: `{}` refused with "This isn't a tag graph file…"; the demo is still there.
-- [ ] **Step 2: Try the app**, with the demo and files in the scratchpad only: the pickers (their filter, suggested name, extension and overwrite question), every menu item and
+- [x] **Step 2: Try the app**, with the demo and files in the scratchpad only: the pickers (their filter, suggested name, extension and overwrite question), every menu item and
   shortcut, opening a damaged file, the layout and zoom buttons, and closing. Compare it with the prototype. If computer use cannot reach the app, drive it with UI Automation
   (`System.Windows.Automation`) and `PrintWindow`, and say what went untried.
-- [ ] **Step 3: Amend the SDD:** a *Revision History* row; §3.4's component names; §4.5 (`IDialogService` and `IToastService` as built, `DocumentService`, the singletons); §4.8
+- [x] **Step 3: Amend the SDD:** a *Revision History* row; §3.4's component names; §4.5 (`IDialogService` and `IToastService` as built, `DocumentService`, the singletons); §4.8
   item 5 (`IsBusy`); §6.4 (one command at a time; an edit during a save); §7.1 and §9.3 (what arrives in which milestone); §7.8 (six lines); §9.4; §9.7 (how `Strings` is generated,
   and the check); §11.1; §12.1; Appendix A (the rulings below). Wrap at 180 characters and check with PowerShell.
-- [ ] **Step 4: Commit** the tests, then the SDD: `test(✅): cover the document scenarios` and `docs(📝): align the SDD with the shell`.
+- [x] **Step 4: Commit** the tests, then the SDD: `test(✅): cover the document scenarios` and `docs(📝): align the SDD with the shell`.
 
 ## After Task 7 (controller)
 
