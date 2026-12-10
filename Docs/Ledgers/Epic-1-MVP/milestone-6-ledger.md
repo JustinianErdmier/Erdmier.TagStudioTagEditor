@@ -1,0 +1,35 @@
+# Milestone 6 — Shell and Documents Ledger
+
+**Date:** 2026-12-09
+
+Plan: [`Docs/Plans/Epic-1-MVP/milestone-6-shell-and-documents.md`](../../Plans/Epic-1-MVP/milestone-6-shell-and-documents.md) · Branch: `feat/milestone-6-shell-and-documents`
+
+## Pre-Flight Scan
+
+Every task's inputs are produced by an earlier one. Nothing in the plan contradicts the SDD but what its rulings say.
+
+## Rulings
+
+The owner saw R1 and R2 before saying go.
+
+| # | Ruling | Cost if wrong |
+|---|--------|---------------|
+| R1 | **+ New Tag** waits for milestone 7, in the toolbar and on the start screen, though its message already says "Create a tag". | Two buttons. |
+| R2 | **Nothing can be edited yet**, so the discard prompt is built and tested but cannot be seen by using the app. | None. |
+| R3 | The window will not close while a file is being opened or saved. | One condition. |
+| R4 | Toasts for New, Close, Load Demo, Open and Save use the prototype's wording; cancelling a picker shows none. | A few strings. |
+| R5 | A toast is cut after six lines. | One number. |
+| R6 | "1 tags · 0 relationships" stays as the SDD words it. | One string. |
+| R7 | `DocumentService` holds the File commands itself. | Moving six methods. |
+
+## Progress
+
+<!-- progress -->
+
+## Outstanding
+
+- **Owner:** `CLAUDE.md` still says `Domain.Tests.Unit` is yet to come, and its `Tests/` tree leaves it out (from milestone 2).
+
+## Incidents
+
+- The owner asked, during milestone 5, for commits without signing until they say to resume. This milestone's commits are unsigned.

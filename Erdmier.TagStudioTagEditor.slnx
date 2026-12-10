@@ -6,6 +6,7 @@
         <File Path="Docs/Ledgers/Epic-1-MVP/milestone-3-ledger.md" />
         <File Path="Docs/Ledgers/Epic-1-MVP/milestone-4-ledger.md" />
         <File Path="Docs/Ledgers/Epic-1-MVP/milestone-5-ledger.md" />
+        <File Path="Docs/Ledgers/Epic-1-MVP/milestone-6-ledger.md" />
     </Folder>
     <Folder Name="/Docs/Plans/" />
     <Folder Name="/Docs/Plans/Epic-1-MVP/">
@@ -13,6 +14,7 @@
         <File Path="Docs/Plans/Epic-1-MVP/milestone-3-graph-file.md" />
         <File Path="Docs/Plans/Epic-1-MVP/milestone-4-layout-engine.md" />
         <File Path="Docs/Plans/Epic-1-MVP/milestone-5-graph-canvas.md" />
+        <File Path="Docs/Plans/Epic-1-MVP/milestone-6-shell-and-documents.md" />
     </Folder>
     <Folder Name="/Docs/Specs/">
         <File Path="Docs/Specs/1-tagstudio-tag-editor-master-design.md" />
