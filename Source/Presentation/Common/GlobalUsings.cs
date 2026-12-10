@@ -1,7 +1,10 @@
+global using System.Globalization;
+
 global using Avalonia;
 global using Avalonia.Controls;
 global using Avalonia.Interactivity;
 global using Avalonia.Markup.Xaml;
+global using Avalonia.Media;
 
 global using CommunityToolkit.Mvvm.ComponentModel;
 global using CommunityToolkit.Mvvm.Input;
