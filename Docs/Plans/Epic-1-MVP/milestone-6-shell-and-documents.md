@@ -342,7 +342,7 @@ internal static class DocumentText
   dispatcher a call to `ConfirmLeaveAsync`, and close for good when it returns true. Never ask from inside the `Closing` event.
 - The toasts lie over the canvas. Keep `MainWindow`'s `Alt` handling and its tests.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `TheTitleFollowsTheDocument` (theory): nothing open; untitled; `C:\x\my.tags.json` → `TagStudio — Tag Editor — my.tags.json`; the same, modified → with `  •`.
   - `TheCountsFollowTheGraph`: `0 tags · 0 relationships`, then the demo's `28 tags · 28 relationships`, then 0 again after Close.
   - `EachMenuItemRunsItsCommand`, `EachShortcutRunsItsCommand` (theories): in a shown window; `Ctrl+Shift+S` runs Save As and not Save.
@@ -350,10 +350,10 @@ internal static class DocumentText
   - `ClosingWithoutChangesAsksNothing`; `ClosingWithChangesAsks` (theory): the window stays after Cancel, and closes after Discard.
   - `ClosingAgainWhileAskingStaysOpen`: a second `Close()` while the prompt is up asks no second time and does not close; Cancel then leaves the graph modified.
   - `AToastLiesOverTheCanvas`: showing one does not change the canvas's size.
-- [ ] **Step 2: Run them.** Presentation tests. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run the Presentation and architecture tests.** Expected: all pass.
-- [ ] **Step 5: Commit.** `feat(✨): add the File menu`
+- [x] **Step 2: Run them.** Presentation tests. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run the Presentation and architecture tests.** Expected: all pass.
+- [x] **Step 5: Commit.** `feat(✨): add the File menu`
 
 ---
 

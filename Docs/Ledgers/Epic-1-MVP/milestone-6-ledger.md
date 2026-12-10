@@ -29,6 +29,8 @@ The owner saw R1 and R2 before saying go.
 - **Task 3** (`5185d53`): the prompt and the pickers. Review: the prompt could be minimised, leaving the app looking frozen; fixed with Task 5.
 - **Task 4** (`033a112`): the document lifecycle. Review: nothing loses work today, but an edit made while a file loads, or while the prompt saves, would be thrown away once
   milestone 7 can edit; and some notifications were untested. Both are fixed after Task 5.
+- **Task 5** (`1644dc5`): the menu bar, the title and closing, with the fixes from Tasks 1 to 3. Review: no defect in the app; nothing tested that the title follows the file's
+  name and unsaved mark, fixed after Task 6. Worth trying by hand: signing out of Windows with unsaved changes.
 <!-- progress -->
 
 ## Outstanding
