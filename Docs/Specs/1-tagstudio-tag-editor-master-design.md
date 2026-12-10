@@ -965,8 +965,8 @@ With a lens open, these replace the table above and the dimming in §10.2:
 
 ### 10.4 The Graph Control
 
-`GraphCanvas` is a custom `Control` that overrides `Render(DrawingContext)`. Draw order: background and grid, links, tags (each tag's glow, box and marker, then all the labels). The
-types below sit in `Presentation/Controls/`, and all but `GraphCanvas` and `GraphViewport` are `internal`:
+`GraphCanvas` is a custom `Control` that overrides `Render(DrawingContext)`. Draw order: background and grid, links, tags (each tag's glow, box and marker, then all the labels).
+The types below sit in `Presentation/Controls/`, and all but `GraphCanvas` and `GraphViewport` are `internal`:
 
 - `GraphViewport` (public, pure) holds zoom and pan, `screen = graph × Zoom + Pan`, converts between screen and graph coordinates, and zooms about a point.
 - `GraphPalette` holds the brushes, read once from `Colours.axaml`; `DrawingPens` the pens, made once per zoom and shared by state.
