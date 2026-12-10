@@ -3,6 +3,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:shell="using:Erdmier.TagStudioTagEditor.Presentation.ViewModels.Shell"
+        xmlns:res="using:Erdmier.TagStudioTagEditor.Presentation.Resources"
         mc:Ignorable="d"
         x:Class="Erdmier.TagStudioTagEditor.Presentation.Views.Shell.MainWindow"
         x:DataType="shell:MainWindowViewModel"
@@ -20,10 +21,10 @@
     <!-- Chrome only (SDD §9.1): the menu bar, the toolbar and the canvas. Each region's content lives in its own UserControl + ViewModel pair. -->
     <DockPanel>
         <Menu DockPanel.Dock="Top">
-            <MenuItem Header="_File">
-                <MenuItem Header="_Load Demo"
+            <MenuItem Header="{x:Static res:Strings.MenuFile}">
+                <MenuItem Header="{x:Static res:Strings.MenuLoadDemo}"
                           Command="{Binding LoadDemoCommand}" />
-                <MenuItem Header="E_xit"
+                <MenuItem Header="{x:Static res:Strings.MenuExit}"
                           Click="OnExitClick" />
             </MenuItem>
         </Menu>

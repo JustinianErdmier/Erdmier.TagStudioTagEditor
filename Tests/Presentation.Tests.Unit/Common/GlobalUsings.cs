@@ -19,6 +19,7 @@ global using Erdmier.TagStudioTagEditor.Presentation.Common;
 global using Erdmier.TagStudioTagEditor.Presentation.Controls;
 global using Erdmier.TagStudioTagEditor.Presentation.Core.Views;
 global using Erdmier.TagStudioTagEditor.Presentation.Models;
+global using Erdmier.TagStudioTagEditor.Presentation.Resources;
 global using Erdmier.TagStudioTagEditor.Presentation.Tests.Unit.Common;
 global using Erdmier.TagStudioTagEditor.Presentation.Tests.Unit.Controls;
 global using Erdmier.TagStudioTagEditor.Presentation.ViewModels.Graph;

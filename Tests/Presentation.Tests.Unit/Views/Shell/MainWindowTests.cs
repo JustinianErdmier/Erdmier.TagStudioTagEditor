@@ -24,7 +24,7 @@ public sealed class MainWindowTests
             window.Show();
 
             window.IsVisible.ShouldBeTrue();
-            window.Title.ShouldBe(MainWindowViewModel.StartTitle);
+            window.Title.ShouldBe(Strings.AppTitle);
 
             window.Close();
         });
