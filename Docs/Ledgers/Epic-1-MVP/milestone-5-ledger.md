@@ -33,6 +33,7 @@ Plan: [`Docs/Plans/Epic-1-MVP/milestone-5-graph-canvas.md`](../../Plans/Epic-1-M
 - **Task 2** (`fb45552`): viewport, tag outline, link path, hit testing. Plan defect: the corner point (49, 14) is outside a 5 px corner, so it is tested at margin 1. Approved.
 - **Task 3** (`06f63c1`, `6d5d764`): the layout coordinator. Review: a re-entrant call from a scene handler was lost; fixed, re-reviewed, approved.
 - **Task 4** (`865ce71`, `4fa733a`): drawing. Review: links routed by Hierarchical vanished at the view's edge, and some drawing tests could not fail; fixed.
+- **Task 5** (`0f1849d`, and the commit before this line): mouse input. Review: a pan outlived its button when another was held, and Alt+drag would open the File menu. The first is fixed; Task 6 fixes the second.
 <!-- progress -->
 
 ## Outstanding

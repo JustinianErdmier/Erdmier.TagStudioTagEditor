@@ -308,17 +308,17 @@ internal sealed class GraphPalette;   // the brushes GraphCanvas draws with, fro
 - A pan holds the pointer captured, and ends with the button that began it or with the capture. Other buttons pressed meanwhile do nothing. A right press does nothing yet.
 - The hand cursor shows over a tag. The canvas is focusable, and any press focuses it.
 
-- [ ] **Step 1: Write the failing tests**, with Avalonia.Headless's `MouseMove`, `MouseDown`, `MouseUp` and `MouseWheel` on a shown window.
+- [x] **Step 1: Write the failing tests**, with Avalonia.Headless's `MouseMove`, `MouseDown`, `MouseUp` and `MouseWheel` on a shown window.
   - Hover: `HoveringATagSetsItAndTheCursor`; `LeavingTheTagClearsIt`; `LeavingTheCanvasClearsIt`; `HoveringTheSameTagDoesNotRedraw`.
   - Selection: `ClickingATagSelectsIt`; `ClickingEmptyCanvasDeselects`; `DraggingEmptyCanvasKeepsTheSelection`; `DraggingATagMovesNothing`; `ARightPressChangesNothing`;
     `PressingFocusesTheCanvas`.
   - Zoom: `TheWheelZoomsAboutThePointer`; `AFractionOfANotchZoomsAFraction` (0.25 → ×1.08^0.25); `AHorizontalWheelDoesNothing`; `TheWheelStopsAtTheLimits`.
   - Pan: `AltDragPans`; `MiddleDragPans`; `LeftDragOnEmptyCanvasPansAfterFourPixels` (3 px: none; then the view follows the whole distance); `AltDragOverATagSelectsNothing`;
     `HoverWaitsWhilePanning`; `LosingTheCaptureEndsThePan`; `AnotherButtonDoesNotEndThePan`.
-- [ ] **Step 2: Run the Presentation tests.** Expect failures.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run the Presentation tests, then the architecture tests.** Expect both to pass.
-- [ ] **Step 5: Commit.** `feat(✨): hover, select, zoom and pan the graph`
+- [x] **Step 2: Run the Presentation tests.** Expect failures.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run the Presentation tests, then the architecture tests.** Expect both to pass.
+- [x] **Step 5: Commit.** `feat(✨): hover, select, zoom and pan the graph`
 
 ### Task 6: The graph view, and the demo in the window
 
