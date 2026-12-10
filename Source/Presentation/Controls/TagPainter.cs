@@ -44,7 +44,7 @@ internal sealed class TagPainter(GraphPalette palette)
         // themselves apart, so drawing them out of order, or a label after a later tag, shows nothing else differently.
         if (dims)
         {
-            // One opacity layer for the lot, rather than one per tag.
+            // One opacity for the group. Avalonia applies it to each shape in turn.
             using (context.PushOpacity(DimmedOpacity))
             {
                 Paint(context, tags, pens, highlight, visible, true, _dimmedLabels);

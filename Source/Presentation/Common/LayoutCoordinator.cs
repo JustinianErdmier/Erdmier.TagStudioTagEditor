@@ -78,7 +78,7 @@ public sealed partial class LayoutCoordinator(ISender sender, ILabelMeasurer mea
         _shownKind = null;
         Scene = new GraphScene(graph, Names(graph), _sizes, NoPositions, NoRoutes);
 
-        return LayOutFresh(fit: true);
+        return LayOutFresh();
     }
 
     /// <summary>Shows nothing, and drops any layout still owed.</summary>
@@ -176,7 +176,7 @@ public sealed partial class LayoutCoordinator(ISender sender, ILabelMeasurer mea
 
         Kind = kind;
 
-        return LayOutFresh(fit: true);
+        return LayOutFresh();
     }
 
     /// <summary>Notes the canvas's size. The first size acts at once; later ones act once none has followed for 150 ms.</summary>
@@ -238,10 +238,10 @@ public sealed partial class LayoutCoordinator(ISender sender, ILabelMeasurer mea
             return;
         }
 
-        await LayOutFresh(fit: true);
+        await LayOutFresh();
     }
 
-    private Task LayOutFresh(bool fit)
+    private Task LayOutFresh()
     {
         if (_graph is null || _graph.Tags.Count == 0)
         {
@@ -253,7 +253,7 @@ public sealed partial class LayoutCoordinator(ISender sender, ILabelMeasurer mea
 
         _signature = LayoutSignature.Of(_graph, _sizes, Kind);
 
-        return Start(new LayoutRun(Kind, false, fit, null, HasSize ? new CancellationTokenSource() : null));
+        return Start(new LayoutRun(Kind, false, true, null, HasSize ? new CancellationTokenSource() : null));
     }
 
     // Makes the run the one owed, and sends it if there is a canvas to lay out for.

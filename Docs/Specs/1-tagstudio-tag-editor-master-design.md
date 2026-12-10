@@ -932,7 +932,7 @@ tag labels 11 px semibold.
 - **Selected, hovered**: a glow behind the box, a radial gradient that is solid out to 30% of a circle of 1.3 × the tag's longer side and then fades to clear; the border takes
   the colour in §10.1, and a selected tag's is 2.5 px.
 - **Dimming**: with a tag selected, tags linked to neither it nor the hovered tag drop to 15%; while searching, tags that are not highlighted drop to 15%.
-  A hovered tag alone dims no tags, only its links (§10.3). Dimmed tags are drawn first, as one group under a single 15% layer, and the rest after them in order (§10.4).
+  A hovered tag alone dims no tags, only its links (§10.3). Dimmed tags are drawn first, as one group, each shape at 15%, and the rest after them in order (§10.4).
 
 ### 10.3 Links and the Lens
 
@@ -965,8 +965,8 @@ With a lens open, these replace the table above and the dimming in §10.2:
 
 ### 10.4 The Graph Control
 
-`GraphCanvas` is a custom `Control` that overrides `Render(DrawingContext)`. Draw order: background and grid, links, tags (a tag's glow, box, marker, then its label). The types
-below sit in `Presentation/Controls/`, and all but the first two are `internal`:
+`GraphCanvas` is a custom `Control` that overrides `Render(DrawingContext)`. Draw order: background and grid, links, tags (each tag's glow, box and marker, then all the labels). The
+types below sit in `Presentation/Controls/`, and all but `GraphCanvas` and `GraphViewport` are `internal`:
 
 - `GraphViewport` (public, pure) holds zoom and pan, `screen = graph × Zoom + Pan`, converts between screen and graph coordinates, and zooms about a point.
 - `GraphPalette` holds the brushes, read once from `Colours.axaml`; `DrawingPens` the pens, made once per zoom and shared by state.
@@ -987,7 +987,7 @@ How it draws:
 - **Labels** are laid out once for a scene (`TextLayout`); `FormattedText` laid them out again at every draw. The labels of each 512-unit cell are joined into one `GlyphRun`
   (`LabelBatch`), and drawn only when their cell is in view and the text is 4 px or more on the screen.
 - **The glow** and a tag's other parts are drawn with the tag, and culled by the glow's square, which holds them all.
-- **Dimmed tags** are drawn first as one group under one 15% opacity layer, rather than one layer per tag, then the others in order (Appendix A). Only a selection dims tags.
+- **Dimmed tags** are drawn first as one group, each shape at 15%, then the others in order (Appendix A). Only a selection dims tags.
 - **What is cached.** For a scene: the `SceneDrawing`, with every label laid out, and the hit tester. For a zoom: the pens, and each link's line and arrowhead. For a highlight: the
   dimmed and undimmed label batches. A pan changes none of these.
 - **Hit testing** uses the rounded-rectangle test in graph coordinates, topmost (last in graph order) tag first.

@@ -399,10 +399,10 @@ selected. It prints the median and 95th-percentile frame interval and the time s
 
 ## After Task 8 (controller)
 
-- [ ] `dotnet clean Erdmier.TagStudioTagEditor.slnx; dotnet build Erdmier.TagStudioTagEditor.slnx`: no warnings or errors. Then `dotnet test --solution
+- [x] `dotnet clean Erdmier.TagStudioTagEditor.slnx; dotnet build Erdmier.TagStudioTagEditor.slnx`: no warnings or errors. Then `dotnet test --solution
   Erdmier.TagStudioTagEditor.slnx`: all pass.
-- [ ] Final whole-branch review and its fix waves, as `CLAUDE.md` sets out, with the demo tried in the running app; record the figures and clean up the ledger.
-- [ ] Push the branch and open a pull request.
+- [x] Final whole-branch review and its fix waves, as `CLAUDE.md` sets out, with the demo tried in the running app; record the figures and clean up the ledger.
+- [x] Push the branch and open a pull request.
 
 ## Rulings in This Plan
 

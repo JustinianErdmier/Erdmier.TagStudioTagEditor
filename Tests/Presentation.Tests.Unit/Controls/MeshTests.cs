@@ -56,6 +56,7 @@ public sealed class MeshTests
 
         builder.Build().Parts.ShouldBeEmpty();
     }
+
     [ Fact ]
     public void ALineOfNoLengthIsLeftOut()
     {

@@ -109,6 +109,7 @@ public sealed class GraphCanvasCacheTests
 
             window.Close();
         });
+
     // A line's edge fades over one pixel of the screen, not over two when the screen is at 200%.
     [ Fact ]
     public Task ALinesEdgeIsAsSharpAsTheScreen()
@@ -127,6 +128,7 @@ public sealed class GraphCanvasCacheTests
 
             window.Close();
         });
+
     [ Fact ]
     public Task ALabelInAnotherFontIsDrawnInIt()
         => HeadlessSession.RunAsync(() =>

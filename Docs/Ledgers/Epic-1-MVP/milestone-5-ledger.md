@@ -46,12 +46,13 @@ Plan: [`Docs/Plans/Epic-1-MVP/milestone-5-graph-canvas.md`](../../Plans/Epic-1-M
   67/114 → 6/11 ms, zoom 59/83 → 4/9, pan with a tag selected 51/82 → 5/12 (Release, 1920 × 1009, 120 Hz, Iris Xe). Review: dashed and routed links took up to 1.3 s to rebuild,
   and no test covered the caches; fixed.
 - **Task 8**: the SDD brought up to date.
-<!-- progress -->
+- **Final review:** ready to merge, with nothing Critical or Important; its small findings are fixed.
 
 ## Outstanding
 
 - **When a big library is first opened:** Hierarchical on 1,000 tags at 10% zoom can take 18–31 ms a zoom step (a coarser curve tolerance would cut its points by a fifth), and 1–2%
-  of Force-Directed pan frames take about 30 ms, unexplained.
+  of Force-Directed pan frames take about 30 ms, unexplained. At 10,000 tags, far past NFR-4, opening
+  a graph would hold the window for 1–2 s, and each edit for 0.3–0.7 s, to measure and prepare the names.
 - **When a scaled screen or remote desktop is to hand:** the drawing and the composition mode are untried there.
 - **Owner:** `CLAUDE.md` still says `Domain.Tests.Unit` is yet to come, and its `Tests/` tree leaves it out (from milestone 2).
 
