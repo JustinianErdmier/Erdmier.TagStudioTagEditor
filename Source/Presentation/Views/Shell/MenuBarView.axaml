@@ -1,0 +1,52 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shell="using:Erdmier.TagStudioTagEditor.Presentation.ViewModels.Shell"
+             xmlns:res="using:Erdmier.TagStudioTagEditor.Presentation.Resources"
+             mc:Ignorable="d"
+             x:Class="Erdmier.TagStudioTagEditor.Presentation.Views.Shell.MenuBarView"
+             x:DataType="shell:MenuBarViewModel">
+    <Design.DataContext>
+        <shell:MenuBarViewModel />
+    </Design.DataContext>
+
+    <Border Background="{StaticResource MenuBarBrush}"
+            BorderBrush="{StaticResource ChromeBorderBrush}"
+            BorderThickness="0,0,0,1">
+        <DockPanel>
+            <TextBlock DockPanel.Dock="Right"
+                       Margin="0,0,12,0"
+                       VerticalAlignment="Center"
+                       FontSize="11"
+                       Foreground="{StaticResource TextMutedBrush}"
+                       Text="{Binding Counts}" />
+
+            <Menu Background="Transparent">
+                <MenuItem Header="{x:Static res:Strings.MenuFile}">
+                    <MenuItem Header="{x:Static res:Strings.MenuNew}"
+                              InputGesture="Ctrl+N"
+                              Command="{Binding Documents.NewCommand}" />
+                    <MenuItem Header="{x:Static res:Strings.MenuOpen}"
+                              InputGesture="Ctrl+O"
+                              Command="{Binding Documents.OpenCommand}" />
+                    <MenuItem Header="{x:Static res:Strings.MenuSave}"
+                              InputGesture="Ctrl+S"
+                              Command="{Binding Documents.SaveCommand}" />
+                    <MenuItem Header="{x:Static res:Strings.MenuSaveAs}"
+                              InputGesture="Ctrl+Shift+S"
+                              Command="{Binding Documents.SaveAsCommand}" />
+                    <MenuItem Header="{x:Static res:Strings.MenuClose}"
+                              Command="{Binding Documents.CloseCommand}" />
+                    <Separator />
+                    <MenuItem Header="{x:Static res:Strings.MenuLoadDemo}"
+                              Command="{Binding Documents.LoadDemoCommand}" />
+                    <Separator />
+                    <MenuItem Header="{x:Static res:Strings.MenuExit}"
+                              InputGesture="Alt+F4"
+                              Click="OnExitClick" />
+                </MenuItem>
+            </Menu>
+        </DockPanel>
+    </Border>
+</UserControl>

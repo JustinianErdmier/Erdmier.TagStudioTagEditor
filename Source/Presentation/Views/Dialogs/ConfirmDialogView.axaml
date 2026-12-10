@@ -37,7 +37,6 @@
                             IsDefault="{Binding IsDefault}"
                             IsCancel="{Binding IsCancel}"
                             IsEnabled="{Binding IsEnabled}"
-                            CommandParameter="{Binding}"
                             Padding="14,6"
                             FontSize="12"
                             CornerRadius="4"

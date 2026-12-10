@@ -24,6 +24,7 @@ public sealed class DialogService(Func<Window> owner, IGraphStore store) : IDial
             Width = 340,
             SizeToContent = SizeToContent.Height,
             CanResize = false,
+            CanMinimize = false,
             ShowInTaskbar = false,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Background = (IBrush) Avalonia.Application.Current!.FindResource("SidebarBrush")!,

@@ -74,7 +74,7 @@ public sealed class LiteralTextTests
 
         string unqualified = attributeName[(attributeName.LastIndexOf(value: '.') + 1)..];
 
-        return unqualified != "Name" && TextAttributes.Contains(unqualified);
+        return TextAttributes.Contains(unqualified);
     }
 
     private static bool IsLiteral(string value)

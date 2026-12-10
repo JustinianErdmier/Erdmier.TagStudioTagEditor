@@ -1,47 +1,69 @@
 namespace Erdmier.TagStudioTagEditor.Presentation.ViewModels.Shell;
 
-/// <summary>The main window's state. Its regions gain their own view models as the milestones add them (SDD §9.6).</summary>
-public sealed partial class MainWindowViewModel : ViewModelBase
+/// <summary>The main window's state. Its regions have their own view models (SDD §9.2); this one holds them and words the title (SDD §9.1).</summary>
+public sealed class MainWindowViewModel : ViewModelBase
 {
-    private readonly ISender _sender;
-    private readonly ILogger<MainWindowViewModel> _logger;
+    /// <summary>Initialises the view model for the XAML designer, which never runs a command.</summary>
+    public MainWindowViewModel() : this(new GraphViewModel(), new ToastHostViewModel())
+    {
+    }
 
-    /// <summary>Initialises the view model for the XAML designer, which never runs its commands.</summary>
-    public MainWindowViewModel() : this(new GraphViewModel(), null!, Microsoft.Extensions.Logging.Abstractions.NullLogger<MainWindowViewModel>.Instance)
+    private MainWindowViewModel(GraphViewModel graph, ToastHostViewModel toasts)
+        : this(new DocumentService(null!, null!, toasts, graph, Microsoft.Extensions.Logging.Abstractions.NullLogger<DocumentService>.Instance), graph, toasts)
+    {
+    }
+
+    private MainWindowViewModel(DocumentService documents, GraphViewModel graph, ToastHostViewModel toasts) : this(documents, graph, new MenuBarViewModel(documents), toasts)
     {
     }
 
     /// <summary>Initialises the view model.</summary>
+    /// <param name="documents">The open document, which the title follows and the window's closing asks.</param>
     /// <param name="graph">The graph canvas's view model.</param>
-    /// <param name="sender">Sends the queries.</param>
-    /// <param name="logger">The logger.</param>
+    /// <param name="menuBar">The menu bar's view model.</param>
+    /// <param name="toasts">The toast stack's view model.</param>
     [ ActivatorUtilitiesConstructor ]
-    public MainWindowViewModel(GraphViewModel graph, ISender sender, ILogger<MainWindowViewModel> logger)
+    public MainWindowViewModel(DocumentService documents, GraphViewModel graph, MenuBarViewModel menuBar, ToastHostViewModel toasts)
     {
+        Documents = documents;
         Graph = graph;
-        _sender = sender;
-        _logger = logger;
+        MenuBar = menuBar;
+        Toasts = toasts;
+
+        documents.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName is nameof(DocumentService.IsOpen) or nameof(DocumentService.FileName) or nameof(DocumentService.IsModified))
+            {
+                OnPropertyChanged(nameof(Title));
+            }
+        };
     }
+
+    /// <summary>Gets the open document.</summary>
+    public DocumentService Documents { get; }
 
     /// <summary>Gets the graph canvas's view model.</summary>
     public GraphViewModel Graph { get; }
 
-    /// <summary>The window title.</summary>
-    [ ObservableProperty ]
-    public partial string Title { get; set; } = Strings.AppTitle;
+    /// <summary>Gets the menu bar's view model.</summary>
+    public MenuBarViewModel MenuBar { get; }
 
-    [ RelayCommand ]
-    private async Task LoadDemoAsync()
+    /// <summary>Gets the toast stack's view model.</summary>
+    public ToastHostViewModel Toasts { get; }
+
+    /// <summary>Gets the window title: the app's name, then the file's name or "Untitled" once a graph is open, then a bullet while there are unsaved changes.</summary>
+    public string Title
     {
-        ErrorOr<GraphDocument> loaded = await _sender.Send(new LoadDemoGraphQuery());
-
-        if (loaded.IsError)
+        get
         {
-            _logger.LogError("Loading the demo graph failed with {ErrorCode}", loaded.FirstError.Code);
+            if (!Documents.IsOpen)
+            {
+                return Strings.AppTitle;
+            }
 
-            return;
+            string title = string.Format(CultureInfo.CurrentCulture, Strings.TitleWithFile, Strings.AppTitle, Documents.FileName ?? Strings.Untitled);
+
+            return Documents.IsModified ? string.Format(CultureInfo.CurrentCulture, Strings.TitleModified, title) : title;
         }
-
-        await Graph.OpenAsync(loaded.Value);
     }
 }

@@ -55,6 +55,7 @@
     <SolidColorBrush x:Key="ToastErrorFillBrush" Color="#4A1A1A" />
     <SolidColorBrush x:Key="ToastErrorBorderBrush" Color="#7A2020" />
     <SolidColorBrush x:Key="ToastErrorTextBrush" Color="#F0A0A0" />
+    <BoxShadows x:Key="ToastShadow">0 4 16 0 #66000000</BoxShadows>
 
     <!-- Links (SDD §10.3) -->
     <SolidColorBrush x:Key="LinkSelectedBrush" Color="#E682B4FF" />

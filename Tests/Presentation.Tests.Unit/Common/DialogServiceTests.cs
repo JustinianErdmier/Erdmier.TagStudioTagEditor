@@ -76,6 +76,20 @@ public sealed class DialogServiceTests
         });
 
     [ Fact ]
+    public Task ClosingTheOwnerWhileAskingCancels()
+        => HeadlessSession.RunAsync(() =>
+        {
+            Window owner = ShowOwner();
+
+            Ask(ServiceOver(owner), owner, canSave: true, out Task<DiscardChoice> asking);
+
+            owner.Close();
+            Dispatcher.UIThread.RunJobs();
+
+            Answer(asking).ShouldBe(DiscardChoice.Cancel);
+        });
+
+    [ Fact ]
     public Task EscapeCancels()
         => HeadlessSession.RunAsync(() =>
         {
@@ -155,6 +169,7 @@ public sealed class DialogServiceTests
             dialog.Title.ShouldBe(Strings.AppTitle);
             dialog.Width.ShouldBe(340);
             dialog.CanResize.ShouldBeFalse();
+            dialog.CanMinimize.ShouldBeFalse();
             dialog.ShowInTaskbar.ShouldBeFalse();
             dialog.GetVisualDescendants().OfType<TextBlock>().ShouldContain(text => text.Text == Strings.DiscardHeading);
 

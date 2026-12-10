@@ -99,4 +99,31 @@
     <data name="RepairDisambiguationCleared" xml:space="preserve">
         <value>cleared {0}'s disambiguation (not one of its parents)</value>
     </data>
+    <data name="MenuNew" xml:space="preserve">
+        <value>_New</value>
+    </data>
+    <data name="MenuOpen" xml:space="preserve">
+        <value>_Open…</value>
+    </data>
+    <data name="MenuSave" xml:space="preserve">
+        <value>_Save</value>
+    </data>
+    <data name="MenuSaveAs" xml:space="preserve">
+        <value>Save _As…</value>
+    </data>
+    <data name="MenuClose" xml:space="preserve">
+        <value>_Close</value>
+    </data>
+    <data name="Counts" xml:space="preserve">
+        <value>{0} tags · {1} relationships</value>
+    </data>
+    <data name="TitleWithFile" xml:space="preserve">
+        <value>{0} — {1}</value>
+    </data>
+    <data name="TitleModified" xml:space="preserve">
+        <value>{0}  •</value>
+    </data>
+    <data name="Untitled" xml:space="preserve">
+        <value>Untitled</value>
+    </data>
 </root>

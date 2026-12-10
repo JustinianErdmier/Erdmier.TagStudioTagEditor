@@ -19,7 +19,7 @@ public sealed class ToastHostViewTests
 
         window.Show();
 
-        Dispatcher.UIThread.RunJobs();
+        HeadlessFrames.Settle();
 
         return window;
     }

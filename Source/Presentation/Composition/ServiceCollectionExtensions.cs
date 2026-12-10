@@ -24,7 +24,8 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton<DocumentService>();
 
-        services.AddTransient<MainWindowViewModel>();
+        services.AddSingleton<MenuBarViewModel>();
+        services.AddSingleton<MainWindowViewModel>();
 
         return services;
     }
