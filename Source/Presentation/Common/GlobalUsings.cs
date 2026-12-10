@@ -5,6 +5,7 @@ global using Avalonia.Controls;
 global using Avalonia.Interactivity;
 global using Avalonia.Markup.Xaml;
 global using Avalonia.Media;
+global using Avalonia.Media.Immutable;
 
 global using CommunityToolkit.Mvvm.ComponentModel;
 global using CommunityToolkit.Mvvm.Input;
