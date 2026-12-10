@@ -165,7 +165,7 @@ internal sealed class TagHitTester(GraphScene scene) { public int? TagAt(Point2 
 - Nothing to draw: an end with no position or size, ends under 1 px apart, or `End <= Start`.
 - `TagHitTester` gives the last tag in `Tags` order that holds the point, found through a `SpatialGrid`.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - `GraphViewportTests`: `ConvertsThereAndBack`; `ZoomingKeepsTheAnchorStill` (zoom 1, pan (30, −20), ×1.08 about (200, 100): that screen point's graph position is unchanged
     within 1e-9); `ZoomStopsAtTheLimits` (10 and 0.001 give 3 and 0.1, and the anchor still holds); `ZoomingAtTheLimitMovesNothing`; `PanningMovesTheScreen`.
   - `TagOutlineTests`, all on a 100 × 30 tag at (0, 0): the corner point (49, 14) is outside a pill and inside a category; (49.9, 0) is inside; (50.5, 0) is outside at margin 0 and
@@ -175,10 +175,10 @@ internal sealed class TagHitTester(GraphScene scene) { public int? TagAt(Point2 
     its waypoint); `ACategoryEndUsesItsSquarerCorner` (a diagonal link's `End` differs when its parent is a category).
   - `TagHitTesterTests`: `FindsTheTagUnderThePoint`; `MissesARoundedCorner`; `TheTopmostTagWins` (two tags overlap: the later one); `EmptySpaceHasNoTag`;
     `ATagWithNoPositionIsNeverHit`.
-- [ ] **Step 2: Run the Presentation tests.** Expect a compile failure.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run the Presentation, Domain and architecture tests.** Expect all to pass.
-- [ ] **Step 5: Commit.** `feat(✨): add the canvas geometry`
+- [x] **Step 2: Run the Presentation tests.** Expect a compile failure.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run the Presentation, Domain and architecture tests.** Expect all to pass.
+- [x] **Step 5: Commit.** `feat(✨): add the canvas geometry`
 
 ### Task 3: The layout coordinator
 

@@ -30,6 +30,7 @@ Plan: [`Docs/Plans/Epic-1-MVP/milestone-5-graph-canvas.md`](../../Plans/Epic-1-M
 ## Progress
 
 - **Task 1** (`b18a47a`, `4b5b43f`): colours, label widths, real pixels in tests. Review: two small misses, fixed.
+- **Task 2** (`fb45552`): viewport, tag outline, link path, hit testing. Plan defect: the corner point (49, 14) is outside a 5 px corner, so it is tested at margin 1. Approved.
 <!-- progress -->
 
 ## Outstanding
