@@ -109,14 +109,14 @@ public static Task RunAsync(Func<Task> test);   // a second HeadlessSession over
   `TagFillBrush`, `TagHoverBorderBrush`, `LinkSelectedBrush`, `ToastWarningTextBrush`. Link brushes carry their opacity; the "Any other link" lens row and arrowheads need none.
 - The label font is the platform's default family.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - `ColoursTests.EveryColourIsDefined`: a theory, one row per colour in §10.1, over the brush's key and colour, found from `Application.Current`.
   - `LabelMeasurerTests`: `ALongerLabelIsWider`; `AnEmptyLabelHasNoWidth`; `MeasuresSemiboldAtElevenPixels` (equals an Avalonia `FormattedText` of "Character" so styled).
   - `HeadlessSessionTests`: `DrawsRealPixels` (a window filled red gives a red pixel); `RunsAsyncTests` (after `await Task.Yield()` it is still on the UI thread).
-- [ ] **Step 2: Run the Presentation tests.** Expect a compile failure.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run the Presentation tests, then the architecture tests.** Expect both to pass.
-- [ ] **Step 5: Commit.** `feat(✨): add the colours and label measuring`
+- [x] **Step 2: Run the Presentation tests.** Expect a compile failure.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run the Presentation tests, then the architecture tests.** Expect both to pass.
+- [x] **Step 5: Commit.** `feat(✨): add the colours and label measuring`
 
 ### Task 2: The viewport, the link path and hit testing
 

@@ -29,6 +29,7 @@ Plan: [`Docs/Plans/Epic-1-MVP/milestone-5-graph-canvas.md`](../../Plans/Epic-1-M
 
 ## Progress
 
+- **Task 1** (`b18a47a`, `4b5b43f`): colours, label widths, real pixels in tests. Review: two small misses, fixed.
 <!-- progress -->
 
 ## Outstanding
