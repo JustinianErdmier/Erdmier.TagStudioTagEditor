@@ -24,4 +24,19 @@
     <data name="MenuExit" xml:space="preserve">
         <value>E_xit</value>
     </data>
+    <data name="DiscardHeading" xml:space="preserve">
+        <value>Discard unsaved changes?</value>
+    </data>
+    <data name="DiscardSave" xml:space="preserve">
+        <value>Save</value>
+    </data>
+    <data name="DiscardDiscard" xml:space="preserve">
+        <value>Discard changes</value>
+    </data>
+    <data name="Cancel" xml:space="preserve">
+        <value>Cancel</value>
+    </data>
+    <data name="GraphFileType" xml:space="preserve">
+        <value>Tag graph</value>
+    </data>
 </root>

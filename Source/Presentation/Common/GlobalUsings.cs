@@ -24,9 +24,11 @@ global using Erdmier.TagStudioTagEditor.Presentation.Core.Views;
 global using Erdmier.TagStudioTagEditor.Presentation.Models;
 global using Erdmier.TagStudioTagEditor.Presentation.Resources;
 global using Erdmier.TagStudioTagEditor.Presentation.ViewModels;
+global using Erdmier.TagStudioTagEditor.Presentation.ViewModels.Dialogs;
 global using Erdmier.TagStudioTagEditor.Presentation.ViewModels.Graph;
 global using Erdmier.TagStudioTagEditor.Presentation.ViewModels.Shell;
 global using Erdmier.TagStudioTagEditor.Presentation.ViewModels.Toasts;
+global using Erdmier.TagStudioTagEditor.Presentation.Views.Dialogs;
 global using Erdmier.TagStudioTagEditor.Presentation.Views.Graph;
 global using Erdmier.TagStudioTagEditor.Presentation.Views.Shell;
 

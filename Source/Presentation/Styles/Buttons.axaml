@@ -1,0 +1,27 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- The green and red buttons (SDD §10.1). The Fluent theme repaints a button's presenter when hovered or pressed, so those states are restated here. -->
+    <Style Selector="Button.primary">
+        <Setter Property="Background" Value="{StaticResource PrimaryButtonFillBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource PrimaryButtonBorderBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource PrimaryButtonTextBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource PrimaryButtonFillBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource PrimaryButtonBorderBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource PrimaryButtonTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.destructive">
+        <Setter Property="Background" Value="{StaticResource DestructiveButtonFillBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource DestructiveButtonBorderBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource DestructiveButtonTextBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.destructive:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.destructive:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource DestructiveButtonFillBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource DestructiveButtonBorderBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource DestructiveButtonTextBrush}" />
+    </Style>
+</Styles>

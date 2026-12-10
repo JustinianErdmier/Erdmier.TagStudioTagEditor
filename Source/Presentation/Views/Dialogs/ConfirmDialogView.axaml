@@ -1,0 +1,50 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:models="using:Erdmier.TagStudioTagEditor.Presentation.Models"
+             xmlns:dialogs="using:Erdmier.TagStudioTagEditor.Presentation.ViewModels.Dialogs"
+             mc:Ignorable="d"
+             x:Class="Erdmier.TagStudioTagEditor.Presentation.Views.Dialogs.ConfirmDialogView"
+             x:DataType="dialogs:ConfirmDialogViewModel">
+    <Design.DataContext>
+        <dialogs:ConfirmDialogViewModel />
+    </Design.DataContext>
+
+    <StackPanel Margin="20" Spacing="8">
+        <TextBlock Text="{Binding Heading}"
+                   FontSize="14"
+                   FontWeight="SemiBold"
+                   TextWrapping="Wrap"
+                   Foreground="{StaticResource TextPrimaryBrush}" />
+        <TextBlock Text="{Binding Detail}"
+                   IsVisible="{Binding HasDetail}"
+                   FontSize="12"
+                   TextWrapping="Wrap"
+                   LineHeight="18"
+                   Foreground="{StaticResource TextSecondaryBrush}" />
+        <ItemsControl Margin="0,8,0,0"
+                      HorizontalAlignment="Right"
+                      ItemsSource="{Binding Buttons}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="8" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="models:DialogButton">
+                    <Button Content="{Binding Label}"
+                            IsDefault="{Binding IsDefault}"
+                            IsCancel="{Binding IsCancel}"
+                            IsEnabled="{Binding IsEnabled}"
+                            CommandParameter="{Binding}"
+                            Padding="14,6"
+                            FontSize="12"
+                            CornerRadius="4"
+                            DataContextChanged="OnButtonContextChanged"
+                            Click="OnButtonClick" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>
