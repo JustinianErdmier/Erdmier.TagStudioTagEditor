@@ -26,6 +26,10 @@ Plan: [`Docs/Plans/Epic-1-MVP/milestone-5-graph-canvas.md`](../../Plans/Epic-1-M
 - **R7.** No `IUiDispatcher` yet. Cost if wrong: one interface.
 - **R8.** 60 fps is measured once and recorded, not tested. Cost if wrong: a slowdown could go unseen.
 - **R9.** Task 6's test with real services composes them over a temporary folder, so tests never write to the owner's log. Cost if wrong: one helper.
+- **R10.** Links are drawn as one mesh of triangles through Skia, so their antialiasing differs slightly from before: 92–98% of pixels are within 2 of 255, and over 99% within 4.
+  Without it, 60 fps is out of reach. Cost if wrong: reverting one commit, and 15 fps on 1,000 tags.
+- **R11.** The app uses DirectComposition with a flip swap chain instead of Avalonia's default. It rules out acrylic, which the app does not use, and falls back to the default.
+  Without it 1,000 tags miss the goal: 17–25 ms a frame. Cost if wrong: six lines in `Program.cs`.
 
 ## Progress
 
@@ -35,6 +39,7 @@ Plan: [`Docs/Plans/Epic-1-MVP/milestone-5-graph-canvas.md`](../../Plans/Epic-1-M
 - **Task 4** (`865ce71`, `4fa733a`): drawing. Review: links routed by Hierarchical vanished at the view's edge, and some drawing tests could not fail; fixed.
 - **Task 5** (`0f1849d`, and the commit before this line): mouse input. Review: a pan outlived its button when another was held, and Alt+drag would open the File menu. The first is fixed; Task 6 fixes the second.
 - **Task 6** (`bd6f7fb`, and the fix before this line): the demo in the window. Tried in the real app through UI Automation: it loads, fits, and survives maximise, minimise and restore. Review: three edge cases, fixed. The controller's re-review follows.
+- **Task 7**: 60 fps on 1,000 tags and 2,000 links, which a first attempt put at 15 fps. Median / p95 frame: pan 67/114 → 6/11 ms, zoom 59/83 → 4/9, pan with a tag selected 51/82 → 5/12 (Release, 1920 × 1009, 120 Hz, Iris Xe). 1–2% of pan frames still take about 30 ms, unexplained.
 <!-- progress -->
 
 ## Outstanding

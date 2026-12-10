@@ -376,11 +376,11 @@ NFR-4 is about the real app on the real GPU, so this is a measurement, not a tes
 Force-Directed (allow 10 s). Then, for 10 s each, driven by `TopLevel.RequestAnimationFrame`, it (a) pans, at fitted zoom; (b) zooms in and out by ×1.08 steps; (c) pans with a tag
 selected. It prints the median and 95th-percentile frame interval and the time spent in `Render`.
 
-- [ ] **Step 1: Measure in Release.** Record the first figures. The goal, in all three: a median of at most 16.7 ms and a 95th percentile of at most 20 ms.
-- [ ] **Step 2: If missed, profile and speed it up** without changing what is drawn: Task 4's tests must keep passing. §10.5 lists where to look. If it is still missed, report the
+- [x] **Step 1: Measure in Release.** Record the first figures. The goal, in all three: a median of at most 16.7 ms and a 95th percentile of at most 20 ms.
+- [x] **Step 2: If missed, profile and speed it up** without changing what is drawn: Task 4's tests must keep passing. §10.5 lists where to look. If it is still missed, report the
   figures and what dominates; that is the owner's decision.
-- [ ] **Step 3: Run the Presentation tests, then the architecture tests.** Expect both to pass.
-- [ ] **Step 4: Commit** if product code changed: `perf(⚡): draw large graphs at sixty frames a second`, with the figures in the body. Report the figures either way.
+- [x] **Step 3: Run the Presentation tests, then the architecture tests.** Expect both to pass.
+- [x] **Step 4: Commit** if product code changed: `perf(⚡): draw large graphs at sixty frames a second`, with the figures in the body. Report the figures either way.
 
 ### Task 8: Bring the SDD up to date
 
