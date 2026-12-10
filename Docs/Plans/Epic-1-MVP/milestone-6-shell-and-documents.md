@@ -298,7 +298,7 @@ internal static class DocumentText
   fails to load is also logged at Error, as `MainWindowViewModel` does now.
 - **`GraphViewModel.OpenAsync`** also resets `Viewport` to its default when the graph has no tags: nothing will fit it (§8.7).
 
-- [ ] **Step 1: Write the failing tests** (substituted `ISender`, `IDialogService` and `IToastService`; a real `GraphViewModel` over `LayoutHarness`)
+- [x] **Step 1: Write the failing tests** (substituted `ISender`, `IDialogService` and `IToastService`; a real `GraphViewModel` over `LayoutHarness`)
   - `NewOpensAnEmptyUntitledGraph`, `LoadDemoOpensItUntitled`, `OpeningAFileNamesIt`, `CloseGoesBackToTheStart`: the state, the canvas's scene and the toast after each.
   - `EditingMarksTheGraphModified`, `EditingWithNothingOpenStartsAnUntitledGraph`, `SwitchingLayoutIsNotAChange`.
   - `UnsavedChangesAreAskedAbout` (theory: New, Open, Close, Load Demo; × Save, Discard, Cancel): goes on after Discard and after a Save that succeeds; not after Cancel or a Save
@@ -313,10 +313,10 @@ internal static class DocumentText
   - `ASlowLayoutDoesNotBlockTheMenu`: after Load Demo, with the layout still running, `IsBusy` is false and New works.
   - `DocumentText`: one test for each row of SDD §6.3's two tables and §11.1's three, and an unknown code.
   - `OpeningAnEmptyGraphResetsTheViewport`.
-- [ ] **Step 2: Run them.** Presentation tests. Expected: FAIL, the types do not exist.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run the Presentation and architecture tests.** Expected: all pass.
-- [ ] **Step 5: Commit.** `feat(✨): open, save and close graphs`
+- [x] **Step 2: Run them.** Presentation tests. Expected: FAIL, the types do not exist.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run the Presentation and architecture tests.** Expected: all pass.
+- [x] **Step 5: Commit.** `feat(✨): open, save and close graphs`
 
 ---
 

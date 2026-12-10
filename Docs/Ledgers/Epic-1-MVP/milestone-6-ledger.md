@@ -27,10 +27,14 @@ The owner saw R1 and R2 before saying go.
 - **Task 1** (`ab01d64`): string resources, and the check for text left in a view. Approved. The check does not see words inside a binding's `StringFormat`.
 - **Task 2** (`3acd102`): toasts. Approved; two small tidy-ups go into a later task's commit.
 - **Task 3** (`5185d53`): the prompt and the pickers. Review: the prompt could be minimised, leaving the app looking frozen; fixed with Task 5.
+- **Task 4** (`033a112`): the document lifecycle. Review: nothing loses work today, but an edit made while a file loads, or while the prompt saves, would be thrown away once
+  milestone 7 can edit; and some notifications were untested. Both are fixed after Task 5.
 <!-- progress -->
 
 ## Outstanding
 
+- **Milestone 7, its first task:** `DocumentService.EditAsync(graph)` cannot tell a stale edit. The editing handlers run off the UI thread, so an edit could arrive after another
+  document has opened and put the old graph under the new file's name. Give it the graph the edit was made from, and do nothing when that is no longer the open one.
 - **Owner:** `CLAUDE.md` still says `Domain.Tests.Unit` is yet to come, and its `Tests/` tree leaves it out (from milestone 2).
 
 ## Incidents
