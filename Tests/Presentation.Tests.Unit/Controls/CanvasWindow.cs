@@ -31,6 +31,8 @@ internal sealed class CanvasWindow
 
     public GraphCanvas Canvas { get; }
 
+    public Window Window => _window;
+
     public RenderedFrame Frame()
     {
         Dispatcher.UIThread.RunJobs();

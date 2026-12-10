@@ -1,9 +1,12 @@
 namespace Erdmier.TagStudioTagEditor.Presentation.Controls;
 
-/// <summary>Draws a laid-out graph (SDD §10.4): a background and grid, then links, then tags, through one zoom-and-pan transform. It does not react to input.</summary>
+/// <summary>Draws a laid-out graph (SDD §10.4): a background and grid, then links, then tags, through one zoom-and-pan transform. It hovers, selects, zooms and pans from the pointer (SDD §7.3).</summary>
 public sealed class GraphCanvas : Control
 {
     private const double GridSpacing = 40;
+    private const double DragThreshold = 4;
+
+    private static readonly Cursor HandCursor = new(StandardCursorType.Hand);
 
     /// <summary>The scene to draw; <c>null</c> draws the background alone.</summary>
     public static readonly StyledProperty<GraphScene?> SceneProperty = AvaloniaProperty.Register<GraphCanvas, GraphScene?>(nameof(Scene));
@@ -24,6 +27,12 @@ public sealed class GraphCanvas : Control
         nameof(HoveredTagId),
         defaultBindingMode: Avalonia.Data.BindingMode.TwoWay);
 
+    private TagHitTester?   _hitTester;
+    private Point?          _pointer;
+    private Point           _anchor;
+    private MouseButton     _gestureButton;
+    private bool            _panning;
+    private bool            _pendingClick;
     private GraphPalette?   _palette;
     private SceneDrawing?   _drawing;
     private GraphHighlight? _highlight;
@@ -40,6 +49,7 @@ public sealed class GraphCanvas : Control
     public GraphCanvas()
     {
         ClipToBounds = true;
+        Focusable = true;
     }
 
     /// <summary>Gets or sets the scene to draw.</summary>
@@ -113,10 +123,220 @@ public sealed class GraphCanvas : Control
         {
             _drawing = null;
             _highlight = null;
+            _hitTester = null;
+
+            if (!IsGestureActive)
+            {
+                RefreshHover();
+            }
         }
-        else if (change.Property == SelectedTagIdProperty || change.Property == HoveredTagIdProperty)
+        else if (change.Property == SelectedTagIdProperty)
         {
             _highlight = null;
+        }
+        else if (change.Property == HoveredTagIdProperty)
+        {
+            _highlight = null;
+            SetCurrentValue(CursorProperty, HoveredTagId is null ? null : HandCursor);
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        base.OnPointerPressed(e);
+        Focus();
+
+        Point point = e.GetPosition(this);
+
+        _pointer = point;
+        e.Handled = true;
+
+        // While one button holds a gesture, the others do nothing.
+        if (IsGestureActive)
+        {
+            return;
+        }
+
+        PointerUpdateKind kind = e.GetCurrentPoint(this).Properties.PointerUpdateKind;
+
+        if (kind == PointerUpdateKind.MiddleButtonPressed)
+        {
+            BeginGesture(e, point, MouseButton.Middle, panning: true);
+        }
+        else if (kind == PointerUpdateKind.LeftButtonPressed && e.KeyModifiers.HasFlag(KeyModifiers.Alt))
+        {
+            BeginGesture(e, point, MouseButton.Left, panning: true);
+        }
+        else if (kind == PointerUpdateKind.LeftButtonPressed)
+        {
+            if (HitTester?.TagAt(ToGraph(point)) is { } id)
+            {
+                SetCurrentValue(SelectedTagIdProperty, id);
+            }
+            else
+            {
+                BeginGesture(e, point, MouseButton.Left, panning: false);
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void OnPointerMoved(PointerEventArgs e)
+    {
+        base.OnPointerMoved(e);
+
+        Point point = e.GetPosition(this);
+
+        _pointer = point;
+
+        if (_panning)
+        {
+            PanTo(point);
+        }
+        else if (_pendingClick)
+        {
+            if (Distance(point, _anchor) >= DragThreshold)
+            {
+                _pendingClick = false;
+                _panning = true;
+                PanTo(point);
+            }
+        }
+        else
+        {
+            RefreshHover();
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void OnPointerReleased(PointerReleasedEventArgs e)
+    {
+        base.OnPointerReleased(e);
+
+        if (!IsGestureActive || e.InitialPressMouseButton != _gestureButton)
+        {
+            return;
+        }
+
+        Point point = e.GetPosition(this);
+        bool  click = _pendingClick && Distance(point, _anchor) < DragThreshold;
+
+        _pointer = point;
+
+        EndGesture();
+
+        if (click)
+        {
+            SetCurrentValue(SelectedTagIdProperty, null);
+        }
+
+        e.Pointer.Capture(null);
+        RefreshHover();
+        e.Handled = true;
+    }
+
+    /// <inheritdoc />
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+    {
+        base.OnPointerCaptureLost(e);
+
+        if (IsGestureActive)
+        {
+            EndGesture();
+            RefreshHover();
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void OnPointerExited(PointerEventArgs e)
+    {
+        base.OnPointerExited(e);
+
+        _pointer = null;
+
+        if (!IsGestureActive)
+        {
+            RefreshHover();
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
+    {
+        base.OnPointerWheelChanged(e);
+
+        double notches = e.Delta.Y;
+
+        if (notches == 0)
+        {
+            return;
+        }
+
+        Point point = e.GetPosition(this);
+        double factor = notches > 0 ? Math.Pow(GraphViewport.WheelIn, notches) : Math.Pow(GraphViewport.WheelOut, -notches);
+        GraphViewport zoomed = Viewport.ZoomedBy(factor, new Point2(point.X, point.Y));
+
+        _pointer = point;
+        e.Handled = true;
+
+        if (zoomed != Viewport)
+        {
+            SetCurrentValue(ViewportProperty, zoomed);
+        }
+
+        if (!IsGestureActive)
+        {
+            RefreshHover();
+        }
+    }
+
+    private bool IsGestureActive => _panning || _pendingClick;
+
+    // Built when first needed, once for each scene.
+    private TagHitTester? HitTester => Scene is { } scene ? _hitTester ??= new TagHitTester(scene) : null;
+
+    private static double Distance(Point a, Point b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
+
+    private Point2 ToGraph(Point screen) => Viewport.ToGraph(new Point2(screen.X, screen.Y));
+
+    private void BeginGesture(PointerPressedEventArgs e, Point point, MouseButton button, bool panning)
+    {
+        _gestureButton = button;
+        _anchor = point;
+        _panning = panning;
+        _pendingClick = !panning;
+
+        e.Pointer.Capture(this);
+    }
+
+    private void EndGesture()
+    {
+        _panning = false;
+        _pendingClick = false;
+    }
+
+    // The view follows the pointer from where the last move, or the press, left it.
+    private void PanTo(Point point)
+    {
+        SetCurrentValue(ViewportProperty, Viewport.PannedBy(point.X - _anchor.X, point.Y - _anchor.Y));
+
+        _anchor = point;
+    }
+
+    // Works the hover out again from where the pointer rests; a pointer outside the canvas, or none, hovers nothing.
+    private void RefreshHover()
+    {
+        int? id = null;
+
+        if (_pointer is { } point && new Rect(Bounds.Size).Contains(point))
+        {
+            id = HitTester?.TagAt(ToGraph(point));
+        }
+
+        if (HoveredTagId != id)
+        {
+            SetCurrentValue(HoveredTagIdProperty, id);
         }
     }
 
