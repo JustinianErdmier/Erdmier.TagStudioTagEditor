@@ -1,0 +1,68 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Every colour in SDD §10.1, plus the link colours and the lens accent of §10.3. Views use {StaticResource …}, never literals. Opacities are carried in the alpha channel. -->
+
+    <!-- Canvas -->
+    <SolidColorBrush x:Key="CanvasBrush" Color="#1A1A1E" />
+    <SolidColorBrush x:Key="CanvasGridBrush" Color="#06FFFFFF" />
+
+    <!-- Chrome -->
+    <SolidColorBrush x:Key="MenuBarBrush" Color="#111113" />
+    <SolidColorBrush x:Key="ToolbarBrush" Color="#1F1F23" />
+    <SolidColorBrush x:Key="SidebarBrush" Color="#1F1F23" />
+    <SolidColorBrush x:Key="ChromeBorderBrush" Color="#2A2A2E" />
+
+    <!-- Controls -->
+    <SolidColorBrush x:Key="ControlFillBrush" Color="#28282E" />
+    <SolidColorBrush x:Key="ControlBorderBrush" Color="#3A3A40" />
+    <SolidColorBrush x:Key="ControlTextBrush" Color="#B0B0B8" />
+    <SolidColorBrush x:Key="ActiveLayoutFillBrush" Color="#3A5A80" />
+    <SolidColorBrush x:Key="ActiveLayoutBorderBrush" Color="#4A7AB0" />
+    <SolidColorBrush x:Key="ActiveLayoutTextBrush" Color="#C0D8F0" />
+
+    <!-- Text -->
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#D4D4D8" />
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#8B8B92" />
+    <SolidColorBrush x:Key="TextMutedBrush" Color="#6B6B72" />
+
+    <!-- Tags -->
+    <SolidColorBrush x:Key="TagFillBrush" Color="#2C2C32" />
+    <SolidColorBrush x:Key="TagBorderBrush" Color="#55555E" />
+    <SolidColorBrush x:Key="TagHoverBorderBrush" Color="#9A9AA6" />
+    <SolidColorBrush x:Key="TagLabelBrush" Color="#E4E4E8" />
+    <SolidColorBrush x:Key="TagSelectedBorderBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="TagSelectedGlowBrush" Color="#388CAADC" />
+    <SolidColorBrush x:Key="TagCategoryMarkerBrush" Color="#99FFFFFF" />
+    <SolidColorBrush x:Key="SearchMatchBorderBrush" Color="#6B9FD4" />
+    <SolidColorBrush x:Key="SearchChildBorderBrush" Color="#4F7099" />
+    <SolidColorBrush x:Key="LensAccentBrush" Color="#D4B26A" />
+
+    <!-- Buttons -->
+    <SolidColorBrush x:Key="PrimaryButtonFillBrush" Color="#2D6B3F" />
+    <SolidColorBrush x:Key="PrimaryButtonBorderBrush" Color="#3A8A50" />
+    <SolidColorBrush x:Key="PrimaryButtonTextBrush" Color="#C0E8C8" />
+    <SolidColorBrush x:Key="DestructiveButtonFillBrush" Color="#6A2020" />
+    <SolidColorBrush x:Key="DestructiveButtonBorderBrush" Color="#8A3030" />
+    <SolidColorBrush x:Key="DestructiveButtonTextBrush" Color="#F0A0A0" />
+
+    <!-- Toasts -->
+    <SolidColorBrush x:Key="ToastSuccessFillBrush" Color="#1A3A2A" />
+    <SolidColorBrush x:Key="ToastSuccessBorderBrush" Color="#2A6A3A" />
+    <SolidColorBrush x:Key="ToastSuccessTextBrush" Color="#A0F0B0" />
+    <SolidColorBrush x:Key="ToastWarningFillBrush" Color="#4A3A1A" />
+    <SolidColorBrush x:Key="ToastWarningBorderBrush" Color="#7A6020" />
+    <SolidColorBrush x:Key="ToastWarningTextBrush" Color="#F0D080" />
+    <SolidColorBrush x:Key="ToastErrorFillBrush" Color="#4A1A1A" />
+    <SolidColorBrush x:Key="ToastErrorBorderBrush" Color="#7A2020" />
+    <SolidColorBrush x:Key="ToastErrorTextBrush" Color="#F0A0A0" />
+
+    <!-- Links (SDD §10.3) -->
+    <SolidColorBrush x:Key="LinkSelectedBrush" Color="#E682B4FF" />
+    <SolidColorBrush x:Key="LinkHoveredBrush" Color="#CCB4B4D2" />
+    <SolidColorBrush x:Key="LinkSearchHighlightedBrush" Color="#6682AAE6" />
+    <SolidColorBrush x:Key="LinkSearchOtherBrush" Color="#0AA0A0B4" />
+    <SolidColorBrush x:Key="LinkDimmedBrush" Color="#08A0A0B4" />
+    <SolidColorBrush x:Key="LinkRestingBrush" Color="#14A0A0B4" />
+    <SolidColorBrush x:Key="LensLinkOnPathBrush" Color="#B3D4B26A" />
+    <SolidColorBrush x:Key="LensLinkOffPathBrush" Color="#33D4B26A" />
+</ResourceDictionary>

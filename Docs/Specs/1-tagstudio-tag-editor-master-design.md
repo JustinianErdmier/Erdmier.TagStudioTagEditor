@@ -21,6 +21,7 @@
 | 2026-12-09 | Milestone 2 (domain model): aligned §1.3, §5, §7.7, D13 and §14.2 with the code and with TagStudio 9.6.4 (C10–C12).                      |
 | 2026-12-09 | Milestone 3 (graph file): aligned §4.5, §5.6, §6, §11.2 and §14.2 (C13) with the code; added `IDemoGraphSource`.                         |
 | 2026-12-09 | Milestone 4 (layout engine): aligned §4.5, §4.8, §8, §10.5, §12, D11, §14.2 (C14), §14.3 and Appendix A with the code; added figures.    |
+| 2026-12-09 | Milestone 5 (graph canvas): aligned §3.3, §4.5–§4.8, §7.3, §8.6, §9.2, §10, §12.1, §14.3 and Appendices A, B to the code.                |
 
 ## Table of Contents
 
@@ -104,17 +105,17 @@ per tag; a light theme; translations; macOS and Linux packaging; undo and redo (
 
 ### 3.3 Non-Functional Requirements
 
-| ID    | Area            | Requirement                                                                                                                                                       |
-|-------|-----------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| NFR-1 | Fresh layout    | ≤ 2 s for 500 tags and 1,000 links on a mid-range PC (4 cores, 2020 or later).                                                                                    |
-| NFR-2 | Warm layout     | ≤ 0.5 s for the same graph.                                                                                                                                       |
-| NFR-3 | Responsiveness  | Layout runs off the UI thread and a newer request cancels it. A progress indicator appears after 300 ms; the old layout stays on show until the new one is ready. |
-| NFR-4 | Rendering       | Pan and zoom at 60 fps with 1,000 tags.                                                                                                                           |
-| NFR-5 | Start-up        | Window usable within 2 s.                                                                                                                                         |
-| NFR-6 | Display scaling | Per-monitor DPI aware; crisp from 100% to 200%.                                                                                                                   |
-| NFR-7 | Reliability     | Saves are atomic. A refused or failed open leaves the current graph untouched. An unhandled exception shows an error dialogue and offers to save a recovery file. |
-| NFR-8 | Accessibility   | Every command is reachable by keyboard. The canvas is focusable and exposes its tags to screen readers (§9.6).                                                    |
-| NFR-9 | Strings         | All user-facing text lives in resource files, in this document's exact wording.                                                                                   |
+| ID    | Area            | Requirement                                                                                                                                                        |
+|-------|-----------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| NFR-1 | Fresh layout    | ≤ 2 s for 500 tags and 1,000 links on a mid-range PC (4 cores, 2020 or later).                                                                                     |
+| NFR-2 | Warm layout     | ≤ 0.5 s for the same graph.                                                                                                                                        |
+| NFR-3 | Responsiveness  | Layout runs off the UI thread and a newer request cancels it. Progress shows after 300 ms. The old layout stays until the new is ready, except on opening (§4.8).  |
+| NFR-4 | Rendering       | Pan and zoom at 60 fps with 1,000 tags.                                                                                                                            |
+| NFR-5 | Start-up        | Window usable within 2 s.                                                                                                                                          |
+| NFR-6 | Display scaling | Per-monitor DPI aware; crisp from 100% to 200%.                                                                                                                    |
+| NFR-7 | Reliability     | Saves are atomic. A refused or failed open leaves the current graph untouched. An unhandled exception shows an error dialogue and offers to save a recovery file.  |
+| NFR-8 | Accessibility   | Every command is reachable by keyboard. The canvas is focusable and exposes its tags to screen readers (§9.6).                                                     |
+| NFR-9 | Strings         | All user-facing text lives in resource files, in this document's exact wording.                                                                                    |
 
 ### 3.4 Requirements Traceability
 
@@ -236,7 +237,9 @@ Application declares the seams in `Common/Abstractions/`; Infrastructure impleme
 | `IDemoGraphSource`                   | The demo graph that ships (§5.6)      | `EmbeddedDemoGraphSource`                             |
 
 Domain declares `ILayoutEngine` and implements it as `LayoutEngine`; Application registers that in its DI (§8.1). Presentation keeps its own seams in `Presentation/Common/`:
-`IDialogService` (file pickers, confirmations, the tag editor), `IToastService`, `ILabelMeasurer` (text widths; §8.2) and `IUiDispatcher`.
+`ILabelMeasurer` (text widths; §8.2), and, as the milestones that need them arrive, `IDialogService` (file pickers, confirmations, the tag editor) and `IToastService`.
+There is no `IUiDispatcher`: every `await` in `LayoutCoordinator` resumes on the UI thread (§4.8). `LayoutCoordinator` and `GraphViewModel` are singletons, and the
+coordinator takes Mediator's `ISender`, so a test gives it a substitute.
 
 ### 4.6 Packages
 
@@ -252,7 +255,8 @@ All versions live in `Directory.Packages.props` (central package management, tra
 | Tests          | xunit.v3, xunit.runner.visualstudio, Avalonia.Headless, Shouldly, NSubstitute, System.IO.Abstractions.TestingHelpers, NetArchTest.Rules, Microsoft.CodeAnalysis.CSharp  |
 
 .NET 11 includes the dependency-injection and logging *abstractions*, so referencing those two packages explicitly is an error (`NU1510`). JSON uses the base library's
-`System.Text.Json` with a source-generated context.
+`System.Text.Json` with a source-generated context. The link mesh (§10.4) uses `Avalonia.Skia` and `SkiaSharp` types, which reach Presentation through `Avalonia.Desktop`; no
+package was added for them.
 
 Build settings (`Directory.Build.props`): .NET 11, C# 15, nullable on, `TreatWarningsAsErrors`, `GenerateDocumentationFile` (so a missing XML doc fails the build in product
 projects), `EnforceCodeStyleInBuild`, deterministic builds. Tests run on Microsoft.Testing.Platform (`global.json`).
@@ -273,11 +277,17 @@ The MVP has no settings file.
 1. **Handlers run off the UI thread.** `BackgroundBehaviour`, the outermost Mediator pipeline behaviour, moves each message onto the thread pool, so no layout or file
    access runs on the UI thread.
 2. **The graph is immutable.** A background layout can read a `TagGraph` while the user edits, because an edit makes a new one. No locks are needed.
-3. **Newer work cancels older work.** `LayoutCoordinator` holds one `CancellationTokenSource`. The layouts check the token on every iteration, and a result that arrives for a
-   cancelled request is dropped.
-4. **Results are applied once.** A finished `LayoutResult` is assigned on the UI thread in a single step.
+3. **Newer work cancels older work.** `LayoutCoordinator` owes the canvas at most one layout, a `LayoutRun` with its own `CancellationTokenSource`; starting another cancels
+   it. The layouts check the token on every iteration, and a result for a run that is no longer the one owed is dropped, even when the sender ignored the token.
+4. **Results are applied once.** A finished `LayoutResult` is applied on the UI thread in a single step: the coordinator settles all its state, publishes a new `GraphScene`
+   (the graph, each tag's display name and size, its positions and its routes) as `Scene`, clears `IsArranging`, and then raises `FitRequested` if the run is to be fitted. A
+   handler of any of these may open, edit or close in turn, and finds the coordinator as it will stay. `Kind` is the layout in use. `IsArranging` turns true once a layout has
+   been awaited for 300 ms, counted from the first one still unfinished.
 5. **Edits are made one at a time.** An editing command finishes after `Send` returns, so `DocumentService` makes one edit at a time: two edits made from the same graph would
    lose one.
+6. **One thread, one scene.** The coordinator is called from the UI thread alone, so it needs no lock. Opening a graph blanks the canvas: `Scene` becomes the new graph with
+   no positions, and nothing is drawn until its first layout is applied. The same happens when an edit leaves a graph with no tags. A layout that fails is logged by its error
+   code and leaves the scene as it was.
 
 ```mermaid
 sequenceDiagram
@@ -582,6 +592,10 @@ The app opens with no graph. The canvas is blank but for a centred message and t
 - **Keeping the selection visible.** When selecting a tag would leave it under the sidebar, pan just enough to keep it 24 px clear.
 - **Double-click after a pan.** The first click may slide the view, so the second may land on empty canvas. A double-click edits the tag its first click selected.
 - **Left-drag.** A left press on empty canvas becomes a pan only after moving 4 px; otherwise it is a click, which deselects.
+- **Wheel steps.** A touchpad sends fractions of a notch. A step of d notches zooms by ×1.08^d towards the screen or ×0.92^−d away from it, so one swipe does not run from 10% to
+  300%. A step at a zoom limit changes nothing.
+- **One gesture at a time.** While a pan, or a press on empty canvas, holds the pointer, no other button or pointer starts one. Pressing on a tag selects it at once.
+- **`Alt`-drag.** Letting go of `Alt` after an `Alt`-drag does not open the File menu or take the focus from the canvas; a tap of `Alt` alone still opens it.
 
 ### 7.4 Context Menu (FR-10)
 
@@ -740,6 +754,9 @@ of 0.38 × min(W, H) and 1.15 × (total of width + 14) ÷ 2π, then grows by ×1
 | An edit that changes the layout signature               | Warm (Force-Directed) or fresh (others) | Unchanged |
 | Any other edit (aliases, Is Hidden)                     | None                                    | Unchanged |
 
+**The canvas's size.** The first size acts at once, with no pause, so a graph opened before the canvas had a size is laid out the moment it gets one. Later sizes wait
+for 150 ms without a further one. A size under 1 px on either side, as a minimised window reports, is ignored, as is one equal to the last, and Fit keeps the last real size.
+
 **Layout signature** (`LayoutSignature.Of`, a value that compares equal when no new layout is needed): the sorted tag IDs each with its width rounded half away from zero, plus the
 sorted links, plus (Force-Directed only) each tag's shown categories. So renaming a tag, changing a disambiguating parent or its shorthand, adding or removing a tag or link, and
 (Force-Directed) changing Is Category or category visibility all re-run the layout.
@@ -841,6 +858,9 @@ under `Core/Views/` is not a view. Planned pairs:
 
 Rows and chips are plain models under `Presentation/Models/`. `GraphCanvas` (custom drawing) lives in `Presentation/Controls/`.
 
+`LayoutCoordinator`, a singleton in `Presentation/Common/`, owns the scene (§4.8). `GraphViewModel` exposes its `Scene`, `Kind` and `IsArranging`, and holds the viewport, the
+selection and the hover. `GraphView` binds them to the canvas, shows a thin progress bar along its top edge while `IsArranging`, and reports the canvas's size.
+
 ### 9.3 Toolbar (FR-8)
 
 Left to right:
@@ -909,7 +929,10 @@ tag labels 11 px semibold.
 - **Regular**: a pill 30 px tall, 1.2 px border, centred label.
 - **Category**: corner radius 5 px, 2 px border, and a ◆ (10 px, white 60%) centred 7.5 px above the box.
 - **Hidden**: dashed border (4 on, 3 off).
+- **Selected, hovered**: a glow behind the box, a radial gradient that is solid out to 30% of a circle of 1.3 × the tag's longer side and then fades to clear; the border takes
+  the colour in §10.1, and a selected tag's is 2.5 px.
 - **Dimming**: with a tag selected, tags linked to neither it nor the hovered tag drop to 15%; while searching, tags that are not highlighted drop to 15%.
+  A hovered tag alone dims no tags, only its links (§10.3). Dimmed tags are drawn first, as one group, each shape at 15%, and the rest after them in order (§10.4).
 
 ### 10.3 Links and the Lens
 
@@ -942,18 +965,55 @@ With a lens open, these replace the table above and the dimming in §10.2:
 
 ### 10.4 The Graph Control
 
-`GraphCanvas` is a custom `Control` that overrides `Render(DrawingContext)`. Draw order: background and grid, links, tags, overlays. `GraphViewport` (pure) holds zoom and pan, and
-converts between screen and graph coordinates.
+`GraphCanvas` is a custom `Control` that overrides `Render(DrawingContext)`. Draw order: background and grid, links, tags (each tag's glow, box and marker, then all the labels).
+The types below sit in `Presentation/Controls/`, and all but `GraphCanvas` and `GraphViewport` are `internal`:
+
+- `GraphViewport` (public, pure) holds zoom and pan, `screen = graph × Zoom + Pan`, converts between screen and graph coordinates, and zooms about a point.
+- `GraphPalette` holds the brushes, read once from `Colours.axaml`; `DrawingPens` the pens, made once per zoom and shared by state.
+- `SceneDrawing` is built once per scene: a `DrawnTag` (box, label, marker, glow) for each tag that has a position and a size, and a `DrawnLink` (its `LinkPath` curve, with the
+  line and arrowhead for the current zoom) for each link that has something to draw.
+- `GraphHighlight` works out from the selected and hovered tags which links stand out and which tags dim; a tag that is not in the graph counts as none.
+- `LinkPainter` and `TagPainter` draw them. `TagOutline` is the rounded-rectangle test, shared by drawing and hit testing, and `TagHitTester` finds a tag through a `SpatialGrid`
+  (the layout's, now public) of 128-unit cells over the tags' boxes. `GraphCanvasInput` turns the pointer into hover, selection, zoom and pan (§7.3).
+
+How it draws:
 
 - One transform applies zoom and pan. Labels scale with zoom; line widths, dashes and arrowheads are divided by the zoom so they keep their on-screen size.
-- Link curves are `StreamGeometry`, and labels are `FormattedText`, both cached until the layout or the label changes.
-- **Hit testing** uses the rounded-rectangle test in graph coordinates, topmost (last-drawn) tag first.
-- **Invalidation**: a property change that affects drawing calls `InvalidateVisual`. Hover changes redraw only when the hovered tag changes.
+- **Links are one mesh** of triangles, which Skia hands to the GPU; stroking each link on the CPU took most of a frame at 2,000 links. A line is a strip with a rim one pixel wide
+  that fades out, in place of antialiasing, so a link's edge differs slightly from a stroked one (92–98% of pixels within 2 of 255, over 99% within 4). The mesh is
+  rebuilt when the zoom, the highlight or the scene changes, or when a pan leaves its margin of 500 screen pixels past the visible area; a pan inside it draws the same mesh. The UI
+  thread and the render thread share a mesh, and the last to let go frees it. Dashes are a repeating shader along the line, so a dashed link costs what a plain one does; dashed
+  links are drawn over plain ones. A link's curve is cut into as many straight steps as its bend needs to stay within 0.3 px.
+- **Labels** are laid out once for a scene (`TextLayout`); `FormattedText` laid them out again at every draw. The labels of each 512-unit cell are joined into one `GlyphRun`
+  (`LabelBatch`), and drawn only when their cell is in view and the text is 4 px or more on the screen.
+- **The glow** and a tag's other parts are drawn with the tag, and culled by the glow's square, which holds them all.
+- **Dimmed tags** are drawn first as one group, each shape at 15%, then the others in order (Appendix A). Only a selection dims tags.
+- **What is cached.** For a scene: the `SceneDrawing`, with every label laid out, and the hit tester. For a zoom: the pens, and each link's line and arrowhead. For a highlight: the
+  dimmed and undimmed label batches. A pan changes none of these.
+- **Hit testing** uses the rounded-rectangle test in graph coordinates, topmost (last in graph order) tag first.
+- **Invalidation**: a change of scene, viewport, selected tag or hovered tag calls `InvalidateVisual`. Hover changes redraw only when the hovered tag changes.
 
 ### 10.5 Rendering Performance (NFR-4)
 
 Skip tags and links outside the visible area; skip labels below 4 px on screen; share pens per state rather than making one per link; find the tag under the pointer through a
-uniform grid over the tags' boxes. Milestone 5 measures a 1,000-tag graph.
+uniform grid over the tags' boxes. The app composes through DirectComposition with a flip swap chain (`Program.cs`), falling back to WinUI composition and then a redirection
+surface: Avalonia's default, WinUI composition, waits for extra refreshes on each frame. DirectComposition rules out acrylic, which the app does not use.
+
+Milestone 5 measured the real `GraphCanvas` on 1,000 tags and 2,000 links, in Release: an i7-11370H with an Iris Xe GPU, a 120 Hz screen, a 1920 × 1009 canvas at 100% scaling,
+10 s a case, the first 5 frames dropped. Frame time in ms, median / 95th percentile, against a goal of 16.7 / 20:
+
+| Case              | First attempt (strokes, `FormattedText`, default composition) | Built                  |
+|-------------------|---------------------------------------------------------------|------------------------|
+| Pan, fitted zoom  | 66.7 / 114                                                    | 4.8 / 9.0, 5.7 / 11.0  |
+| Zoom, ×1.08 steps | 58.9 / 83                                                     | 4.4 / 9.1, 3.4 / 5.5   |
+| Pan, selected tag | 51.0 / 82                                                     | 4.8 / 11.9, 5.0 / 8.4  |
+
+"Built" gives two runs. Three changes were needed: links as one mesh, labels laid out once, and the composition mode. Without the composition mode the medians were 17.0 / 17.2 /
+24.9 (pan, zoom, selected); with the old drawing, even in the new mode, 52.9 / 41.1 / 42.4. Joining labels into batches is headroom: without it the medians were 8.4 / 4.9 / 7.6.
+About 1% of pan frames take about 30 ms, unexplained. Rebuilding the mesh, which a zoom step does on the UI thread, takes under 13 ms at the median for Force-Directed, Circular and
+Hierarchical, dashed or not, at 10% to 300%. Hierarchical at 10% is the slowest, and on a slower run takes 18–31 ms. Not measured: frames in routed or heavily dashed graphs,
+other graph sizes, screens scaled above 100%, resizing, remote desktop and other machines. The speed is measured once, by hand, not asserted by a test: headless drawing runs on
+the CPU, so it would measure the wrong thing.
 
 ## 11. Errors and Logging
 
@@ -995,6 +1055,8 @@ Tag names, aliases and file contents are never logged: a tag library is personal
 | `Tests.Architecture`               | Layer direction and the composition-root exception; one type per file; file-scoped namespaces that mirror folders; nothing but the `.csproj` at a project root; every message returns `IErrorOr`; view pairing; `MainWindow.axaml` ≤ 100 lines |
 
 xUnit v3 on Microsoft.Testing.Platform, with Shouldly and NSubstitute. Run with `dotnet test --solution Erdmier.TagStudioTagEditor.slnx`.
+
+The headless platform runs real Skia drawing (`UseHeadlessDrawing = false`), so a test can read back the pixels a control painted, through `RenderedFrame`.
 
 **Headless UI tests** go through `HeadlessSession`, over the plain `Avalonia.Headless` package. `Avalonia.Headless.XUnit` 12.2 is built against xUnit v3 3.2.2 and throws
 `MissingMethodException` on the 4.x this solution uses.
@@ -1066,7 +1128,7 @@ Each milestone gets a plan (and a spec when it needs one) under `Docs/`.
 | 2 | Domain model        | Tags, links, `TagGraph` and its operations, categories, inheritance, search, lens; `Domain.Tests.Unit`; the parity fixtures                          |
 | 3 | Graph file          | `IGraphStore`, `JsonGraphStore`, validation and repair, the demo graph, the Documents and Editing slices                                             |
 | 4 | Layout engine       | The three layouts, warm runs, Fit, `BackgroundBehaviour`, the performance work in §8.8 and its first figures                                         |
-| 5 | Graph canvas        | Colours, `GraphCanvas`, viewport, hit testing, hover and selection, `LayoutCoordinator`                                                              |
+| 5 | Graph canvas        | Colours, `GraphCanvas`, viewport, hit testing, hover and selection, `LayoutCoordinator`, Load Demo, 60 fps at 1,000 tags                             |
 | 6 | Shell and documents | Menu bar, toolbar, start messages, dialogues, toasts, the document lifecycle, string resources                                                       |
 | 7 | Editing             | Sidebar, tag editor, context menu, delete                                                                                                            |
 | 8 | Search and lens     | Search, the lens, the legend and hint bar                                                                                                            |
@@ -1131,14 +1193,16 @@ The measurements behind C1–C3 and C14 ran the prototype's own layout code in N
 
 ### 14.3 Risks
 
-| Risk                                                  | Likelihood            | Mitigation                                                                                    |
-|-------------------------------------------------------|-----------------------|-----------------------------------------------------------------------------------------------|
-| Layouts miss NFR-1                                    | Low, now measured     | §8.8's data structures; 1.57 s at worst on 500 tags and 1,000 links, against the 2 s budget   |
-| The port's layouts differ subtly from the prototype's | Medium                | Test invariants, not coordinates (except Hierarchical's baselines); §8.1's determinism rules  |
-| TagStudio changes its tag rules                       | Medium                | Pinned to 9.6.4; parity fixtures regenerate from source                                       |
-| Custom-drawn canvas is poor for screen readers        | Medium                | The automation peer (§9.6), tested headless                                                   |
-| Avalonia.Headless lags behind xUnit                   | Low                   | `HeadlessSession` isolates it in one file                                                     |
-| Editing a live library loses data (Epic 2)            | Medium                | Version pin, backup, one transaction, change detection (§6.5)                                 |
+| Risk                                                  | Likelihood        | Mitigation                                                                                    |
+|-------------------------------------------------------|-------------------|-----------------------------------------------------------------------------------------------|
+| Layouts miss NFR-1                                    | Low, now measured | §8.8's data structures; 1.57 s at worst on 500 tags and 1,000 links, against the 2 s budget   |
+| The port's layouts differ subtly from the prototype's | Medium            | Test invariants, not coordinates (except Hierarchical's baselines); §8.1's determinism rules  |
+| TagStudio changes its tag rules                       | Medium            | Pinned to 9.6.4; parity fixtures regenerate from source                                       |
+| Custom-drawn canvas is poor for screen readers        | Medium            | The automation peer (§9.6), tested headless                                                   |
+| Rendering misses NFR-4 on another machine             | Low               | §10.5's mesh, label batches and swap chain; 5 ms median on 1,000 tags, measured once, by hand |
+| The composition mode misbehaves on another machine    | Low               | Falls back to WinUI composition, then a redirection surface (§10.5); untried remotely         |
+| Avalonia.Headless lags behind xUnit                   | Low               | `HeadlessSession` isolates it in one file                                                     |
+| Editing a live library loses data (Epic 2)            | Medium            | Version pin, backup, one transaction, change detection (§6.5)                                 |
 
 ## Appendix A: Rulings
 
@@ -1169,7 +1233,17 @@ Decisions taken while writing and building the design, and what each costs if wr
 | The baseline script hands the prototype its category IDs in ID order (§12.2).                                     | A stricter test.                                  |
 | Hierarchical is also pinned to the prototype's positions on six graphs, although §14.3 prefers invariants.        | One fixture.                                      |
 | Fit keeps the 20 legend steps of §8.7, so a small graph can, rarely, keep a tag under the legend above 50%.       | One constant.                                     |
-| Repulsion, the overlap passes and line clearing scan packed arrays, not grids (§8.8).                              | Speed, far past 500 tags.                         |
+| Repulsion, the overlap passes and line clearing scan packed arrays, not grids (§8.8).                             | Speed, far past 500 tags.                         |
+| Load Demo is in the File menu from milestone 5, so a graph can be seen before the shell exists.                   | One menu item.                                    |
+| Opening a graph blanks the canvas until its first layout (NFR-3, §4.8).                                           | One assignment.                                   |
+| A touchpad's fractional wheel step zooms by that fraction (§7.3).                                                 | One line.                                         |
+| Search and lens drawing wait for milestone 8, though §10.2 and §10.3 describe them.                               | Doing it in milestone 8.                          |
+| Dimmed tags are drawn as one group before the others (§10.4).                                                     | One loop.                                         |
+| `SpatialGrid` is public, so hit testing shares the layout's grid (§10.5).                                         | One keyword.                                      |
+| No `IUiDispatcher` until something needs it (§4.5).                                                               | One interface.                                    |
+| 60 fps is measured by hand and recorded in §10.5, not asserted by a test.                                         | A slowdown could go unseen.                       |
+| Links are one Skia mesh, so their antialiasing differs slightly (§10.4).                                          | One commit; 15 fps on 1,000 tags.                 |
+| The app uses DirectComposition, which rules out acrylic; it uses none (§10.5).                                    | Six lines in `Program.cs`.                        |
 
 ## Appendix B: Constants
 
@@ -1194,4 +1268,7 @@ Decisions taken while writing and building the design, and what each costs if wr
 | Zoom steps: wheel / buttons                         | ×1.08 or ×0.92 / ×1.15 or ×0.85                                      |
 | Fit padding / legend margin / legend step           | 32 / 8 px / ×0.95 (20 tries)                                         |
 | Sidebar width / selection clearance                 | 270 / 24 px                                                          |
+| Resize pause / progress delay                       | 150 / 300 ms                                                         |
+| Drag threshold for a pan                            | 4 px                                                                 |
+| Hit-test cell / label batch cell / mesh margin      | 128 units / 512 units / 500 px                                       |
 | Toast duration                                      | 3 s                                                                  |

@@ -15,6 +15,12 @@ public static class Program
     public static AppBuilder BuildAvaloniaApp()
         => AppBuilder.Configure<App>()
                      .UsePlatformDetect()
+                     .With(new Win32PlatformOptions
+                     {
+                         // Avalonia's own choice, a WinUI composition surface, waits for extra refreshes of the screen on each frame (SDD §10.5).
+                         CompositionMode = [ Win32CompositionMode.DirectComposition, Win32CompositionMode.WinUIComposition, Win32CompositionMode.RedirectionSurface ],
+                         UseCompositionSwapChain = true
+                     })
 #if DEBUG
                      .WithDeveloperTools()
 #endif

@@ -8,6 +8,11 @@ public static class ServiceCollectionExtensions
     /// <returns>The same <paramref name="services" /> instance, for chaining.</returns>
     public static IServiceCollection AddPresentation(this IServiceCollection services)
     {
+        services.AddSingleton<ILabelMeasurer, LabelMeasurer>();
+        services.AddSingleton<LayoutCoordinator>();
+
+        services.AddSingleton<GraphViewModel>();
+
         services.AddTransient<MainWindowViewModel>();
 
         return services;

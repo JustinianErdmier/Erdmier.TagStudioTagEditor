@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:controls="using:Erdmier.TagStudioTagEditor.Presentation.Controls"
+             xmlns:graph="using:Erdmier.TagStudioTagEditor.Presentation.ViewModels.Graph"
+             mc:Ignorable="d"
+             x:Class="Erdmier.TagStudioTagEditor.Presentation.Views.Graph.GraphView"
+             x:DataType="graph:GraphViewModel"
+             ClipToBounds="True">
+    <Design.DataContext>
+        <graph:GraphViewModel />
+    </Design.DataContext>
+
+    <Panel>
+        <controls:GraphCanvas x:Name="Surface"
+                              Scene="{Binding Scene}"
+                              Viewport="{Binding Viewport, Mode=TwoWay}"
+                              SelectedTagId="{Binding SelectedTagId, Mode=TwoWay}"
+                              HoveredTagId="{Binding HoveredTagId, Mode=TwoWay}" />
+
+        <!-- A thin bar along the top edge while a layout takes long (SDD §8.6). -->
+        <ProgressBar x:Name="Progress"
+                     VerticalAlignment="Top"
+                     MinHeight="0"
+                     Height="3"
+                     IsIndeterminate="True"
+                     IsVisible="{Binding IsArranging}" />
+    </Panel>
+</UserControl>
