@@ -1,4 +1,5 @@
 global using System.Globalization;
+global using System.Runtime.InteropServices;
 global using Avalonia;
 global using Avalonia.Controls;
 global using Avalonia.Headless;

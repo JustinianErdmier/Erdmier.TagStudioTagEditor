@@ -65,5 +65,4 @@
     <SolidColorBrush x:Key="LinkRestingBrush" Color="#14A0A0B4" />
     <SolidColorBrush x:Key="LensLinkOnPathBrush" Color="#B3D4B26A" />
     <SolidColorBrush x:Key="LensLinkOffPathBrush" Color="#33D4B26A" />
-    <SolidColorBrush x:Key="LensLinkOtherBrush" Color="#08A0A0B4" />
 </ResourceDictionary>

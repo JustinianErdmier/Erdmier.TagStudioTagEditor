@@ -38,12 +38,12 @@ public sealed class RenderedFrame
     /// <returns>The captured frame.</returns>
     public static RenderedFrame Of(Window window)
     {
-        using WriteableBitmap bitmap = window.CaptureRenderedFrame()!;
+        using WriteableBitmap bitmap = window.CaptureRenderedFrame() ?? throw new InvalidOperationException("The window has rendered no frame yet; show it and run the dispatcher's jobs first.");
         using ILockedFramebuffer buffer = bitmap.Lock();
 
         byte[] pixels = new byte[buffer.RowBytes * buffer.Size.Height];
 
-        System.Runtime.InteropServices.Marshal.Copy(buffer.Address, pixels, 0, pixels.Length);
+        Marshal.Copy(buffer.Address, pixels, 0, pixels.Length);
 
         return new RenderedFrame(pixels, buffer.Size.Width, buffer.Size.Height, buffer.RowBytes);
     }

@@ -51,7 +51,6 @@ public sealed class ColoursTests
     [ InlineData("LinkRestingBrush", "#14A0A0B4") ]
     [ InlineData("LensLinkOnPathBrush", "#B3D4B26A") ]
     [ InlineData("LensLinkOffPathBrush", "#33D4B26A") ]
-    [ InlineData("LensLinkOtherBrush", "#08A0A0B4") ]
     public Task EveryColourIsDefined(string key, string colour)
         => HeadlessSession.RunAsync(() =>
         {
