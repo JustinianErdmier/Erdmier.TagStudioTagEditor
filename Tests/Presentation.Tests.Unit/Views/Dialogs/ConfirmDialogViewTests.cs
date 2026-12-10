@@ -18,6 +18,7 @@ public sealed class ConfirmDialogViewTests
     [ Theory ]
     [ InlineData(DialogButtonKind.Primary, "PrimaryButtonFillBrush") ]
     [ InlineData(DialogButtonKind.Destructive, "DestructiveButtonFillBrush") ]
+    [ InlineData(DialogButtonKind.Plain, "ControlFillBrush") ]
     public Task AButtonKeepsItsColourWhenHovered(DialogButtonKind kind, string fillKey)
         => HeadlessSession.RunAsync(() =>
         {

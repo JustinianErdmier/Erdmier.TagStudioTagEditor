@@ -179,7 +179,7 @@ Source/
 ├── Domain/            # Erdmier.TagStudioTagEditor.Domain — tags, links, categories, search, lens, layouts
 ├── Application/       # Erdmier.TagStudioTagEditor.Application — Features/<Area>/<UseCase>/ slices, Common/Abstractions, Common/Behaviours, DI
 ├── Infrastructure/    # Erdmier.TagStudioTagEditor.Infrastructure — JSON graph store, storage locations, Serilog, DI
-└── Presentation/      # Erdmier.TagStudioTagEditor.Presentation — Avalonia app: Core, Views, ViewModels, Models, Controls, Styles, Common, Composition (DI root)
+└── Presentation/      # Erdmier.TagStudioTagEditor.Presentation — Avalonia app: Core, Views, ViewModels, Models, Controls, Styles, Resources, Common, Composition (DI root)
 Tests/
 ├── Domain.Tests.Unit/
 ├── Application.Tests.Unit/
@@ -951,7 +951,7 @@ All user-facing text lives in `Presentation/Resources/Strings.resx`. Application
 text. TagStudio's US spellings (such as "Favorite") stay. From milestone 6, an architecture test fails on literal text in a view.
 
 `Strings` is generated at build time from the resource file: `Presentation.csproj` marks `Strings.resx` with the MSBuild resource generator (`Generator` `MSBuild:Compile`), which
-writes a public static class `Strings` in `Erdmier.TagStudioTagEditor.Presentation.Resources` under `obj`, so nothing generated is checked in and a view or view model that names a
+writes a public class `Strings` in `Erdmier.TagStudioTagEditor.Presentation.Resources` under `obj`, so nothing generated is checked in and a view or view model that names a
 key the file lacks fails the build. A view binds with `{x:Static res:Strings.Key}`; code reads `Strings.Key`, and fills `{0}` and `{1}` with
 `string.Format(CultureInfo.CurrentCulture, …)`. An underscore in a menu header marks its access key. `DocumentText` words a document's refusals and repairs from SDD §6.3 and §11.1.
 

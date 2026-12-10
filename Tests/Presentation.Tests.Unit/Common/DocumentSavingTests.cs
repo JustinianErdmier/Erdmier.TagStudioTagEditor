@@ -1,5 +1,3 @@
-using CommunityToolkit.Mvvm.Input;
-
 using Erdmier.TagStudioTagEditor.Application.Features.Documents.SaveGraph;
 
 namespace Erdmier.TagStudioTagEditor.Presentation.Tests.Unit.Common;

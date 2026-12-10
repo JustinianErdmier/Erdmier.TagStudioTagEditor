@@ -14,9 +14,6 @@
 
     <UserControl.Styles>
         <Style Selector="Button.toolbar">
-            <Setter Property="Background" Value="{StaticResource ControlFillBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}" />
-            <Setter Property="Foreground" Value="{StaticResource ControlTextBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="3" />
             <Setter Property="Padding" Value="8,3" />

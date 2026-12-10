@@ -1,5 +1,16 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- The control colours (SDD §10.1): the plain button of a prompt, the start message's buttons and the toolbar's. -->
+    <Style Selector="Button.plain, Button.start, Button.toolbar">
+        <Setter Property="Background" Value="{StaticResource ControlFillBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource ControlTextBrush}" />
+    </Style>
+    <Style Selector="Button.plain:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.plain:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource ControlFillBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource ControlTextBrush}" />
+    </Style>
     <!-- The green and red buttons (SDD §10.1). The Fluent theme repaints a button's presenter when hovered or pressed, so those states are restated here. -->
     <Style Selector="Button.primary">
         <Setter Property="Background" Value="{StaticResource PrimaryButtonFillBrush}" />

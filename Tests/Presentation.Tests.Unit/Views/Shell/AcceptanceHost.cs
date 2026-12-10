@@ -76,6 +76,7 @@ internal sealed class AcceptanceHost : IDisposable
 
         HeadlessFrames.Settle();
     }
+
     /// <summary>Gets the texts shown in the window.</summary>
     public IEnumerable<string?> Texts() => Window.GetVisualDescendants().OfType<TextBlock>().Where(text => text.IsEffectivelyVisible).Select(text => text.Text);
 

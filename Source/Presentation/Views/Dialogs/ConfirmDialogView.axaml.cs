@@ -13,6 +13,7 @@ public sealed partial class ConfirmDialogView : UserControl
         {
             view.Classes.Set("primary", button.Kind == DialogButtonKind.Primary);
             view.Classes.Set("destructive", button.Kind == DialogButtonKind.Destructive);
+            view.Classes.Set("plain", button.Kind == DialogButtonKind.Plain);
         }
     }
 

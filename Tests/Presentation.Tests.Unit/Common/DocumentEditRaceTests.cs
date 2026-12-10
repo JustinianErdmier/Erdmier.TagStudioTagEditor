@@ -195,6 +195,7 @@ public sealed class DocumentEditRaceTests
         {
             DocumentFixture f = await DocumentFixture.FileModifiedAsync();
 
+            f.OpenPick = new GraphLocation(@"C:\GRAPHS\ONE.json");
             f.Answer = DiscardChoice.Discard;
             f.LoadGate = new TaskCompletionSource<ErrorOr<OpenedGraph>>();
 
@@ -215,5 +216,68 @@ public sealed class DocumentEditRaceTests
             f.Service.IsModified.ShouldBeFalse();
             f.Service.Location.ShouldBe(DocumentFixture.Somewhere);
             f.Shown.ShouldNotContain(toast => toast.Message.StartsWith("Opened"));
+        });
+
+    [ Fact ]
+    public Task OpeningTheOpenFileAgainUnmodifiedShowsTheNewCopy()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            DocumentFixture f = await DocumentFixture.CreateAsync();
+
+            await f.RunAsync(f.Service.OpenCommand);
+
+            TagGraph fresh = TagGraph.From([ Alpha, Beta, Gamma ], []);
+
+            f.OpenResult = new OpenedGraph(new GraphDocument(fresh, LayoutKind.Circular), []);
+
+            await f.RunAsync(f.Service.OpenCommand);
+
+            f.Service.Graph.ShouldBeSameAs(fresh);
+            f.Service.Location.ShouldBe(DocumentFixture.Somewhere);
+        });
+
+    [ Fact ]
+    public Task OpeningAnotherFileAfterALateSavedEditShowsThatFile()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            DocumentFixture f = await DocumentFixture.FileModifiedAsync();
+
+            f.OpenPick = DocumentFixture.Elsewhere;
+            f.Answer = DiscardChoice.Discard;
+            f.LoadGate = new TaskCompletionSource<ErrorOr<OpenedGraph>>();
+
+            Task opening = f.Service.OpenCommand.ExecuteAsync(null);
+
+            _ = f.Service.EditAsync(TagGraph.From([ Alpha, Beta, Gamma ], []));
+
+            f.Answer = DiscardChoice.Save;
+            f.LoadGate.SetResult(f.OpenResult);
+
+            await f.FinishAsync(opening);
+
+            f.Service.Location.ShouldBe(DocumentFixture.Elsewhere);
+            f.Service.Graph.Tags.ShouldBe([ Alpha, Beta ]);
+            f.Service.IsModified.ShouldBeFalse();
+        });
+
+    [ Fact ]
+    public Task DiscardingALateEditWhenReopeningTheOpenFileShowsTheFilesGraph()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            DocumentFixture f = await DocumentFixture.FileModifiedAsync();
+
+            f.Answer = DiscardChoice.Discard;
+            f.LoadGate = new TaskCompletionSource<ErrorOr<OpenedGraph>>();
+
+            Task opening = f.Service.OpenCommand.ExecuteAsync(null);
+
+            _ = f.Service.EditAsync(TagGraph.From([ Alpha, Beta, Gamma ], []));
+
+            f.LoadGate.SetResult(f.OpenResult);
+
+            await f.FinishAsync(opening);
+
+            f.Service.Graph.Tags.ShouldBe([ Alpha, Beta ]);
+            f.Service.IsModified.ShouldBeFalse();
         });
 }

@@ -1,7 +1,4 @@
-using CommunityToolkit.Mvvm.Input;
-
 using Erdmier.TagStudioTagEditor.Application.Features.Documents.OpenGraph;
-using Erdmier.TagStudioTagEditor.Application.Features.Documents.SaveGraph;
 
 namespace Erdmier.TagStudioTagEditor.Presentation.Tests.Unit.Common;
 
@@ -9,7 +6,6 @@ public sealed class DocumentServiceTests
 {
     private static readonly Tag Alpha = DocumentFixture.Alpha;
     private static readonly Tag Beta = DocumentFixture.Beta;
-    private static readonly Tag Gamma = new() { Id = 1002, Name = "Gamma" };
 
     private static readonly GraphLocation Somewhere = DocumentFixture.Somewhere;
     private static readonly GraphLocation Elsewhere = DocumentFixture.Elsewhere;
