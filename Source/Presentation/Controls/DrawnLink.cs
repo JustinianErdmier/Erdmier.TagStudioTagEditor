@@ -9,9 +9,7 @@ internal sealed class DrawnLink
     // How far the line runs into the arrowhead, so that the head covers the line's end.
     private const double ArrowOverlap = 0.3;
 
-    // A route's curve may swing a little past its waypoints.
-    private const double RouteMargin = 20;
-    private const int    StepsPerSpan = 28;
+    private const int StepsPerSpan = 28;
 
     private readonly IReadOnlyList<Point2>? _route;
 
@@ -34,7 +32,7 @@ internal sealed class DrawnLink
 
         scene.Routes.TryGetValue(link, out _route);
 
-        Bounds = BoundsOf(scene.Positions[ link.ChildId ], scene.Positions[ link.ParentId ], _route);
+        Bounds = BoundsOf(Path, scene.Positions[ link.ChildId ], scene.Positions[ link.ParentId ], _route);
     }
 
     /// <summary>The link.</summary>
@@ -77,27 +75,43 @@ internal sealed class DrawnLink
         Arrow = withArrow ? BuildArrow(baseU, end, length) : null;
     }
 
-    private static Rect BoundsOf(Point2 child, Point2 parent, IReadOnlyList<Point2>? route)
+    // An unrouted link is a quadratic curve, which stays inside the hull of its three points. A routed link's spline can swing far past its waypoints, so its box is taken
+    // from the points the line is drawn through.
+    private static Rect BoundsOf(LinkPath path, Point2 child, Point2 parent, IReadOnlyList<Point2>? route)
     {
-        Point2 control = LinkGeometry.ControlPoint(child, parent);
-
-        double left = Math.Min(child.X, Math.Min(parent.X, control.X));
-        double top = Math.Min(child.Y, Math.Min(parent.Y, control.Y));
-        double right = Math.Max(child.X, Math.Max(parent.X, control.X));
-        double bottom = Math.Max(child.Y, Math.Max(parent.Y, control.Y));
-
-        if (route is { Count: > 0 })
+        if (route is not { Count: > 0 })
         {
-            foreach (Point2 point in route)
-            {
-                left = Math.Min(left, point.X - RouteMargin);
-                top = Math.Min(top, point.Y - RouteMargin);
-                right = Math.Max(right, point.X + RouteMargin);
-                bottom = Math.Max(bottom, point.Y + RouteMargin);
-            }
+            Point2 control = LinkGeometry.ControlPoint(child, parent);
+
+            return Hull(child, control, parent);
+        }
+
+        int steps = StepsPerSpan * (route.Count + 1);
+
+        double left = double.MaxValue;
+        double top = double.MaxValue;
+        double right = double.MinValue;
+        double bottom = double.MinValue;
+
+        for (int i = 0; i <= steps; i++)
+        {
+            Point2 point = path.PointAt((double) i / steps);
+
+            left = Math.Min(left, point.X);
+            top = Math.Min(top, point.Y);
+            right = Math.Max(right, point.X);
+            bottom = Math.Max(bottom, point.Y);
         }
 
         return new Rect(left, top, right - left, bottom - top);
+    }
+
+    private static Rect Hull(Point2 a, Point2 b, Point2 c)
+    {
+        double left = Math.Min(a.X, Math.Min(b.X, c.X));
+        double top = Math.Min(a.Y, Math.Min(b.Y, c.Y));
+
+        return new Rect(left, top, Math.Max(a.X, Math.Max(b.X, c.X)) - left, Math.Max(a.Y, Math.Max(b.Y, c.Y)) - top);
     }
 
     private StreamGeometry BuildLine(double from, double to)

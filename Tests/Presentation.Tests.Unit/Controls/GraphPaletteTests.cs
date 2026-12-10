@@ -8,7 +8,7 @@ public sealed class GraphPaletteTests
         {
             InvalidOperationException error = Should.Throw<InvalidOperationException>(() => GraphPalette.From(new ResourceDictionary()));
 
-            error.Message.ShouldContain("Brush");
+            error.Message.ShouldContain("'CanvasBrush'", Case.Sensitive);
         });
 
     [ Fact ]

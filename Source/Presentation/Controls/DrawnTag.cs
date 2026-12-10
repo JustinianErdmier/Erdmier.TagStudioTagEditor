@@ -3,15 +3,10 @@ namespace Erdmier.TagStudioTagEditor.Presentation.Controls;
 /// <summary>A tag as the canvas draws it: its box, label and marker, worked out once for a scene so that a frame measures and builds nothing.</summary>
 internal sealed class DrawnTag
 {
-    /// <summary>A label's font size, before zoom.</summary>
-    public const double LabelSize = 11;
-
     private const double LabelNudge = 0.5;
     private const double MarkerGap = 7.5;
     private const double MarkerHalf = 4;
     private const double GlowReach = 1.3;
-
-    private static readonly Typeface LabelTypeface = new(FontFamily.Default, FontStyle.Normal, FontWeight.SemiBold);
 
     /// <summary>Works out how a tag is drawn.</summary>
     /// <param name="tag">The tag.</param>
@@ -36,7 +31,7 @@ internal sealed class DrawnTag
         GlowRadius = glowRadius;
         Reach = new Rect(centre.X - glowRadius, centre.Y - glowRadius, glowRadius * 2, glowRadius * 2);
 
-        Label = new FormattedText(name, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, LabelTypeface, LabelSize, palette.TagLabel);
+        Label = new FormattedText(name, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, LabelFont.Typeface, LabelFont.Size, palette.TagLabel);
         LabelOrigin = new Point(centre.X - Label.Width / 2, centre.Y + LabelNudge - Label.Height / 2);
 
         if (tag.IsCategory)

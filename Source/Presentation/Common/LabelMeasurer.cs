@@ -3,10 +3,6 @@ namespace Erdmier.TagStudioTagEditor.Presentation.Common;
 /// <summary>Measures labels with Avalonia's <see cref="FormattedText" />, in the platform's default font family.</summary>
 internal sealed class LabelMeasurer : ILabelMeasurer
 {
-    private const double FontSize = 11;
-
-    private static readonly Typeface Typeface = new(FontFamily.Default, FontStyle.Normal, FontWeight.SemiBold);
-
     /// <inheritdoc />
     public double WidthOf(string label)
     {
@@ -15,7 +11,7 @@ internal sealed class LabelMeasurer : ILabelMeasurer
             return 0;
         }
 
-        FormattedText text = new(label, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Typeface, FontSize, null);
+        FormattedText text = new(label, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, LabelFont.Typeface, LabelFont.Size, null);
 
         return text.Width;
     }

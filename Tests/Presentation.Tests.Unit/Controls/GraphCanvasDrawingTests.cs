@@ -84,7 +84,7 @@ public sealed class GraphCanvasDrawingTests
             CanvasWindow window = new(scene, new GraphViewport(2, 100, 50));
             RenderedFrame frame = window.Frame();
 
-            // The pill spans x 0 to 200 and y 20 to 80 on screen; its left end is at graph x -30.
+            // The pill spans x 0 to 200 and y 20 to 80 on screen; its left end is at graph x -50.
             CanvasWindow.Near(frame[ 40, 50 ], CanvasWindow.TagFill).ShouldBeTrue();
             CanvasWindow.Near(frame[ 5, 5 ], CanvasWindow.Background).ShouldBeTrue();
             CanvasWindow.Near(frame[ 300, 250 ], CanvasWindow.Background).ShouldBeTrue();
@@ -181,7 +181,7 @@ public sealed class GraphCanvasDrawingTests
         => HeadlessSession.RunAsync(() =>
         {
             TagGraph graph = TagGraph.From(
-                [ new Tag { Id = 1, Name = "Tag 1" }, new Tag { Id = 2, Name = "Tag 2" }, new Tag { Id = 3, Name = "Tag 3" } ],
+                [ new Tag { Id = 1, Name = "Tag 1" }, new Tag { Id = 2, Name = "Tag 2" }, new Tag { Id = 3, Name = "Tag 3", IsCategory = true } ],
                 [ new TagLink(1, 2) ]);
             GraphScene scene = new(
                 graph,
@@ -195,6 +195,9 @@ public sealed class GraphCanvasDrawingTests
 
             CanvasWindow.Near(frame[ 272, 100 ], CanvasWindow.TagFill).ShouldBeTrue();
             CanvasWindow.Near(frame[ 172, 230 ], CanvasWindow.Blend(CanvasWindow.TagFill, CanvasWindow.Background, 0.15)).ShouldBeTrue();
+
+            // A category's 2 px border covers whole pixel rows 214 and 215, and shows through at 15% too.
+            CanvasWindow.Near(frame[ 200, 215 ], CanvasWindow.Blend(Color.Parse("#55555E"), CanvasWindow.Background, 0.15)).ShouldBeTrue();
 
             window.Close();
         });
@@ -212,7 +215,10 @@ public sealed class GraphCanvasDrawingTests
             Color faded = CanvasWindow.Best(frame, Middle(scene, new TagLink(3, 4)), CanvasWindow.Brightness);
 
             CanvasWindow.Blueness(selected).ShouldBeGreaterThan(80);
-            CanvasWindow.Near(faded, CanvasWindow.Background, 8).ShouldBeTrue();
+            Color fadedBlend = CanvasWindow.Blend(Color.FromRgb(160, 160, 180), CanvasWindow.Background, 8 / 255.0);
+
+            faded.R.ShouldBeGreaterThan(CanvasWindow.Background.R);
+            faded.R.ShouldBeLessThanOrEqualTo((byte) (fadedBlend.R + 1));
 
             window.Close();
         });
@@ -416,6 +422,143 @@ public sealed class GraphCanvasDrawingTests
             window.Canvas.Scene = other;
 
             CanvasWindow.Differ(moved, window.Frame()).ShouldBeTrue();
+
+            window.Close();
+        });
+
+    [ Fact ]
+    public Task ASelectedBorderBeatsAHoveredOne()
+        => HeadlessSession.RunAsync(() =>
+        {
+            CanvasWindow window = new(OneTag(), selected: 1, hovered: 1);
+            RenderedFrame frame = window.Frame();
+
+            CanvasWindow.Near(frame[ 200, 135 ], Colors.White).ShouldBeTrue();
+
+            window.Close();
+        });
+
+    [ Fact ]
+    public Task ASelectedOrHoveredTagGlows()
+        => HeadlessSession.RunAsync(() =>
+        {
+            // 60 px above the centre is outside the box and inside the glow, which runs from 39 to 130 px out.
+            foreach ((int? selected, int? hovered) in new (int?, int?)[] { (1, null), (null, 1) })
+            {
+                CanvasWindow window = new(OneTag(), selected: selected, hovered: hovered);
+                RenderedFrame frame = window.Frame();
+
+                frame[ 200, 90 ].R.ShouldBeGreaterThan((byte) (CanvasWindow.Background.R + 8));
+
+                window.Close();
+            }
+
+            CanvasWindow none = new(OneTag());
+            RenderedFrame plain = none.Frame();
+
+            CanvasWindow.Near(plain[ 200, 90 ], CanvasWindow.Background).ShouldBeTrue();
+
+            none.Close();
+        });
+
+    [ Fact ]
+    public Task ADimmedTagDoesNotGlow()
+        => HeadlessSession.RunAsync(() =>
+        {
+            TagGraph graph = TagGraph.From([ new Tag { Id = 1, Name = "Tag 1" }, new Tag { Id = 3, Name = "Tag 3" } ], []);
+            GraphScene scene = new(
+                graph,
+                graph.Tags.ToDictionary(tag => tag.Id, tag => tag.Name),
+                graph.Tags.ToDictionary(tag => tag.Id, _ => SceneFactory.Size),
+                new Dictionary<int, Point2> { [ 1 ] = new(80, 60), [ 3 ] = new(320, 230) },
+                new Dictionary<TagLink, IReadOnlyList<Point2>>());
+
+            CanvasWindow window = new(scene, selected: 1);
+            RenderedFrame frame = window.Frame();
+
+            frame[ 80, 120 ].R.ShouldBeGreaterThan((byte) (CanvasWindow.Background.R + 8));
+            CanvasWindow.Near(frame[ 320, 170 ], CanvasWindow.Background).ShouldBeTrue();
+
+            window.Close();
+        });
+
+    [ Fact ]
+    public Task ACategoryKeepsItsMarkerWhenZoomedOut()
+        => HeadlessSession.RunAsync(() =>
+        {
+            // At 0.3 a label would be 3.3 px, so none is drawn; the marker, 7.5 px above the box, still is.
+            CanvasWindow category = new(OneTag(true), new GraphViewport(0.3, 140, 105));
+            RenderedFrame categoryFrame = category.Frame();
+
+            category.Close();
+
+            categoryFrame[ 200, 143 ].R.ShouldBeGreaterThan((byte) 60);
+        });
+
+    // A route that jumps sideways makes the curve swing far past its waypoints.
+    private static GraphScene Routed(out TagLink link, out Point2 overshoot, out double worst)
+    {
+        link = new TagLink(1, 2);
+
+        Point2[] route = [ new(120, 150), new(121, 150), new(122, 900), new(300, 900) ];
+        TagLink  routedLink = link;
+        GraphScene scene = SceneFactory.Create(
+            new Dictionary<int, Point2> { [ 1 ] = new(100, 150), [ 2 ] = new(300, 150) },
+            [ routedLink ],
+            routes: new Dictionary<TagLink, IReadOnlyList<Point2>> { [ routedLink ] = route });
+
+        // The point of the curve furthest outside the waypoints' box, grown by the old fixed margin of 20.
+        double left = Math.Min(100, route.Min(p => p.X)) - 20, right = Math.Max(300, route.Max(p => p.X)) + 20;
+        double top = Math.Min(150, route.Min(p => p.Y)) - 20, bottom = Math.Max(150, route.Max(p => p.Y)) + 20;
+        worst = 0;
+
+        overshoot = new Point2(0, 0);
+
+        for (int i = 0; i <= 2000; i++)
+        {
+            Point2 point = LinkGeometry.PointAt(new Point2(100, 150), new Point2(300, 150), route, i / 2000.0);
+            double beyond = Math.Max(Math.Max(left - point.X, point.X - right), Math.Max(top - point.Y, point.Y - bottom));
+
+            if (beyond > worst)
+            {
+                worst = beyond;
+                overshoot = point;
+            }
+        }
+
+        return scene;
+    }
+
+    [ Fact ]
+    public Task ARoutedLinkShowsWhereOnlyItsOvershootIsInView()
+        => HeadlessSession.RunAsync(() =>
+        {
+            GraphScene scene = Routed(out TagLink link, out Point2 overshoot, out double outside);
+
+            // Precondition: the curve leaves the waypoints' box by more than the 50 graph units the window shows each way at zoom 3, so that nothing else is in view.
+            outside.ShouldBeGreaterThan(55);
+            LinkPath.Create(scene, link).ShouldNotBeNull();
+
+            GraphViewport viewport = new(3, CanvasWindow.Width / 2 - overshoot.X * 3, CanvasWindow.Height / 2 - overshoot.Y * 3);
+            CanvasWindow window = new(scene, viewport, selected: 1);
+            RenderedFrame frame = window.Frame();
+
+            CanvasWindow.Blueness(CanvasWindow.Best(frame, new Point2(CanvasWindow.Width / 2, CanvasWindow.Height / 2), CanvasWindow.Blueness, 3)).ShouldBeGreaterThan(60);
+
+            window.Close();
+        });
+
+    [ Fact ]
+    public Task AnUnroutedLinkShowsWhereOnlyItsBendIsInView()
+        => HeadlessSession.RunAsync(() =>
+        {
+            GraphScene scene = TwoLinks();
+
+            // Graph y 111 to 211 and x 133 to 267: the chord at y 100 and both tags are out of view; the curve's middle, at y 118, is in.
+            CanvasWindow window = new(scene, new GraphViewport(3, -400, -334), selected: 1);
+            RenderedFrame frame = window.Frame();
+
+            CanvasWindow.Blueness(CanvasWindow.Best(frame, new Point2(200, 24), CanvasWindow.Blueness, 6)).ShouldBeGreaterThan(60);
 
             window.Close();
         });

@@ -53,12 +53,12 @@ internal sealed class TagPainter(GraphPalette palette)
 
         context.DrawRectangle(palette.TagFill, pens.Tag(selected, hovered, tag.IsCategory, tag.IsHidden), tag.Outline, tag.Corner, tag.Corner);
 
-        if (DrawnTag.LabelSize * pens.Zoom >= SmallestLabel)
+        if (LabelFont.Size * pens.Zoom >= SmallestLabel)
         {
             context.DrawText(tag.Label, tag.LabelOrigin);
         }
 
-        if (tag.Marker is { } marker && DrawnTag.LabelSize * pens.Zoom >= SmallestLabel)
+        if (tag.Marker is { } marker)
         {
             context.DrawGeometry(palette.CategoryMarker, null, marker);
         }

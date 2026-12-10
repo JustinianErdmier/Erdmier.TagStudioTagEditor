@@ -5,6 +5,7 @@ global using Avalonia.Controls;
 global using Avalonia.Headless;
 global using Avalonia.Media;
 global using Avalonia.Media.Imaging;
+global using Avalonia.Media.Immutable;
 global using Avalonia.Platform;
 global using Avalonia.Threading;
 
