@@ -431,10 +431,10 @@ public sealed partial class CanvasOverlayViewModel : ViewModelBase  // the real 
 
 ## After Task 7 (controller)
 
-- [ ] `dotnet clean Erdmier.TagStudioTagEditor.slnx; dotnet build Erdmier.TagStudioTagEditor.slnx`: no warnings or errors. Then `dotnet test --solution
+- [x] `dotnet clean Erdmier.TagStudioTagEditor.slnx; dotnet build Erdmier.TagStudioTagEditor.slnx`: no warnings or errors. Then `dotnet test --solution
   Erdmier.TagStudioTagEditor.slnx`: all pass.
-- [ ] Final whole-branch review and its fix waves, as `CLAUDE.md` sets out; clean up the ledger.
-- [ ] Push the branch and open a pull request.
+- [x] Final whole-branch review and its fix waves, as `CLAUDE.md` sets out; clean up the ledger.
+- [x] Push the branch and open a pull request.
 
 ## Rulings in This Plan
 
