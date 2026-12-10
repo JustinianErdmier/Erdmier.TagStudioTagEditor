@@ -1,0 +1,72 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:models="using:Erdmier.TagStudioTagEditor.Presentation.Models"
+             xmlns:toasts="using:Erdmier.TagStudioTagEditor.Presentation.ViewModels.Toasts"
+             mc:Ignorable="d"
+             x:Class="Erdmier.TagStudioTagEditor.Presentation.Views.Toasts.ToastHostView"
+             x:DataType="toasts:ToastHostViewModel">
+    <Design.DataContext>
+        <toasts:ToastHostViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="Border.toast">
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="14,8" />
+            <Setter Property="MaxWidth" Value="280" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="BoxShadow" Value="{StaticResource ToastShadow}" />
+        </Style>
+        <Style Selector="Border.toast.success">
+            <Setter Property="Background" Value="{StaticResource ToastSuccessFillBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource ToastSuccessBorderBrush}" />
+        </Style>
+        <Style Selector="Border.toast.success > TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource ToastSuccessTextBrush}" />
+        </Style>
+        <Style Selector="Border.toast.warning">
+            <Setter Property="Background" Value="{StaticResource ToastWarningFillBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource ToastWarningBorderBrush}" />
+        </Style>
+        <Style Selector="Border.toast.warning > TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource ToastWarningTextBrush}" />
+        </Style>
+        <Style Selector="Border.toast.error">
+            <Setter Property="Background" Value="{StaticResource ToastErrorFillBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource ToastErrorBorderBrush}" />
+        </Style>
+        <Style Selector="Border.toast.error > TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource ToastErrorTextBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <!-- No background anywhere but on the toasts, so a click beside one reaches the canvas behind (SDD §7.8). -->
+    <ItemsControl ItemsSource="{Binding Toasts}"
+                  HorizontalAlignment="Right"
+                  VerticalAlignment="Top"
+                  Margin="12">
+        <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+                <StackPanel Spacing="6" />
+            </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="models:Toast">
+                <Border Classes="toast"
+                        Classes.success="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static models:ToastKind.Success}}"
+                        Classes.warning="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static models:ToastKind.Warning}}"
+                        Classes.error="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static models:ToastKind.Error}}"
+                        PointerPressed="OnToastPressed">
+                    <TextBlock Text="{Binding Message}"
+                               FontSize="12"
+                               TextWrapping="Wrap"
+                               MaxLines="6"
+                               TextTrimming="CharacterEllipsis" />
+                </Border>
+            </DataTemplate>
+        </ItemsControl.ItemTemplate>
+    </ItemsControl>
+</UserControl>

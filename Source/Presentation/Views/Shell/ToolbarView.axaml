@@ -1,0 +1,101 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:layout="using:Erdmier.TagStudioTagEditor.Domain.Layout"
+             xmlns:shell="using:Erdmier.TagStudioTagEditor.Presentation.ViewModels.Shell"
+             xmlns:res="using:Erdmier.TagStudioTagEditor.Presentation.Resources"
+             mc:Ignorable="d"
+             x:Class="Erdmier.TagStudioTagEditor.Presentation.Views.Shell.ToolbarView"
+             x:DataType="shell:ToolbarViewModel">
+    <Design.DataContext>
+        <shell:ToolbarViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="Button.toolbar">
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="FontSize" Value="11" />
+        </Style>
+        <Style Selector="Button.toolbar.zoom">
+            <Setter Property="Padding" Value="8,1" />
+            <Setter Property="MinWidth" Value="26" />
+            <Setter Property="FontSize" Value="14" />
+        </Style>
+        <Style Selector="Button.toolbar.fit">
+            <Setter Property="Padding" Value="6,2" />
+            <Setter Property="FontSize" Value="10" />
+        </Style>
+
+        <!-- The active layout (SDD §10.1). The Fluent theme repaints a button's presenter when hovered or pressed, so those states are restated. -->
+        <Style Selector="Button.toolbar.active">
+            <Setter Property="Background" Value="{StaticResource ActiveLayoutFillBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource ActiveLayoutBorderBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource ActiveLayoutTextBrush}" />
+            <Setter Property="ToolTip.Tip" Value="{x:Static res:Strings.RerunLayoutTip}" />
+        </Style>
+        <Style Selector="Button.toolbar.active:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.toolbar.active:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource ActiveLayoutFillBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource ActiveLayoutBorderBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource ActiveLayoutTextBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Border Height="44"
+            Background="{StaticResource ToolbarBrush}"
+            BorderBrush="{StaticResource ChromeBorderBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="12,0">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                <TextBlock Margin="0,0,2,0"
+                           VerticalAlignment="Center"
+                           FontSize="11"
+                           Foreground="{StaticResource TextMutedBrush}"
+                           Text="{x:Static res:Strings.LayoutLabel}" />
+                <Button Classes="toolbar"
+                        Classes.active="{Binding IsForceDirected}"
+                        Content="{x:Static res:Strings.ForceDirected}"
+                        Command="{Binding SwitchLayoutCommand}"
+                        CommandParameter="{x:Static layout:LayoutKind.ForceDirected}" />
+                <Button Classes="toolbar"
+                        Classes.active="{Binding IsHierarchical}"
+                        Content="{x:Static res:Strings.Hierarchical}"
+                        Command="{Binding SwitchLayoutCommand}"
+                        CommandParameter="{x:Static layout:LayoutKind.Hierarchical}" />
+                <Button Classes="toolbar"
+                        Classes.active="{Binding IsCircular}"
+                        Content="{x:Static res:Strings.Circular}"
+                        Command="{Binding SwitchLayoutCommand}"
+                        CommandParameter="{x:Static layout:LayoutKind.Circular}" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                <Button Classes="toolbar zoom"
+                        Content="−"
+                        Command="{Binding ZoomOutCommand}"
+                        AutomationProperties.Name="{x:Static res:Strings.ZoomOut}"
+                        ToolTip.Tip="{x:Static res:Strings.ZoomOut}" />
+                <TextBlock MinWidth="36"
+                           VerticalAlignment="Center"
+                           TextAlignment="Center"
+                           FontSize="11"
+                           Foreground="{StaticResource TextMutedBrush}"
+                           Text="{Binding ZoomText}" />
+                <Button Classes="toolbar zoom"
+                        Content="+"
+                        Command="{Binding ZoomInCommand}"
+                        AutomationProperties.Name="{x:Static res:Strings.ZoomIn}"
+                        ToolTip.Tip="{x:Static res:Strings.ZoomIn}" />
+                <Button Classes="toolbar fit"
+                        Content="{x:Static res:Strings.Fit}"
+                        Command="{Binding FitCommand}"
+                        ToolTip.Tip="{x:Static res:Strings.FitTip}" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

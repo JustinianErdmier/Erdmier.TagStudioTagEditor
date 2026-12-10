@@ -10,6 +10,7 @@ global using Avalonia.Media.Imaging;
 global using Avalonia.Media.Immutable;
 global using Avalonia.Platform;
 global using Avalonia.Threading;
+global using Avalonia.VisualTree;
 
 global using Erdmier.TagStudioTagEditor.Application.Common.Graphs;
 global using Erdmier.TagStudioTagEditor.Application.Features.Layout.ArrangeGraph;
@@ -19,12 +20,17 @@ global using Erdmier.TagStudioTagEditor.Presentation.Common;
 global using Erdmier.TagStudioTagEditor.Presentation.Controls;
 global using Erdmier.TagStudioTagEditor.Presentation.Core.Views;
 global using Erdmier.TagStudioTagEditor.Presentation.Models;
+global using Erdmier.TagStudioTagEditor.Presentation.Resources;
 global using Erdmier.TagStudioTagEditor.Presentation.Tests.Unit.Common;
 global using Erdmier.TagStudioTagEditor.Presentation.Tests.Unit.Controls;
+global using Erdmier.TagStudioTagEditor.Presentation.ViewModels.Dialogs;
 global using Erdmier.TagStudioTagEditor.Presentation.ViewModels.Graph;
 global using Erdmier.TagStudioTagEditor.Presentation.ViewModels.Shell;
+global using Erdmier.TagStudioTagEditor.Presentation.ViewModels.Toasts;
+global using Erdmier.TagStudioTagEditor.Presentation.Views.Dialogs;
 global using Erdmier.TagStudioTagEditor.Presentation.Views.Graph;
 global using Erdmier.TagStudioTagEditor.Presentation.Views.Shell;
+global using Erdmier.TagStudioTagEditor.Presentation.Views.Toasts;
 
 global using ErrorOr;
 

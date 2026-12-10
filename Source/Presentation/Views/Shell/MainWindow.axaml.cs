@@ -7,6 +7,9 @@ public sealed partial class MainWindow : Window
     private bool _altIsDown;
     private bool _pointerPressedWithAlt;
 
+    // Whether the window has been allowed to close, so that closing it for good does not ask again.
+    private bool _mayClose;
+
     static MainWindow()
     {
         // Class handlers run before the root's own, and so before the access-key handler that opens the menu when Alt comes up. Avalonia's handler ignores pointer presses, so
@@ -67,5 +70,38 @@ public sealed partial class MainWindow : Window
         _pointerPressedWithAlt = false;
     }
 
-    private void OnExitClick(object? sender, RoutedEventArgs e) => Close();
+    /// <inheritdoc />
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        base.OnClosing(e);
+
+        if (_mayClose || e.Cancel || DataContext is not MainWindowViewModel { Documents: { } documents })
+        {
+            return;
+        }
+
+        if (!documents.IsModified && !documents.IsBusy)
+        {
+            return;
+        }
+
+        // The prompt is a window of its own, so it is never opened from inside this event. A second close while a command runs, the prompt included, only stays closed.
+        e.Cancel = true;
+
+        if (!documents.IsBusy)
+        {
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => ConfirmThenClose(documents));
+        }
+    }
+
+    // An async void method, so that an exception reaches the dispatcher's unhandled-exception handling rather than a task nobody awaits. The window is closable again afterwards.
+    private async void ConfirmThenClose(DocumentService documents)
+    {
+        if (await documents.ConfirmLeaveAsync())
+        {
+            _mayClose = true;
+
+            Close();
+        }
+    }
 }

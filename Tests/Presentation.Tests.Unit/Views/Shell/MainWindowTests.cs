@@ -2,7 +2,6 @@ using System.Reflection;
 
 using Avalonia.VisualTree;
 
-using Erdmier.TagStudioTagEditor.Application.Features.Documents.LoadDemoGraph;
 using Erdmier.TagStudioTagEditor.Infrastructure.Storage;
 using Erdmier.TagStudioTagEditor.Presentation.Composition;
 
@@ -24,7 +23,7 @@ public sealed class MainWindowTests
             window.Show();
 
             window.IsVisible.ShouldBeTrue();
-            window.Title.ShouldBe(MainWindowViewModel.StartTitle);
+            window.Title.ShouldBe(Strings.AppTitle);
 
             window.Close();
         });
@@ -46,7 +45,7 @@ public sealed class MainWindowTests
                     window.Show();
                     Dispatcher.UIThread.RunJobs();
 
-                    await viewModel.LoadDemoCommand.ExecuteAsync(null);
+                    await viewModel.Documents.LoadDemoCommand.ExecuteAsync(null);
 
                     GraphScene scene = viewModel.Graph.Scene.ShouldNotBeNull();
                     GraphCanvas canvas = window.GetVisualDescendants().OfType<GraphCanvas>().Single();
@@ -68,6 +67,8 @@ public sealed class MainWindowTests
                     }
 
                     canvas.Scene.ShouldBeSameAs(scene);
+                    viewModel.MenuBar.Counts.ShouldBe("28 tags · 28 relationships");
+                    window.Title.ShouldBe($"{Strings.AppTitle} — {Strings.Untitled}");
 
                     window.Close();
                 }
@@ -79,25 +80,6 @@ public sealed class MainWindowTests
                     Directory.Delete(folder, recursive: true);
                 }
             }
-        });
-
-    [ Fact ]
-    public Task AFailedLoadIsLoggedAtError()
-        => HeadlessSession.RunAsync(async () =>
-        {
-            ISender sender = Substitute.For<ISender>();
-            RecordingLogger<MainWindowViewModel> logger = new();
-            ErrorOr<GraphDocument> failed = Error.Failure("Demo.Missing", "The demo is missing.");
-
-            sender.Send(Arg.Any<LoadDemoGraphQuery>(), Arg.Any<CancellationToken>()).Returns(new ValueTask<ErrorOr<GraphDocument>>(failed));
-
-            MainWindowViewModel viewModel = new(new GraphViewModel(), sender, logger);
-
-            await viewModel.LoadDemoCommand.ExecuteAsync(null);
-
-            logger.Entries.Count.ShouldBe(1);
-            logger.Entries[0].Level.ShouldBe(LogLevel.Error);
-            viewModel.Graph.Scene.ShouldBeNull();
         });
 
     // Alt+left-drag pans the canvas; the Alt that comes up after it must not open the File menu and take the focus.

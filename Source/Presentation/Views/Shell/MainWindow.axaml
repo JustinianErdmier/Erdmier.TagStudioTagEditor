@@ -17,17 +17,23 @@
         <shell:MainWindowViewModel />
     </Design.DataContext>
 
-    <!-- Chrome only (SDD §9.1): the menu bar, the toolbar and the canvas. Each region's content lives in its own UserControl + ViewModel pair. -->
-    <DockPanel>
-        <Menu DockPanel.Dock="Top">
-            <MenuItem Header="_File">
-                <MenuItem Header="_Load Demo"
-                          Command="{Binding LoadDemoCommand}" />
-                <MenuItem Header="E_xit"
-                          Click="OnExitClick" />
-            </MenuItem>
-        </Menu>
+    <!-- Document shortcuts live here, as a closed menu's items are not in the tree to hear them (SDD §7.2). Alt+F4 is the platform's own. -->
+    <Window.KeyBindings>
+        <KeyBinding Gesture="Ctrl+N" Command="{Binding Documents.NewCommand}" />
+        <KeyBinding Gesture="Ctrl+O" Command="{Binding Documents.OpenCommand}" />
+        <KeyBinding Gesture="Ctrl+S" Command="{Binding Documents.SaveCommand}" />
+        <KeyBinding Gesture="Ctrl+Shift+S" Command="{Binding Documents.SaveAsCommand}" />
+    </Window.KeyBindings>
 
-        <ContentControl Content="{Binding Graph}" />
+    <!-- Chrome only (SDD §9.1): the menu bar and toolbar, then the canvas with the start message and the toasts over it. Each region's content lives in its own UserControl + ViewModel pair. -->
+    <DockPanel>
+        <ContentControl DockPanel.Dock="Top" Content="{Binding MenuBar}" />
+        <ContentControl DockPanel.Dock="Top" Content="{Binding Toolbar}" />
+
+        <Panel>
+            <ContentControl Content="{Binding Graph}" />
+            <ContentControl Content="{Binding Overlay}" />
+            <ContentControl Content="{Binding Toasts}" />
+        </Panel>
     </DockPanel>
 </Window>

@@ -18,6 +18,12 @@ public readonly record struct GraphViewport(double Zoom, double PanX, double Pan
     /// <summary>The factor of one wheel notch away from the screen.</summary>
     public const double WheelOut = 0.92;
 
+    /// <summary>The factor of the + button, which zooms about the centre of the canvas.</summary>
+    public const double ButtonIn = 1.15;
+
+    /// <summary>The factor of the − button, which zooms about the centre of the canvas.</summary>
+    public const double ButtonOut = 0.85;
+
     /// <summary>Zoom of 1 and no pan.</summary>
     public static GraphViewport Default { get; } = new(1, 0, 0);
 

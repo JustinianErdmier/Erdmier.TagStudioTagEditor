@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+    <resheader name="resmimetype">
+        <value>text/microsoft-resx</value>
+    </resheader>
+    <resheader name="version">
+        <value>2.0</value>
+    </resheader>
+    <resheader name="reader">
+        <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+    </resheader>
+    <resheader name="writer">
+        <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+    </resheader>
+    <data name="AppTitle" xml:space="preserve">
+        <value>TagStudio — Tag Editor</value>
+    </data>
+    <data name="MenuFile" xml:space="preserve">
+        <value>_File</value>
+    </data>
+    <data name="MenuLoadDemo" xml:space="preserve">
+        <value>_Load Demo</value>
+    </data>
+    <data name="MenuExit" xml:space="preserve">
+        <value>E_xit</value>
+    </data>
+    <data name="DiscardHeading" xml:space="preserve">
+        <value>Discard unsaved changes?</value>
+    </data>
+    <data name="DiscardSave" xml:space="preserve">
+        <value>Save</value>
+    </data>
+    <data name="DiscardDiscard" xml:space="preserve">
+        <value>Discard changes</value>
+    </data>
+    <data name="Cancel" xml:space="preserve">
+        <value>Cancel</value>
+    </data>
+    <data name="GraphFileType" xml:space="preserve">
+        <value>Tag graph</value>
+    </data>
+    <data name="ToastNew" xml:space="preserve">
+        <value>New empty graph</value>
+    </data>
+    <data name="ToastClosed" xml:space="preserve">
+        <value>Closed</value>
+    </data>
+    <data name="ToastDemo" xml:space="preserve">
+        <value>Loaded the demo graph</value>
+    </data>
+    <data name="ToastOpened" xml:space="preserve">
+        <value>Opened "{0}" ({1} tags)</value>
+    </data>
+    <data name="ToastSaved" xml:space="preserve">
+        <value>Saved "{0}"</value>
+    </data>
+    <data name="ToastRepairs" xml:space="preserve">
+        <value>Fixed while opening: {0}</value>
+    </data>
+    <data name="OpenFailed" xml:space="preserve">
+        <value>Couldn't open "{0}": {1}</value>
+    </data>
+    <data name="ReadFailed" xml:space="preserve">
+        <value>Couldn't read "{0}".</value>
+    </data>
+    <data name="SaveFailed" xml:space="preserve">
+        <value>Couldn't save: {0}</value>
+    </data>
+    <data name="DemoFailed" xml:space="preserve">
+        <value>Couldn't load the demo graph.</value>
+    </data>
+    <data name="NotJson" xml:space="preserve">
+        <value>This file isn't valid JSON.</value>
+    </data>
+    <data name="WrongFormat" xml:space="preserve">
+        <value>This isn't a tag graph file (missing "format": "tagstudio-tag-graph").</value>
+    </data>
+    <data name="NewerVersion" xml:space="preserve">
+        <value>This file was saved by a newer version ({0}) of the tag graph.</value>
+    </data>
+    <data name="NoTags" xml:space="preserve">
+        <value>This file has no tag list.</value>
+    </data>
+    <data name="DuplicateId" xml:space="preserve">
+        <value>Two tags share the ID {0}.</value>
+    </data>
+    <data name="RepairTagWithoutId" xml:space="preserve">
+        <value>skipped a tag without a valid ID</value>
+    </data>
+    <data name="RepairTagWithoutName" xml:space="preserve">
+        <value>skipped tag {0}, which has no name</value>
+    </data>
+    <data name="RepairLinkToMissingTag" xml:space="preserve">
+        <value>skipped a link to a missing tag</value>
+    </data>
+    <data name="RepairSelfLink" xml:space="preserve">
+        <value>skipped a tag set as its own parent</value>
+    </data>
+    <data name="RepairDisambiguationCleared" xml:space="preserve">
+        <value>cleared {0}'s disambiguation (not one of its parents)</value>
+    </data>
+    <data name="MenuNew" xml:space="preserve">
+        <value>_New</value>
+    </data>
+    <data name="MenuOpen" xml:space="preserve">
+        <value>_Open…</value>
+    </data>
+    <data name="MenuSave" xml:space="preserve">
+        <value>_Save</value>
+    </data>
+    <data name="MenuSaveAs" xml:space="preserve">
+        <value>Save _As…</value>
+    </data>
+    <data name="MenuClose" xml:space="preserve">
+        <value>_Close</value>
+    </data>
+    <data name="Counts" xml:space="preserve">
+        <value>{0} tags · {1} relationships</value>
+    </data>
+    <data name="TitleWithFile" xml:space="preserve">
+        <value>{0} — {1}</value>
+    </data>
+    <data name="TitleModified" xml:space="preserve">
+        <value>{0}  •</value>
+    </data>
+    <data name="Untitled" xml:space="preserve">
+        <value>Untitled</value>
+    </data>
+    <data name="NothingOpenHeading" xml:space="preserve">
+        <value>No graph open</value>
+    </data>
+    <data name="NothingOpenLine" xml:space="preserve">
+        <value>Create a tag, open a saved tag graph (.json), or load the demo graph to explore.</value>
+    </data>
+    <data name="EmptyGraphHeading" xml:space="preserve">
+        <value>This graph is empty</value>
+    </data>
+    <data name="EmptyGraphLine" xml:space="preserve">
+        <value>Add a tag to start building it, or open a saved tag graph (.json) instead.</value>
+    </data>
+    <data name="OpenButton" xml:space="preserve">
+        <value>Open…</value>
+    </data>
+    <data name="LoadDemoButton" xml:space="preserve">
+        <value>Load Demo</value>
+    </data>
+    <data name="LayoutLabel" xml:space="preserve">
+        <value>Layout:</value>
+    </data>
+    <data name="ForceDirected" xml:space="preserve">
+        <value>Force-Directed</value>
+    </data>
+    <data name="Hierarchical" xml:space="preserve">
+        <value>Hierarchical</value>
+    </data>
+    <data name="Circular" xml:space="preserve">
+        <value>Circular</value>
+    </data>
+    <data name="RerunLayoutTip" xml:space="preserve">
+        <value>Click again to re-run this layout</value>
+    </data>
+    <data name="ZoomPercent" xml:space="preserve">
+        <value>{0}%</value>
+    </data>
+    <data name="ZoomOut" xml:space="preserve">
+        <value>Zoom out</value>
+    </data>
+    <data name="ZoomIn" xml:space="preserve">
+        <value>Zoom in</value>
+    </data>
+    <data name="Fit" xml:space="preserve">
+        <value>Fit</value>
+    </data>
+    <data name="FitTip" xml:space="preserve">
+        <value>Fit the whole graph in view</value>
+    </data>
+</root>

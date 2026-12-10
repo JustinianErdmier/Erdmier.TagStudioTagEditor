@@ -55,13 +55,18 @@ public sealed partial class GraphViewModel : ViewModelBase
     [ ObservableProperty ]
     public partial int? HoveredTagId { get; set; }
 
-    /// <summary>Opens a document: nothing is selected or hovered, and the graph is laid out and fitted.</summary>
+    /// <summary>Opens a document: nothing is selected or hovered, and the graph is laid out and fitted. A graph with no tags has nothing to fit, so the view goes back to its start.</summary>
     /// <param name="document">The document.</param>
     /// <returns>A task that ends when the layout is applied, dropped or not needed.</returns>
     public Task OpenAsync(GraphDocument document)
     {
         SelectedTagId = null;
         HoveredTagId = null;
+
+        if (document.Graph.Tags.Count == 0)
+        {
+            Viewport = GraphViewport.Default;
+        }
 
         return _coordinator.OpenAsync(document.Graph, document.Layout);
     }
@@ -110,6 +115,18 @@ public sealed partial class GraphViewModel : ViewModelBase
         Dictionary<int, Point2> placed = scene.Positions.Where(position => scene.Graph.ById.ContainsKey(position.Key)).ToDictionary();
 
         Viewport = GraphViewport.From(FitCalculator.Fit(new FitRequest(placed, scene.Sizes, _size.Width, _size.Height)));
+    }
+
+    /// <summary>Zooms about the centre of the canvas, so the graph point there stays put. Nothing changes before the canvas has a size, or at a zoom limit.</summary>
+    /// <param name="factor">What to multiply the zoom by.</param>
+    public void ZoomBy(double factor)
+    {
+        if (_size.Width < 1 || _size.Height < 1)
+        {
+            return;
+        }
+
+        Viewport = Viewport.ZoomedBy(factor, new Point2(_size.Width / 2, _size.Height / 2));
     }
 
     // Every size is passed on, and none is dropped for a layout still running: the coordinator cancels the stale ones.
