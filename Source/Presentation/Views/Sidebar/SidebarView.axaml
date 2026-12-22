@@ -68,8 +68,8 @@
     <Border Background="{StaticResource SidebarBrush}"
             BorderBrush="{StaticResource ChromeBorderBrush}"
             BorderThickness="1,0,0,0">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-            <StackPanel Margin="14" Spacing="10" DataContext="{Binding Details}" x:DataType="models:TagDetails">
+        <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="14" Spacing="10" DataContext="{Binding Details}" x:DataType="models:TagDetails" DataContextChanged="OnDetailsChanged">
                 <StackPanel Spacing="4">
                     <WrapPanel>
                         <TextBlock Margin="0,0,8,0"

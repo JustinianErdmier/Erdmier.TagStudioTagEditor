@@ -12,8 +12,8 @@ public sealed partial class TagEditorView : UserControl
     {
         InitializeComponent();
 
-        // On the way down, before a toggle takes the key as a press of itself.
-        AddHandler(KeyDownEvent, OnToggleKeyDown, RoutingStrategies.Tunnel);
+        // On the way down, before a toggle or a button takes the key as a press of itself.
+        AddHandler(KeyDownEvent, OnSaveKeyDown, RoutingStrategies.Tunnel);
     }
 
     /// <inheritdoc />
@@ -35,10 +35,18 @@ public sealed partial class TagEditorView : UserControl
         }
     }
 
-    // Enter on a check box, radio or eye saves, where it would otherwise undo the choice just made. It is handled even when nothing can be saved; Space still toggles.
-    private void OnToggleKeyDown(object? sender, KeyEventArgs e)
+    // Enter on a check box, radio or eye saves, where it would otherwise undo the choice just made; so does Enter on a remove button that only holds the focus because a click or a removal
+    // left it there, with no ring to say so. It is handled even when nothing can be saved; Space still presses.
+    private void OnSaveKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Enter || e.Source is not ToggleButton || DataContext is not TagEditorViewModel viewModel)
+        bool saves = e.Source switch
+        {
+            ToggleButton  => true,
+            Button button => button.Classes.Contains("remove") && !button.Classes.Contains(":focus-visible"),
+            _             => false
+        };
+
+        if (e.Key != Key.Enter || !saves || DataContext is not TagEditorViewModel viewModel)
         {
             return;
         }

@@ -175,7 +175,12 @@ public sealed class ToolbarViewTests
             // Last in the bar, after a separator.
             CentreOf(newTag, window).X.ShouldBeGreaterThan(CentreOf(ButtonLabelled(view, "Fit"), window).X);
             view.GetVisualDescendants().OfType<Button>().Last().ShouldBeSameAs(newTag);
-            view.GetVisualDescendants().OfType<Border>().ShouldContain(border => border.Name == "NewTagSeparator" && border.Bounds.Width == 1);
+
+            Border separator = view.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "NewTagSeparator");
+
+            separator.Bounds.Width.ShouldBe(1);
+            CentreOf(separator, window).X.ShouldBeGreaterThan(CentreOf(ButtonLabelled(view, "Fit"), window).X);
+            CentreOf(separator, window).X.ShouldBeLessThan(CentreOf(newTag, window).X);
 
             ContentPresenter presenter = PresenterOf(newTag);
 
@@ -191,6 +196,34 @@ public sealed class ToolbarViewTests
             window.MouseUp(CentreOf(newTag, window), MouseButton.Left);
 
             await f.Dialogs.Received(1).EditTagAsync(Arg.Any<TagGraph>(), null, null);
+
+            window.Close();
+        });
+
+    [ Fact ]
+    public Task NewTagIsDisabledWhileADialogueIsOpen()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            DocumentFixture f = await DocumentFixture.CreateAsync();
+            Window window = Show(new ToolbarViewModel(f.View, f.Tags), out ToolbarView view);
+            Button newTag = ButtonLabelled(view, "+ New Tag");
+            TaskCompletionSource<TagDraft?> editor = new();
+
+            f.Dialogs.EditTagAsync(Arg.Any<TagGraph>(), Arg.Any<int?>(), Arg.Any<int?>()).Returns(editor.Task);
+
+            newTag.IsEffectivelyEnabled.ShouldBeTrue();
+
+            Task editing = f.Tags.NewTagCommand.ExecuteAsync(null);
+
+            HeadlessFrames.Settle();
+
+            newTag.IsEffectivelyEnabled.ShouldBeFalse();
+
+            editor.SetResult(null);
+            await f.FinishAsync(editing);
+            HeadlessFrames.Settle();
+
+            newTag.IsEffectivelyEnabled.ShouldBeTrue();
 
             window.Close();
         });

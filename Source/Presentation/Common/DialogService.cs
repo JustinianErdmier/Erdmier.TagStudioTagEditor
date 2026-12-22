@@ -38,6 +38,7 @@ public sealed class DialogService(Func<Window> owner, IGraphStore store) : IDial
         // As tall as the form, up to a limit; past it the form scrolls and its buttons stay in view.
         dialog.MaxHeight = over.ClientSize.Height * 0.85;
         viewModel.CloseRequested += (_, _) => dialog.Close();
+        dialog.Opened += (_, _) => KeepBottomWithin(dialog, over);
 
         await dialog.ShowDialog(over);
 
@@ -83,6 +84,32 @@ public sealed class DialogService(Func<Window> owner, IGraphStore store) : IDial
         });
 
         return ToLocation(file);
+    }
+
+    // The dialogue opens centred and grows downwards, so each time its height changes it moves up by whatever would take its bottom past its owner's, or the screen's working area if that
+    // ends higher. It never goes above its owner's top. Positions are in physical pixels and sizes in units.
+    private static void KeepBottomWithin(Window dialog, Window owner)
+    {
+        // The title bar and borders, which the client size leaves out.
+        double frame = dialog.FrameSize is { } size ? size.Height - dialog.ClientSize.Height : 0;
+
+        dialog.SizeChanged += (_, change) =>
+        {
+            double bottom = owner.Position.Y + (owner.FrameSize ?? owner.ClientSize).Height * owner.DesktopScaling;
+
+            if (dialog.Screens.ScreenFromWindow(owner) is { } screen)
+            {
+                bottom = Math.Min(bottom, screen.WorkingArea.Bottom);
+            }
+
+            double past = dialog.Position.Y + (change.NewSize.Height + frame) * dialog.DesktopScaling - bottom;
+            int    top = Math.Max(owner.Position.Y, dialog.Position.Y - (int) Math.Ceiling(past));
+
+            if (past > 0 && top < dialog.Position.Y)
+            {
+                dialog.Position = dialog.Position.WithY(top);
+            }
+        };
     }
 
     private Task ShowPromptAsync(ConfirmDialogViewModel viewModel)

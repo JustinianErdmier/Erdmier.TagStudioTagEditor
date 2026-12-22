@@ -155,6 +155,83 @@ public sealed class DialogServiceTests
             owner.Close();
         });
 
+    // Bottom of a window, or of a control in it, in screen pixels.
+    private static double BottomOnScreen(Window window, Control control)
+        => window.Position.Y + control.TranslatePoint(new Point(0, control.Bounds.Height), window)!.Value.Y * window.DesktopScaling;
+
+    [ Fact ]
+    public Task TheGrowingEditorStaysWithinItsOwner()
+        => HeadlessSession.RunAsync(() =>
+        {
+            Window owner = new() { Width = 800, Height = 1000 };
+
+            owner.Show();
+
+            TagGraph graph = TagGraph.From([ new Tag { Id = 999, Name = "Child" }, .. Enumerable.Range(1000, 30).Select(id => new Tag { Id = id, Name = $"Parent {id}" }) ], []);
+            Window dialog = OpenEditor(owner, graph, 999, out Task<TagDraft?> editing);
+            TagEditorViewModel viewModel = dialog.Content.ShouldBeOfType<TagEditorViewModel>();
+            double ownerBottom = owner.Position.Y + owner.ClientSize.Height * owner.DesktopScaling;
+            PixelPoint opened = dialog.Position;
+            double openedHeight = dialog.ClientSize.Height;
+
+            // Dragged up: there is room to grow, so it stays where it was put.
+            PixelPoint dragged = new(opened.X + 20, owner.Position.Y + 10);
+
+            dialog.Position = dragged;
+            viewModel.AddParentCommand.Execute(1000);
+            HeadlessFrames.Settle();
+
+            dialog.ClientSize.Height.ShouldBeGreaterThan(openedHeight);
+            dialog.Position.ShouldBe(dragged);
+
+            dialog.Position = opened;
+
+            foreach (int id in Enumerable.Range(1001, 29))
+            {
+                viewModel.AddParentCommand.Execute(id);
+                HeadlessFrames.Settle();
+            }
+
+            dialog.ClientSize.Height.ShouldBe(850, 1);
+            dialog.Position.X.ShouldBe(opened.X);
+            dialog.Position.Y.ShouldBeGreaterThanOrEqualTo(owner.Position.Y);
+            BottomOnScreen(dialog, DialogProbe.ButtonLabelled(dialog, Strings.SaveChanges)).ShouldBeLessThanOrEqualTo(ownerBottom);
+
+            // Only as far up as it has to go.
+            (dialog.Position.Y + dialog.ClientSize.Height * dialog.DesktopScaling).ShouldBe(ownerBottom, 1);
+
+            dialog.Close();
+            Dispatcher.UIThread.RunJobs();
+
+            editing.IsCompleted.ShouldBeTrue();
+
+            owner.Close();
+        });
+
+    [ Fact ]
+    public Task ALongNameDoesNotPushTheButtonsOffThePrompt()
+        => HeadlessSession.RunAsync(() =>
+        {
+            Window owner = ShowOwner();
+            Task<bool> asking = ServiceOver(owner).ConfirmDeleteAsync(new string('x', 2000));
+
+            HeadlessFrames.Settle();
+
+            Window dialog = owner.OwnedWindows.ShouldHaveSingleItem();
+            TextBlock heading = dialog.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Text!.StartsWith("Delete \"", StringComparison.Ordinal));
+
+            dialog.ClientSize.Height.ShouldBeLessThan(owner.ClientSize.Height);
+            heading.TextLayout.TextLines.Count.ShouldBe(6);
+            heading.TextLayout.TextLines[ ^1 ].HasCollapsed.ShouldBeTrue();
+
+            dialog.Close();
+            Dispatcher.UIThread.RunJobs();
+
+            asking.IsCompleted.ShouldBeTrue();
+
+            owner.Close();
+        });
+
     [ Fact ]
     public Task DeletingNeedsAClick()
         => HeadlessSession.RunAsync(() =>
@@ -181,6 +258,7 @@ public sealed class DialogServiceTests
             DialogProbe.CentreOf(dialog, cancel).X.ShouldBeLessThan(DialogProbe.CentreOf(dialog, delete).X);
 
             DialogProbe.Press(dialog, PhysicalKey.Enter);
+            DialogProbe.Press(dialog, PhysicalKey.Space);
 
             asking.IsCompleted.ShouldBeFalse();
 

@@ -173,6 +173,37 @@ public sealed class TagEditorViewTests
         });
 
     [ Fact ]
+    public Task EnterAfterClickingRemoveSaves()
+        => HeadlessSession.RunAsync(() =>
+        {
+            TagEditorViewModel viewModel = new(Graph(parents: 3), tagId: 999, parentId: null);
+            Window window = Show(viewModel);
+
+            Click(window, Removes(window)[0]);
+            Press(window, PhysicalKey.Enter);
+
+            viewModel.Draft.ShouldNotBeNull().ParentIds.ShouldBe([ 1001, 1002 ]);
+
+            window.Close();
+        });
+
+    [ Fact ]
+    public Task EnterOnARemoveButtonReachedByTabRemoves()
+        => HeadlessSession.RunAsync(() =>
+        {
+            TagEditorViewModel viewModel = new(Graph(parents: 3), tagId: 999, parentId: null);
+            Window window = Show(viewModel);
+
+            Removes(window)[0].Focus(NavigationMethod.Tab);
+            Press(window, PhysicalKey.Enter);
+
+            viewModel.Parents.Count.ShouldBe(2);
+            viewModel.Draft.ShouldBeNull();
+
+            window.Close();
+        });
+
+    [ Fact ]
     public Task AMatchIsDrawnWithItsUnderscores()
         => HeadlessSession.RunAsync(() =>
         {

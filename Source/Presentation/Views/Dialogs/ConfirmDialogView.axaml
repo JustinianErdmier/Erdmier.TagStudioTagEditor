@@ -18,6 +18,8 @@
                    FontSize="14"
                    FontWeight="SemiBold"
                    TextWrapping="Wrap"
+                   MaxLines="6"
+                   TextTrimming="CharacterEllipsis"
                    Foreground="{StaticResource TextPrimaryBrush}" />
         <TextBlock Text="{Binding Detail}"
                    IsVisible="{Binding HasDetail}"

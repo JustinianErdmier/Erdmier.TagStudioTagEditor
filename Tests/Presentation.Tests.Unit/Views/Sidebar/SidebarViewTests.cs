@@ -204,6 +204,61 @@ public sealed class SidebarViewTests
             ShellProbe.Close(window);
         });
 
+    // Two tags with enough children each to scroll the sidebar.
+    private static TagGraph TwoTallTags(string name = "First")
+    {
+        Tag[] children = Enumerable.Range(2000, 40).Select(id => new Tag { Id = id, Name = $"Child {id}" }).ToArray();
+
+        return TagGraph.From([ new Tag { Id = 1000, Name = name }, new Tag { Id = 1001, Name = "Second" }, .. children ],
+                             children.SelectMany(child => new[] { new TagLink(child.Id, 1000), new TagLink(child.Id, 1001) }));
+    }
+
+    private static ScrollViewer ScrollToTheFoot(Window window)
+    {
+        ScrollViewer scroller = Shown<ScrollViewer>(window).Single();
+
+        scroller.ScrollToEnd();
+        HeadlessFrames.Settle();
+
+        scroller.Offset.Y.ShouldBeGreaterThan(0);
+
+        return scroller;
+    }
+
+    [ Fact ]
+    public Task AnotherTagIsShownFromTheTop()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            (DocumentFixture f, MainWindow window) = await ShowAsync(TwoTallTags(), 1000);
+
+            ScrollViewer scroller = ScrollToTheFoot(window);
+
+            f.View.SelectedTagId = 1001;
+            HeadlessFrames.Settle();
+
+            scroller.Offset.Y.ShouldBe(0);
+
+            ShellProbe.Close(window);
+        });
+
+    [ Fact ]
+    public Task AnEditOfTheSameTagKeepsThePlace()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            (DocumentFixture f, MainWindow window) = await ShowAsync(TwoTallTags(), 1000);
+
+            ScrollViewer scroller = ScrollToTheFoot(window);
+            Vector place = scroller.Offset;
+
+            await f.ShowAsync(TwoTallTags("Renamed"));
+            HeadlessFrames.Settle();
+
+            Shown<TextBlock>(window).ShouldContain(text => text.Text == "Renamed");
+            scroller.Offset.ShouldBe(place);
+
+            ShellProbe.Close(window);
+        });
+
     [ Fact ]
     public Task AToastLiesOverTheSidebar()
         => HeadlessSession.RunAsync(async () =>

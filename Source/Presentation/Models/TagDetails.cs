@@ -3,6 +3,9 @@ namespace Erdmier.TagStudioTagEditor.Presentation.Models;
 /// <summary>Everything the sidebar shows of one tag (SDD §7.5), worked out at once.</summary>
 public sealed record TagDetails
 {
+    /// <summary>Gets the tag's ID.</summary>
+    public required int Id { get; init; }
+
     /// <summary>Gets the tag's display name.</summary>
     public required string DisplayName { get; init; }
 
@@ -50,6 +53,7 @@ public sealed record TagDetails
 
         return new TagDetails
         {
+            Id = tag.Id,
             DisplayName = displayName,
             BaseName = displayName == tag.Name ? null : tag.Name,
             IsCategory = tag.IsCategory,
