@@ -204,6 +204,46 @@ public sealed class TagEditorViewTests
         });
 
     [ Fact ]
+    public Task EnterOnAMatchReachedByTabAddsIt()
+        => HeadlessSession.RunAsync(() =>
+        {
+            TagEditorViewModel viewModel = new(Graph(), tagId: null, parentId: null);
+            viewModel.Name = "Lorry";
+            Window window = Show(viewModel);
+
+            viewModel.ParentSearch = "parent";
+            HeadlessFrames.Settle();
+            // The second match, so that adding the first would not pass for it.
+            Shown<Button>(window).Where(button => button.Classes.Contains("match")).ElementAt(1).Focus(NavigationMethod.Tab);
+            Press(window, PhysicalKey.Enter);
+
+            viewModel.Parents.Select(parent => parent.Id).ShouldBe([ 1001 ]);
+            viewModel.Draft.ShouldBeNull();
+
+            window.Close();
+        });
+
+    [ Fact ]
+    public Task EnterOnCancelReachedByTabCancels()
+        => HeadlessSession.RunAsync(() =>
+        {
+            TagEditorViewModel viewModel = new(Graph(), tagId: 999, parentId: null);
+            int closed = 0;
+
+            viewModel.CloseRequested += (_, _) => closed++;
+
+            Window window = Show(viewModel);
+
+            Shown<Button>(window).Single(button => Equals(button.Content, Strings.Cancel)).Focus(NavigationMethod.Tab);
+            Press(window, PhysicalKey.Enter);
+
+            closed.ShouldBe(1);
+            viewModel.Draft.ShouldBeNull();
+
+            window.Close();
+        });
+
+    [ Fact ]
     public Task AMatchIsDrawnWithItsUnderscores()
         => HeadlessSession.RunAsync(() =>
         {

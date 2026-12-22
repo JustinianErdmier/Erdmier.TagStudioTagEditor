@@ -46,6 +46,9 @@ public sealed partial class GraphViewModel : ViewModelBase
     /// <summary>Raised when the canvas asks to delete the selected tag.</summary>
     public event EventHandler? DeleteRequested;
 
+    /// <summary>Raised when the canvas should take the keyboard focus, so that the keys act on the selected tag.</summary>
+    public event EventHandler? CanvasFocusRequested;
+
     /// <summary>Gets the graph with its positions and routes, or <c>null</c> when nothing is open.</summary>
     public GraphScene? Scene => _coordinator.Scene;
 
@@ -75,6 +78,9 @@ public sealed partial class GraphViewModel : ViewModelBase
 
     /// <summary>Asks to delete the selected tag; whoever can delete listens to <see cref="DeleteRequested" />.</summary>
     public void RequestDelete() => DeleteRequested?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>Asks for the canvas to take the keyboard focus; its view listens to <see cref="CanvasFocusRequested" />.</summary>
+    public void RequestCanvasFocus() => CanvasFocusRequested?.Invoke(this, EventArgs.Empty);
 
     /// <summary>Opens a document: nothing is selected or hovered, and the graph is laid out and fitted. A graph with no tags has nothing to fit, so the view goes back to its start.</summary>
     /// <param name="document">The document.</param>

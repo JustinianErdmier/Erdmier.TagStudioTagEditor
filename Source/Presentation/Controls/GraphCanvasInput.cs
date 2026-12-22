@@ -188,6 +188,7 @@ internal sealed class GraphCanvasInput
             menu.Open(host);
         }
     }
+
     // The bottom left of the selected tag's box, kept within what the sidebar, open while a tag is selected, leaves of the canvas.
     private Point SelectedTagCorner()
     {

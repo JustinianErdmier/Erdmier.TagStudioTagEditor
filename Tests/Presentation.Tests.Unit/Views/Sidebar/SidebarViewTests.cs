@@ -130,6 +130,60 @@ public sealed class SidebarViewTests
             ShellProbe.Close(window);
         });
 
+    private static GraphCanvas Canvas(Window window) => window.GetVisualDescendants().OfType<GraphCanvas>().Single();
+
+    // A parent's chip, seen from the child, and a child's chip, seen from the parent.
+    [ Theory ]
+    [ InlineData(1001, "my_parent_tag", 1000) ]
+    [ InlineData(1000, "Child", 1001) ]
+    public Task ClickingAChipHandsTheKeysToTheCanvas(int selected, string label, int chosen)
+        => HeadlessSession.RunAsync(async () =>
+        {
+            (DocumentFixture f, MainWindow window) = await ShowAsync(Family(), selected);
+
+            Click(window, DialogProbe.CentreOf(window, Named(window, label)));
+
+            f.View.SelectedTagId.ShouldBe(chosen);
+            Canvas(window).IsFocused.ShouldBeTrue();
+
+            DialogProbe.Press(window, PhysicalKey.Delete);
+            HeadlessFrames.Settle();
+
+            await f.Dialogs.Received(1).ConfirmDeleteAsync(label);
+
+            ShellProbe.Close(window);
+        });
+
+    // Enter presses a chip as it goes down, Space as it comes up. Neither press may go on to open the editor.
+    [ Theory ]
+    [ InlineData(PhysicalKey.Enter) ]
+    [ InlineData(PhysicalKey.Space) ]
+    public Task PressingAChipHandsTheKeysToTheCanvas(PhysicalKey key)
+        => HeadlessSession.RunAsync(async () =>
+        {
+            (DocumentFixture f, MainWindow window) = await ShowAsync(Family(), 1001);
+
+            Named(window, "my_parent_tag").Focus(NavigationMethod.Tab);
+            window.KeyPressQwerty(key, RawInputModifiers.None);
+            HeadlessFrames.Settle();
+            // The repeat of a held key.
+            window.KeyPressQwerty(key, RawInputModifiers.None);
+            HeadlessFrames.Settle();
+            window.KeyReleaseQwerty(key, RawInputModifiers.None);
+            HeadlessFrames.Settle();
+
+            f.View.SelectedTagId.ShouldBe(1000);
+            Canvas(window).IsFocused.ShouldBeTrue();
+            await f.Dialogs.DidNotReceive().EditTagAsync(Arg.Any<TagGraph>(), Arg.Any<int?>(), Arg.Any<int?>());
+
+            DialogProbe.Press(window, PhysicalKey.Enter);
+            HeadlessFrames.Settle();
+
+            await f.Dialogs.Received(1).EditTagAsync(Arg.Any<TagGraph>(), 1000, null);
+
+            ShellProbe.Close(window);
+        });
+
     [ Fact ]
     public Task BuiltInTagsCannotBeDeletedHere()
         => HeadlessSession.RunAsync(async () =>

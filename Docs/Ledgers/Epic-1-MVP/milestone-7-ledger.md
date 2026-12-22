@@ -27,7 +27,7 @@ The owner was shown R1 to R3 before saying to continue.
 | R3 | The search and lens parts of the menu and sidebar wait for milestone 8. | None. |
 | R4 | Edits run one at a time with the File commands, and milestone 6's guards against an edit during a load or save go. | Restoring one commit's code. |
 | R5 | `Enter` in the parent search adds the first match, and never saves. | One key handler. |
-| R6 | A toolbar button or a chip keeps the focus after a click, so `Delete` and `Enter` need a click on the canvas first. | One line. |
+| R6 | A toolbar button keeps the focus after a click, so `Delete` and `Enter` then need a click on the canvas first; a sidebar chip hands the focus to the canvas. | One line. |
 | R7 | Aliases are left as they were unless their text is touched, since one may hold a comma. | One condition. |
 | R8 | A new tag is not selected, and the view does not move to it. | One line. |
 | R9 | The sidebar is not animated, and its buttons have no emoji. | A few lines of XAML. |

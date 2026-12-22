@@ -61,6 +61,11 @@ public sealed partial class SidebarViewModel : ViewModelBase
     private void Refresh()
         => Details = _view.SelectedTagId is { } id && _documents.Graph.ById.TryGetValue(id, out Tag? tag) ? TagDetails.Of(_documents.Graph, tag) : null;
 
+    // A chip's row is made afresh for the tag it selects, which would leave the keyboard nowhere.
     [ RelayCommand ]
-    private void Select(int id) => _view.SelectedTagId = id;
+    private void Select(int id)
+    {
+        _view.SelectedTagId = id;
+        _view.RequestCanvasFocus();
+    }
 }
