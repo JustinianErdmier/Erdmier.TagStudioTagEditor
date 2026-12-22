@@ -40,6 +40,17 @@ public sealed partial class TagCommands : ObservableObject
         // All three live as long as the app, so nothing unsubscribes.
         documents.PropertyChanged += OnDocumentChanged;
         view.PropertyChanged += OnViewChanged;
+        view.EditRequested += (_, _) => Run(EditTagCommand);
+        view.DeleteRequested += (_, _) => Run(DeleteTagCommand);
+    }
+
+    // What the canvas asks for is run as a button would run it: only if the command can.
+    private static void Run(IAsyncRelayCommand command)
+    {
+        if (command.CanExecute(null))
+        {
+            command.Execute(null);
+        }
     }
 
     // Concurrent executions are allowed, and IsBusy guards instead, so that the layout an edit waits for does not disable the next one.

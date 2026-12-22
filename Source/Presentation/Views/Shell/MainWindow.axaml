@@ -3,6 +3,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:shell="using:Erdmier.TagStudioTagEditor.Presentation.ViewModels.Shell"
+        xmlns:graph="using:Erdmier.TagStudioTagEditor.Presentation.Views.Graph"
         mc:Ignorable="d"
         x:Class="Erdmier.TagStudioTagEditor.Presentation.Views.Shell.MainWindow"
         x:DataType="shell:MainWindowViewModel"
@@ -31,7 +32,11 @@
         <ContentControl DockPanel.Dock="Top" Content="{Binding Toolbar}" />
 
         <Panel>
-            <ContentControl Content="{Binding Graph}" />
+            <ContentControl Content="{Binding Graph}">
+                <ContentControl.ContextMenu>
+                    <graph:GraphContextMenuView DataContext="{Binding ContextMenu}" />
+                </ContentControl.ContextMenu>
+            </ContentControl>
             <ContentControl Content="{Binding Overlay}" />
             <ContentControl Content="{Binding Sidebar}" />
             <ContentControl Content="{Binding Toasts}" />

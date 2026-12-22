@@ -40,6 +40,12 @@ public sealed partial class GraphViewModel : ViewModelBase
         coordinator.FitRequested += (_, _) => Fit();
     }
 
+    /// <summary>Raised when the canvas asks to edit the selected tag.</summary>
+    public event EventHandler? EditRequested;
+
+    /// <summary>Raised when the canvas asks to delete the selected tag.</summary>
+    public event EventHandler? DeleteRequested;
+
     /// <summary>Gets the graph with its positions and routes, or <c>null</c> when nothing is open.</summary>
     public GraphScene? Scene => _coordinator.Scene;
 
@@ -63,6 +69,12 @@ public sealed partial class GraphViewModel : ViewModelBase
     /// <summary>Gets or sets the hovered tag's ID, or <c>null</c> when none is.</summary>
     [ ObservableProperty ]
     public partial int? HoveredTagId { get; set; }
+
+    /// <summary>Asks to edit the selected tag; whoever can edit listens to <see cref="EditRequested" />.</summary>
+    public void RequestEdit() => EditRequested?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>Asks to delete the selected tag; whoever can delete listens to <see cref="DeleteRequested" />.</summary>
+    public void RequestDelete() => DeleteRequested?.Invoke(this, EventArgs.Empty);
 
     /// <summary>Opens a document: nothing is selected or hovered, and the graph is laid out and fitted. A graph with no tags has nothing to fit, so the view goes back to its start.</summary>
     /// <param name="document">The document.</param>

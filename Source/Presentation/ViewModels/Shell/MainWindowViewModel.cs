@@ -18,7 +18,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     }
 
     private MainWindowViewModel(DocumentService documents, GraphViewModel graph, TagCommands tags, ToastHostViewModel toasts)
-        : this(documents, graph, new MenuBarViewModel(documents), new ToolbarViewModel(graph, tags), new CanvasOverlayViewModel(documents, tags), new SidebarViewModel(documents, graph, tags), toasts)
+        : this(documents, graph, new MenuBarViewModel(documents), new ToolbarViewModel(graph, tags), new CanvasOverlayViewModel(documents, tags), new SidebarViewModel(documents, graph, tags), new GraphContextMenuViewModel(tags), toasts)
     {
     }
 
@@ -29,9 +29,10 @@ public sealed class MainWindowViewModel : ViewModelBase
     /// <param name="toolbar">The toolbar's view model.</param>
     /// <param name="overlay">The start message's view model.</param>
     /// <param name="sidebar">The details sidebar's view model.</param>
+    /// <param name="contextMenu">The canvas's context menu's view model.</param>
     /// <param name="toasts">The toast stack's view model.</param>
     [ ActivatorUtilitiesConstructor ]
-    public MainWindowViewModel(DocumentService documents, GraphViewModel graph, MenuBarViewModel menuBar, ToolbarViewModel toolbar, CanvasOverlayViewModel overlay, SidebarViewModel sidebar, ToastHostViewModel toasts)
+    public MainWindowViewModel(DocumentService documents, GraphViewModel graph, MenuBarViewModel menuBar, ToolbarViewModel toolbar, CanvasOverlayViewModel overlay, SidebarViewModel sidebar, GraphContextMenuViewModel contextMenu, ToastHostViewModel toasts)
     {
         Documents = documents;
         Graph = graph;
@@ -39,6 +40,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         Toolbar = toolbar;
         Overlay = overlay;
         Sidebar = sidebar;
+        ContextMenu = contextMenu;
         Toasts = toasts;
 
         documents.PropertyChanged += (_, change) =>
@@ -67,6 +69,9 @@ public sealed class MainWindowViewModel : ViewModelBase
 
     /// <summary>Gets the details sidebar's view model.</summary>
     public SidebarViewModel Sidebar { get; }
+
+    /// <summary>Gets the canvas's context menu's view model.</summary>
+    public GraphContextMenuViewModel ContextMenu { get; }
 
     /// <summary>Gets the toast stack's view model.</summary>
     public ToastHostViewModel Toasts { get; }

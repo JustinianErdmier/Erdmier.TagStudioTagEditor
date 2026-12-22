@@ -1,0 +1,32 @@
+<ContextMenu xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:graph="using:Erdmier.TagStudioTagEditor.Presentation.ViewModels.Graph"
+             xmlns:res="using:Erdmier.TagStudioTagEditor.Presentation.Resources"
+             mc:Ignorable="d"
+             x:Class="Erdmier.TagStudioTagEditor.Presentation.Views.Graph.GraphContextMenuView"
+             x:DataType="graph:GraphContextMenuViewModel"
+             Background="{StaticResource MenuBarBrush}"
+             BorderBrush="{StaticResource ChromeBorderBrush}">
+    <Design.DataContext>
+        <graph:GraphContextMenuViewModel />
+    </Design.DataContext>
+
+    <ContextMenu.Styles>
+        <!-- Only a built-in tag greys Delete while the menu can be open. -->
+        <Style Selector="MenuItem.delete:disabled">
+            <Setter Property="ToolTip.Tip" Value="{x:Static res:Strings.BuiltInTip}" />
+        </Style>
+    </ContextMenu.Styles>
+
+    <MenuItem Header="{x:Static res:Strings.EditTag}" Command="{Binding Tags.EditTagCommand}" />
+    <MenuItem Header="{x:Static res:Strings.AddChildTag}" Command="{Binding Tags.AddChildTagCommand}" />
+    <!-- Parents are chosen in the editor. -->
+    <MenuItem Header="{x:Static res:Strings.AddParentTag}" Command="{Binding Tags.EditTagCommand}" />
+    <Separator />
+    <MenuItem Classes="delete"
+              ToolTip.ShowOnDisabled="True"
+              Header="{x:Static res:Strings.DeleteTag}"
+              Command="{Binding Tags.DeleteTagCommand}" />
+</ContextMenu>

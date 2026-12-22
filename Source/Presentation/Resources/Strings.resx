@@ -291,6 +291,12 @@
     <data name="EditFailed" xml:space="preserve">
         <value>Couldn't change the tag.</value>
     </data>
+    <data name="AddChildTag" xml:space="preserve">
+        <value>Add Child Tag</value>
+    </data>
+    <data name="AddParentTag" xml:space="preserve">
+        <value>Add Parent Tag</value>
+    </data>
     <data name="DeleteTag" xml:space="preserve">
         <value>Delete Tag</value>
     </data>

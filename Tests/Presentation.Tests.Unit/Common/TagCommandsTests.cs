@@ -279,4 +279,37 @@ public sealed class TagCommandsTests
             f.Service.IsModified.ShouldBeFalse();
             f.Shown.ShouldBe([ (ToastKind.Error, "Couldn't change the tag.") ]);
         });
+
+    [ Fact ]
+    public Task TheCanvasRequestsRunTheCommands()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            DocumentFixture f = await OpenAsync();
+
+            f.View.SelectedTagId = 1001;
+            f.View.RequestEdit();
+
+            await f.FinishAsync(f.Tags.EditTagCommand.ExecutionTask.ShouldNotBeNull());
+
+            f.View.RequestDelete();
+
+            await f.FinishAsync(f.Tags.DeleteTagCommand.ExecutionTask.ShouldNotBeNull());
+
+            await f.Dialogs.Received(1).EditTagAsync(Arg.Any<TagGraph>(), 1001, null);
+            await f.Dialogs.Received(1).ConfirmDeleteAsync("Child (P)");
+        });
+
+    [ Fact ]
+    public Task ARequestItsCommandCannotRunDoesNothing()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            DocumentFixture f = await OpenAsync();
+
+            f.View.RequestEdit();
+            f.View.SelectedTagId = 1;
+            f.View.RequestDelete();
+
+            f.Tags.EditTagCommand.ExecutionTask.ShouldBeNull();
+            f.Tags.DeleteTagCommand.ExecutionTask.ShouldBeNull();
+        });
 }
