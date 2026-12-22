@@ -23,6 +23,7 @@
 | 2026-12-09 | Milestone 4 (layout engine): aligned §4.5, §4.8, §8, §10.5, §12, D11, §14.2 (C14), §14.3 and Appendix A with the code; added figures.    |
 | 2026-12-09 | Milestone 5 (graph canvas): aligned §3.3, §4.5–§4.8, §7.3, §8.6, §9.2, §10, §12.1, §14.3 and Appendices A, B to the code.                |
 | 2026-12-09 | Milestone 6 (shell and documents): aligned §3.4, §4.5, §4.8, §6.4, §7, §9, §11.1, §12 and Appendix A with the code.                      |
+| 2026-12-22 | Milestone 7 (editing): aligned §3.4, §4, §6.4, §7, §9, §10, §11.1, §12.4 and Appendix A with the code.                                   |
 
 ## Table of Contents
 
@@ -143,10 +144,10 @@ Test projects are abbreviated: **Dom** `Domain.Tests.Unit`, **App** `Application
 | FR-7        | File menu and shortcuts                          | §7.2      | `DocumentService`, `MenuBarViewModel`        | Pre, AS-1, AS-7, AS-8             |
 | FR-8        | Toolbar                                          | §9.3      | `ToolbarViewModel`                           | Pre                               |
 | FR-9        | Canvas interaction                               | §7.3      | `GraphCanvas`, `GraphViewport`               | Pre, AS-4, AS-10                  |
-| FR-10       | Context menu                                     | §7.4      | `GraphContextMenuView`                       | Pre, AS-6                         |
-| FR-11       | Details sidebar                                  | §7.5      | `SidebarViewModel`                           | Pre, AS-4                         |
-| FR-12       | Tag editor                                       | §7.6      | `TagEditorViewModel`                         | Pre, AS-5                         |
-| FR-13       | Delete confirmation                              | §7.6      | `DialogService`                              | Pre                               |
+| FR-10       | Context menu                                     | §7.4      | `GraphContextMenuView`, `TagCommands`        | Pre, AS-6                         |
+| FR-11       | Details sidebar                                  | §7.5      | `SidebarViewModel`, `TagDetails`             | Pre, AS-4                         |
+| FR-12       | Tag editor                                       | §7.6      | `TagEditorViewModel`, `TagCommands`          | Pre, AS-5                         |
+| FR-13       | Delete confirmation                              | §7.6      | `DialogService`, `TagCommands`               | Pre                               |
 | FR-14       | Search                                           | §7.7      | `TagSearch`                                  | Dom, Pre                          |
 | FR-15       | Category lens                                    | §7.7      | `CategoryLens`                               | Dom, Pre, AS-6                    |
 | FR-16       | Toasts, legend and hint bar                      | §7.8      | `ToastHostViewModel`, `LegendViewModel`      | Pre                               |
@@ -220,7 +221,8 @@ A slice lives under `Application/Features/<Area>/<UseCase>/` and holds its messa
 | Editing   | DeleteTag        | `DeleteTagCommand(TagGraph Graph, int TagId)`                      | `ErrorOr<TagEdit>`                            |
 | Layout    | ArrangeGraph     | `ArrangeGraphQuery(LayoutRequest Request)`                         | `ErrorOr<LayoutResult>`                       |
 
-`TagEdit` holds the new `TagGraph` and the affected tag's ID. Because every edit is a command that returns a new immutable graph, undo can be added later as a stack of graphs (D4).
+Presentation's `TagCommands` (§4.5) sends the three Editing commands. `TagEdit` holds the new `TagGraph` and the affected tag's ID. Because every edit is a command that returns a
+new immutable graph, undo can be added later as a stack of graphs (D4).
 
 Search, the lens, categories, and display names are **not** slices. They are pure, linear Domain functions over a graph already in memory, and the view models call them directly on
 each keystroke or selection.
@@ -240,18 +242,22 @@ Application declares the seams in `Common/Abstractions/`; Infrastructure impleme
 Domain declares `ILayoutEngine` and implements it as `LayoutEngine`; Application registers that in its DI (§8.1). Presentation keeps its own seams in `Presentation/Common/`:
 `ILabelMeasurer` (text widths; §8.2), `IDialogService` and `IToastService`.
 
-- `IDialogService` asks the questions that need a window: `AskToDiscardAsync(canSave)` (answering a `DiscardChoice`: Save, Discard or Cancel), `PickFileToOpenAsync()` and
+- `IDialogService` asks the questions that need a window: `AskToDiscardAsync(canSave)` (answering a `DiscardChoice`: Save, Discard or Cancel), `EditTagAsync(graph, tagId,
+  parentId)` (a `TagDraft`, or null when cancelled; a null `tagId` is a new tag), `ConfirmDeleteAsync(displayName)`, `PickFileToOpenAsync()` and
   `PickFileToSaveAsync(currentFileName)` (each a `GraphLocation`, or null when the user cancelled). `DialogService` implements it over a `Func<Window>` for the main window, asked
-  each time because the window does not exist when the service is made, and over `IGraphStore.Describe()` for the file filter and default name (§9.4). Milestone 7 adds the tag
-  editor and the delete prompt.
+  each time because the window does not exist when the service is made, and over `IGraphStore.Describe()` for the file filter and default name (§9.4).
 - `IToastService` has one method, `Show(ToastKind kind, string message)`. `ToastHostViewModel` implements it (§7.8).
 - `DocumentService` is the open document (§6.4): `IsOpen`, `Graph`, `Location`, `FileName`, `IsModified` and `IsBusy`; the six File commands (`NewCommand`, `OpenCommand`,
-  `SaveCommand`, `SaveAsCommand`, `CloseCommand`, `LoadDemoCommand`); `ConfirmLeaveAsync()`, for the window's close and Exit; and `EditAsync(graph)`, which every edit will come
-  through. It takes `ISender`, `IDialogService`, `IToastService`, `GraphViewModel` and a logger.
+  `SaveCommand`, `SaveAsCommand`, `CloseCommand`, `LoadDemoCommand`); `ConfirmLeaveAsync()`, for the window's close and Exit; and `EditAsync(edit)`, which every edit comes
+  through: it hands the delegate the graph and shows the graph it gives back. It takes `ISender`, `IDialogService`, `IToastService`, `GraphViewModel` and a logger.
+- `TagCommands` holds `NewTagCommand`, `EditTagCommand`, `AddChildTagCommand` and `DeleteTagCommand`, which every button, key and menu item for them binds to or runs; all but
+  New act on the selected tag. Each is one `EditAsync`, its dialogue included. `GraphViewModel` raises `EditRequested` and `DeleteRequested` for the canvas, and `TagCommands`
+  listens, as the view model cannot depend on it.
 
 There is no `IUiDispatcher`: every `await` in `LayoutCoordinator` resumes on the UI thread (§4.8). `LayoutCoordinator`, `GraphViewModel`, `ToastHostViewModel`, `DialogService`,
-`DocumentService`, `MenuBarViewModel`, `ToolbarViewModel`, `CanvasOverlayViewModel` and `MainWindowViewModel` are singletons, and the coordinator and `DocumentService` take
-Mediator's `ISender`, so a test gives them a substitute. `ConfirmDialogViewModel` is the exception: each prompt makes its own.
+`DocumentService`, `TagCommands`, `MenuBarViewModel`, `ToolbarViewModel`, `CanvasOverlayViewModel`, `SidebarViewModel`, `GraphContextMenuViewModel` and `MainWindowViewModel` are
+singletons. The coordinator, `DocumentService` and `TagCommands` take Mediator's `ISender`, so a test gives them a substitute. `ConfirmDialogViewModel` and `TagEditorViewModel`
+are the exceptions: each dialogue makes its own.
 
 ### 4.6 Packages
 
@@ -295,10 +301,9 @@ The MVP has no settings file.
    (the graph, each tag's display name and size, its positions and its routes) as `Scene`, clears `IsArranging`, and then raises `FitRequested` if the run is to be fitted. A
    handler of any of these may open, edit or close in turn, and finds the coordinator as it will stay. `Kind` is the layout in use. `IsArranging` turns true once a layout has
    been awaited for 300 ms, counted from the first one still unfinished.
-5. **One command at a time.** `DocumentService` takes `IsBusy` before the first `await` of a File command, or of `ConfirmLeaveAsync`, and gives it back when the command ends, its
-   prompt and file picker included. The layout a command started is awaited after the gate opens, so a slow layout never blocks the menu. While `IsBusy` is set the six commands are
-   disabled and a second call does nothing. From milestone 7, editing commands are sent one at a time too: an editing command finishes after `Send` returns, so two edits made from
-   the same graph would lose one. `EditAsync` takes no gate, so an edit made while a command runs is neither blocked nor lost (§6.4).
+5. **One command at a time.** `DocumentService` takes `IsBusy` before the first `await` of a File command, an edit or `ConfirmLeaveAsync`, and gives it back when it ends, its
+   prompt, file picker or tag editor included. The layout it started is awaited after the gate opens, so a slow layout never blocks the menu or the next edit. While `IsBusy` is
+   set the File and tag commands are disabled and a second call does nothing, so two edits are never made from the same graph, and no edit lands during a load or a save.
 6. **One thread, one scene.** The coordinator is called from the UI thread alone, so it needs no lock. Opening a graph blanks the canvas: `Scene` becomes the new graph with
    no positions, and nothing is drawn until its first layout is applied. The same happens when an edit leaves a graph with no tags. A layout that fails is logged by its error
    code and leaves the scene as it was.
@@ -306,18 +311,24 @@ The MVP has no settings file.
 ```mermaid
 sequenceDiagram
     participant U as User
-    participant VM as View model
-    participant M as Mediator (thread pool)
+    participant T as TagCommands
     participant D as DocumentService
+    participant E as Tag editor
+    participant M as Mediator (thread pool)
     participant L as LayoutCoordinator
     participant C as GraphCanvas
-    U->>VM: Save Changes in the tag editor
-    VM->>M: UpdateTagCommand
-    M-->>VM: TagEdit (new TagGraph)
-    VM->>D: Replace graph, mark modified
-    D-->>C: Graph changed: redraw
-    D-->>L: Graph changed: compare layout signatures
-    L->>M: ArrangeGraphQuery (only if the signature changed)
+    U->>T: Edit Tag
+    T->>D: EditAsync (takes the gate)
+    D->>T: The graph
+    T->>E: EditTagAsync
+    U->>E: Save Changes
+    E-->>T: TagDraft
+    T->>M: UpdateTagCommand
+    M-->>T: TagEdit (new TagGraph)
+    T-->>D: The new graph
+    D->>L: Show it (through GraphViewModel), mark modified, open the gate
+    L-->>C: Graph changed: redraw
+    L->>M: ArrangeGraphQuery (only if the layout signature changed)
     M-->>L: LayoutResult
     L-->>C: Positions and routes: redraw
 ```
@@ -544,23 +555,19 @@ stateDiagram-v2
 
 New, Open and Load Demo also work from every state, after the prompt when there are unsaved changes. `DocumentService` (Presentation) owns the state: whether a graph is open
 (`IsOpen`), the graph (`Graph`), its `GraphLocation` if any (`Location`), whether it is modified (`IsModified`) and whether a command is running (`IsBusy`). It knows nothing about
-which store is in use. It holds the File commands itself, so the menu, the start message's buttons and the shortcuts share one set to enable and disable. A failure is a toast;
-cancelling a prompt or a picker changes nothing and shows none.
+which store is in use. It holds the File commands itself, so the menu, the start message's buttons and the shortcuts share one set to enable and disable, and it runs the edits. A
+failure is a toast; cancelling a prompt or a picker changes nothing and shows none.
 
-- **One command at a time.** A command takes the `IsBusy` gate before its first `await` (§4.8, item 5). While it is held all six commands are disabled, and `Ctrl+O` pressed twice,
-  or Close during a slow open, does nothing the second time, so only one picker or prompt is ever open. Closing the window, or Exit, while a command runs is refused without asking:
-  the window stays, and the user closes it again once the command has ended. A close that finds unsaved changes holds the gate while the prompt is up, so a second close from the
-  taskbar stays closed.
+- **One command at a time.** A command or an edit takes the `IsBusy` gate before its first `await` (§4.8, item 5). While it is held the File and tag commands are disabled, and
+  `Ctrl+O` pressed twice, or Close during a slow open, does nothing the second time, so only one picker, prompt or editor is ever open. Closing the window, or Exit, while a command
+  or an edit runs is refused without asking, even from the taskbar or by signing out, so what is being typed in the editor is not lost: the window stays, and the user closes it
+  again once it has ended. A close that finds unsaved changes holds the gate while the prompt is up, so a second close from the taskbar stays closed.
 - **Leaving a document.** New, Open, Close, Load Demo and the window's close ask when `IsModified`; Open asks before its picker. Discard goes on. Cancel, or closing the prompt,
   stops. Save saves first, to the current file or, for an untitled graph, by asking where, and goes on only if the save succeeded, so a cancelled picker or a failed save stops too.
-- **A save writes the graph it started with.** An edit made while the file is being written is not in it, so the document stays modified, and when the save was part of leaving, the
-  question comes round again. A successful save makes the file written the document's `Location`, and the title shows its name.
-- **An edit made while a file or the demo loads.** The user agreed to discard the graph as it was when the prompt was answered. If `Graph` has changed since, the command asks again
-  before it replaces the document, and gives up if the user cancels. When the second prompt's Save wrote the late edit into the very file being opened (compared ignoring
-  case), nothing is modified, so the command also stops without replacing the document: the file already holds what is on screen, and the copy it read is older.
+- **A save** writes the graph on screen, which cannot change while it runs. A successful save makes the file written the document's `Location`, and the title shows its name.
 - **A refused or failed open, or a failed demo load,** leaves the document, the canvas and `IsModified` as they were.
-- **`EditAsync(graph)`** shows the edited graph, keeps the view, and marks the document modified; with nothing open it opens an untitled graph that holds the edit. Nothing in the
-  app calls it until milestone 7 (§13.1), so the discard prompt is covered by tests but cannot yet be seen in use.
+- **`EditAsync(edit)`** hands the delegate the graph (`TagGraph.Empty` with nothing open). A graph that comes back is shown, keeps the view and marks the document modified; with
+  nothing open it opens an untitled graph that holds the edit. Null, or the same graph, changes nothing.
 
 ### 6.5 Planned: TagStudio Library Store (Epic 2)
 
@@ -582,8 +589,7 @@ The MVP must not build this. It is designed here so the MVP leaves room for it. 
 
 ### 7.1 Start-Up (FR-1, FR-2)
 
-The app opens with no graph. The canvas is blank but for a centred message and three buttons, **+ New Tag**, **Open…**, and **Load Demo**. Until milestone 7 has an editor for it to
-open, **+ New Tag** is left out, here and in the toolbar (§9.3), rather than shown doing nothing; the message already says "Create a tag". The message shows while nothing is open
+The app opens with no graph. The canvas is blank but for a centred message and three buttons, **+ New Tag**, **Open…**, and **Load Demo**. The message shows while nothing is open
 or the open graph has no tags, and only the message and its buttons take clicks: the rest of the overlay lets the pointer through to the canvas. The wording:
 
 | State          | Heading             | Line                                                                             |
@@ -625,7 +631,11 @@ or the open graph has no tags, and only the message and its buttons take clicks:
 
 - Zoom is clamped to 10%–300%. Tags cannot be dragged.
 - **Keeping the selection visible.** When selecting a tag would leave it under the sidebar, pan just enough to keep it 24 px clear.
-- **Double-click after a pan.** The first click may slide the view, so the second may land on empty canvas. A double-click edits the tag its first click selected.
+- **Double-click after a pan.** The first click may slide the view or open the sidebar under the pointer, so the second may land anywhere; it is therefore heard on the window.
+  A double-click edits the tag its first click selected, while that tag is still selected. With `Alt` it pans.
+- **Keys.** With the canvas focused and a tag selected, `Enter` (either one) edits it and `Delete` asks to delete it. Both act as the key goes down, so the release of the `Enter`
+  that saved the editor does not open it again.
+- **Right-click.** On a tag it selects on the press, which may slide the tag aside, and opens the menu on the release. On empty canvas it opens none and keeps the selection.
 - **Left-drag.** A left press on empty canvas becomes a pan only after moving 4 px; otherwise it is a click, which deselects.
 - **Wheel steps.** A touchpad sends fractions of a notch. A step of d notches zooms by ×1.08^d towards the screen or ×0.92^−d away from it, so one swipe does not run from 10% to
   300%. A step at a zoom limit changes nothing.
@@ -638,7 +648,9 @@ or the open graph has no tags, and only the message and its buttons take clicks:
 · lens items · separator · **Delete Tag** (disabled for built-in tags, with the tooltip "Built-in tags can't be deleted").
 
 The lens items: a category offers **Category Lens**; every tag also offers **Category Lens: {category}** for each other category it shows under, sorted by name. A tag with neither
-shows a disabled "No categories". The menu must stay inside the window.
+shows a disabled "No categories". The menu stays on the screen, though it may reach past the window's edge, and the menu key opens it for the selected tag.
+
+Milestone 7 builds Edit Tag, Add Child Tag, Add Parent Tag, a separator and Delete Tag. Add to Search, the lens items and their separator arrive in milestone 8.
 
 ### 7.5 Details Sidebar (FR-11)
 
@@ -653,6 +665,11 @@ Shown for the selected tag, top to bottom:
 6. **Edit Tag** and **Delete Tag** (disabled for built-in tags).
 7. For hidden tags: "Is Hidden: files with this tag are left out of searches unless 'Show Hidden Entries' is on."
 
+A parent's chip reads `Name (Shorthand)`, or the name alone when it has no shorthand; a child's or a category's is its display name, and the tag's own category chip adds
+"(itself)". Categories are sorted by name ignoring case, ties by ID; parents and children are in link order. Parent Tags and Child Tags read "None" when empty; Shorthand,
+Aliases and Hidden From are left out. The sidebar scrolls when it is too tall, starting at the top for each tag, keeps the pointer and the wheel from the canvas under it, lies
+below the toasts, and is not animated. Its category chips are plain labels until milestone 8 opens lenses from them.
+
 ### 7.6 Editing and Deleting (FR-12, FR-13)
 
 The tag editor is a modal dialogue titled **Create Tag** or **Edit Tag**. It works on a copy: nothing changes until it is saved. In order:
@@ -661,15 +678,26 @@ The tag editor is a modal dialogue titled **Create Tag** or **Edit Tag**. It wor
 - **Parent Tags**: the chosen parents, each with a **Disambiguate** radio and a remove button, and a search box to add more. The picker offers every tag but this one and its
   current parents, matching name, shorthand and aliases, eight at a time. One parent at most can disambiguate; clicking the chosen one clears it, and so does removing it.
 - **Category Visibility** ("Inherited from parent tags"): one eye toggle per row; shown means not in `ExclusionIds`. The rows are this tag, labelled "(this tag)", when Is Category
-  is ticked, then every category among the chosen parents and their ancestors, sorted by name ignoring case. With no rows: "No categories. This tag appears in the general
-  (uncategorised) group."
+  is ticked, then every other category among the chosen parents and their ancestors, sorted by name ignoring case, ties by ID. With no rows: "No categories. This tag appears in the
+  general (uncategorised) group."
 - **Display Name Preview**, while a disambiguating parent is set.
 - **Cancel**, and **Create Tag** or **Save Changes** (disabled while the name is blank).
+
+A chosen parent, and a match, reads `Name (Shorthand)`, or the name alone. The aliases are split on commas only when their text has been changed: one read from a file may hold
+a comma, and is otherwise kept as it was.
+
+**The window** is 400 px wide, fixed, and grows with its content up to 85% of the main window's height; past that the form scrolls above a fixed foot of buttons. When growing
+would take its bottom off the screen it moves up just far enough; nothing else moves it.
+
+**Keys.** Name has the focus when the editor opens. `Enter` saves, from a check box, radio or eye too, and `Space` presses them. Two places differ: in the parent search `Enter`
+adds the first match, if any, and never saves; on a remove button (×) reached by `Tab` it removes that parent. `Esc`, **Cancel** and closing the window discard the changes.
+
+A new tag is not selected, and the view does not move to it; an edited tag stays selected.
 
 TagStudio cannot show a brand-new tag's own row (a known bug); this app does, and `TagDraft.ExcludesItself` carries the choice until the tag has an ID.
 
 **Deleting** asks "Delete "{display name}"?" with "This removes the tag, its aliases and all its parent/child relationships. Tags that used it for disambiguation go back to their
-base name." and **Cancel** / **Delete** (destructive).
+base name." and **Cancel** / **Delete** (destructive). Neither is the default.
 
 ### 7.7 Search and the Category Lens (FR-14, FR-15)
 
@@ -694,7 +722,8 @@ which is when the lens must close:
 ### 7.8 Toasts, Legend and Hint Bar (FR-16)
 
 - **Toasts** stack top-right, at most 280 px wide, last 3 s and can be clicked away. Kinds: success, warning, error. Creating, updating and deleting tags, file actions and repairs
-  all show one; milestone 6 shows the file actions and repairs, and the tag toasts arrive with milestone 7. A toast is cut with an ellipsis after six lines, because a damaged file
+  all show one. The tag toasts are `Created tag "{name}"` and `Updated tag "{name}"` (successes) and `Deleted tag "{name}"` (a warning), by name rather than display name.
+  A toast is cut with an ellipsis after six lines, because a damaged file
   can list hundreds of repairs and would cover the window; the log still has the counts. The wording is the prototype's: New shows "New empty graph", Close "Closed", Load Demo
   "Loaded the demo graph", Open `Opened "{file}" ({n} tags)` and Save `Saved "{file}"`; repairs are one warning, "Fixed while opening: …" (§6.3), and failures are §11.1's.
   Cancelling a picker shows none.
@@ -879,7 +908,7 @@ unsaved changes.
 ### 9.2 View Composition
 
 Every public `*ViewModel` has a `*View.axaml` at the parallel path under `Views/` and vice versa (architecture-tested). `MainWindow` is the one exception, and the Avalonia `App`
-under `Core/Views/` is not a view. Planned pairs:
+under `Core/Views/` is not a view. The pairs, of which `Graph/LegendViewModel`'s arrives in milestone 8:
 
 | View model                        | Region                                                   |
 |-----------------------------------|----------------------------------------------------------|
@@ -898,7 +927,8 @@ under `Core/Views/` is not a view. Planned pairs:
 Rows and chips are plain models under `Presentation/Models/`. `GraphCanvas` (custom drawing) lives in `Presentation/Controls/`.
 
 `LayoutCoordinator`, a singleton in `Presentation/Common/`, owns the scene (§4.8). `GraphViewModel` exposes its `Scene`, `Kind` and `IsArranging`, and holds the viewport, the
-selection and the hover. `GraphView` binds them to the canvas, shows a thin progress bar along its top edge while `IsArranging`, and reports the canvas's size.
+selection and the hover. `GraphView` binds them to the canvas, shows a thin progress bar along its top edge while `IsArranging`, reports the canvas's size, and passes the
+canvas's requests to edit or delete to the view model. `GraphContextMenuView` is a `ContextMenu`, set on the canvas's `ContentControl` in `MainWindow`.
 
 ### 9.3 Toolbar (FR-8)
 
@@ -912,16 +942,16 @@ Left to right:
 6. Spacer, then **−**, the zoom percentage, **+** and **Fit**.
 7. Separator, then **+ New Tag**.
 
-Milestone 6 builds items 5 and 6: the layout buttons, whose active one is highlighted and carries the tooltip "Click again to re-run this layout"; the zoom percentage, rounded half
-away from zero, between buttons named "Zoom out" and "Zoom in" (drawn − and +); and **Fit**, with the tooltip "Fit the whole graph in view". Items 1 to 4 arrive in milestone 8 and
-item 7 in milestone 7.
+Items 5 and 6 are: the layout buttons, whose active one is highlighted and carries the tooltip "Click again to re-run this layout"; the zoom percentage, rounded half away from
+zero, between buttons named "Zoom out" and "Zoom in" (drawn − and +); and **Fit**, with the tooltip "Fit the whole graph in view". Item 7 is the primary button. Items 1 to 4
+arrive in milestone 8.
 
 ### 9.4 Dialogues
 
 File pickers use `TopLevel.StorageProvider`. The tag editor (400 px wide) and confirmations (340 px) are modal. `Esc` cancels and `Enter` runs the main button, except that a
-destructive button is never the default. Document shortcuts do nothing while a dialogue is open.
+destructive button is never the default; §7.6 gives the editor's two exceptions. Document shortcuts do nothing while a dialogue is open.
 
-As built in milestone 6:
+As built:
 
 - **The file pickers** are the Windows common dialogues over the main window, titled by the system ("Open" and "Save As"): the app sets no title and no start folder. Both filter to
   "Tag graph" (`*.json`, the store's file pattern). Save As suggests the open file's name, or `tag-graph.json` (the store's default name) for an untitled graph; adds `.json` to a
@@ -929,6 +959,9 @@ As built in milestone 6:
 - **The discard prompt** is a modal window over the main window, 340 px wide and as tall as its content, fixed in size, with no taskbar button, titled with the app's name. It shows
   the heading "Discard unsaved changes?" over three buttons: **Save**, primary and the default (`Enter`), disabled when the graph has no tags; **Discard changes**, destructive and
   never the default; and **Cancel**, which answers `Esc`. Closing the window any other way is Cancel. With Save disabled, `Enter` does nothing: it never discards.
+- **The delete prompt** is the same kind of window: the heading, cut after six lines so that a long name cannot push the buttons off, the detail of §7.6, then **Cancel** and
+  **Delete**. It has no default button and takes the focus itself, so `Enter` does nothing until `Tab` reaches a button.
+- **The tag editor** is the same kind of window, titled **Create Tag** or **Edit Tag**, sized and keyed as §7.6 says.
 
 ### 9.5 Keyboard Map
 
@@ -938,7 +971,10 @@ As built in milestone 6:
 | `Alt+F`                                                | File menu                                         |
 | `Esc`                                                  | Close the open menu, then the lens                |
 | `Delete`, `Enter` (canvas focused)                     | Delete (with confirmation), edit the selected tag |
+| Menu key (canvas focused)                              | The selected tag's context menu                   |
 | `Tab`                                                  | Menu bar → toolbar → canvas → sidebar             |
+
+A toolbar button or a chip keeps the focus after a click, as is usual in Windows, so `Delete` and `Enter` need a click on the canvas first.
 
 ### 9.6 Accessibility (NFR-8)
 
@@ -978,6 +1014,9 @@ One dark theme. Each value is a named brush in `Presentation/Styles/Colours.axam
 | Lens accent                              | `rgb(212,178,106)`                                        |
 | Primary button                           | fill `#2D6B3F`, border `#3A8A50`, text `#C0E8C8`          |
 | Destructive button                       | fill `#6A2020`, border `#8A3030`, text `#F0A0A0`          |
+| Help text                                | `#5A5A62`                                                 |
+| Chosen disambiguation radio / shown eye  | text `#A0C8F0`; the eye's fill `#2F3A4A`                  |
+| DISAMB marker in the sidebar             | `#6B9FD4`                                                 |
 | Toast, success (fill · border · text)    | `#1A3A2A` · `#2A6A3A` · `#A0F0B0`                         |
 | Toast, warning                           | `#4A3A1A` · `#7A6020` · `#F0D080`                         |
 | Toast, error                             | `#4A1A1A` · `#7A2020` · `#F0A0A0`                         |
@@ -1035,7 +1074,8 @@ The types below sit in `Presentation/Controls/`, and all but `GraphCanvas` and `
   line and arrowhead for the current zoom) for each link that has something to draw.
 - `GraphHighlight` works out from the selected and hovered tags which links stand out and which tags dim; a tag that is not in the graph counts as none.
 - `LinkPainter` and `TagPainter` draw them. `TagOutline` is the rounded-rectangle test, shared by drawing and hit testing, and `TagHitTester` finds a tag through a `SpatialGrid`
-  (the layout's, now public) of 128-unit cells over the tags' boxes. `GraphCanvasInput` turns the pointer into hover, selection, zoom and pan (§7.3).
+  (the layout's, now public) of 128-unit cells over the tags' boxes. `GraphCanvasInput` turns the pointer into hover, selection, zoom and pan, and it and the keys into
+  requests to edit or delete the selected tag (§7.3).
 
 How it draws:
 
@@ -1089,7 +1129,7 @@ open that §6.3 does not list reads as `GraphFile.ReadFailed`; and nothing a toa
 | `GraphFile.ReadFailed`                            | Error toast: `Couldn't read "{file}".`                                     |
 | `GraphFile.WriteFailed`                           | Error toast: `Couldn't save: {reason}`. The graph stays modified.          |
 | The demo graph cannot be loaded                   | Error toast: `Couldn't load the demo graph.`; logged at Error by its code  |
-| `Tag.BuiltIn`, `Tag.NotFound`, `Tag.NameRequired` | Never reachable from the UI; logged at Warning and shown as an error toast |
+| `Tag.BuiltIn`, `Tag.NotFound`, `Tag.NameRequired` | Never reachable; logged at Warning; toast: `Couldn't change the tag.`      |
 
 **Unexpected exceptions** (NFR-7) are logged at Error. `CrashHandler` then shows an error dialogue that offers to save the graph to the Recovery folder, and closes the app. It
 catches exceptions on the UI thread, in unobserved tasks and in `AppDomain.UnhandledException`; where no dialogue can be shown, it writes the recovery file without asking. The
@@ -1164,9 +1204,9 @@ changes the last digit of a sum, which these layouts amplify.
 
 ### 12.4 Acceptance Scenarios
 
-Headless where possible; milestone 9 also runs all ten in the real app. `AcceptanceTests` runs AS-1, AS-2, AS-7, AS-8 and AS-9 from milestone 6, in a shown `MainWindow` over the
-real services and a temporary folder, with only `IDialogService` substituted, and with real clicks and keys (`AcceptanceHost`). AS-1 finds two buttons until milestone 7 adds New
-Tag (§7.1), and AS-7's edit comes through `DocumentService.EditAsync` until milestone 7 has an editor to make it with.
+Headless where possible; milestone 9 also runs all ten in the real app. `AcceptanceTests` runs AS-1 to AS-5 and AS-7 to AS-9, in a shown `MainWindow` over the real services and
+a temporary folder, with only `IDialogService` substituted, and with real clicks and keys (`AcceptanceHost`). Where a scenario needs the tag editor, the substitute hands over to
+the real `DialogService`.
 
 | ID    | Scenario                                                                                                                                         |
 |-------|--------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -1310,12 +1350,21 @@ Decisions taken while writing and building the design, and what each costs if wr
 | Links are one Skia mesh, so their antialiasing differs slightly (§10.4).                                          | One commit; 15 fps on 1,000 tags.                 |
 | The app uses DirectComposition, which rules out acrylic; it uses none (§10.5).                                    | Six lines in `Program.cs`.                        |
 | **+ New Tag** waits for milestone 7, in the toolbar and on the start message (§7.1).                              | Two buttons.                                      |
-| Nothing can be edited before milestone 7, so the discard prompt cannot be seen in use (§6.4).                     | None.                                             |
+| Nothing can be edited before milestone 7, so the discard prompt cannot be seen in use.                           | None.                                             |
 | The window will not close while a file is being opened or saved (§6.4).                                           | One condition.                                    |
 | Toasts for New, Close, Load Demo, Open and Save use the prototype's wording; cancelling shows none (§7.8).        | A few strings.                                    |
 | A toast is cut after six lines (§7.8).                                                                            | One number.                                       |
 | "1 tags · 0 relationships" stays as this document words it (NFR-9).                                               | One string.                                       |
 | `DocumentService` holds the File commands itself (§4.5, §6.4).                                                    | Moving six methods.                               |
+| The main window will not close while the editor or the delete prompt is open, even by signing out (§6.4).         | One condition.                                    |
+| The context menu stays on the screen but may reach past the window's edge, as Windows menus do (§7.4).            | A custom popup.                                   |
+| The search and lens parts of the menu and sidebar wait for milestone 8 (§7.4, §7.5).                              | None.                                             |
+| Edits run one at a time with the File commands, in place of guards against an edit during a load or save (§4.8).  | Restoring one commit's code.                      |
+| `Enter` in the parent search adds the first match, and never saves (§7.6).                                        | One key handler.                                  |
+| A toolbar button or a chip keeps the focus after a click (§9.5).                                                  | One line.                                         |
+| Aliases are left as they were unless their text is touched, since one may hold a comma (§7.6).                    | One condition.                                    |
+| A new tag is not selected, and the view does not move to it (§7.6).                                               | One line.                                         |
+| The sidebar is not animated, and its buttons have no emoji (§7.5).                                                | A few lines of XAML.                              |
 
 ## Appendix B: Constants
 
