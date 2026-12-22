@@ -137,16 +137,16 @@ public Task EditAsync(Func<TagGraph, Task<TagGraph?>> edit);
 - `Graph` can no longer change while a File command runs. Remove what guarded against that: `StillAgreedAsync`, `agreed`, `editedSince` and the stale-copy check in `OpenAsync`; the
   second `LeaveAsync()` after a save; and the `ReferenceEquals(Graph, saving)` test. Keep every other behaviour.
 
-- [ ] **Step 1: Write the failing tests**, and move the existing ones to the new signature
+- [x] **Step 1: Write the failing tests**, and move the existing ones to the new signature
   - `NothingElseStartsDuringAnEdit`: while `edit` is held open, `IsBusy` is true, every command's `CanExecute` is false, and `ConfirmLeaveAsync` and a second `EditAsync` do
     nothing; all is right again after.
   - `AnEditDoesNotStartDuringACommand` (theory: the Open picker, a load, a save and the discard prompt held open): `edit` is never called.
   - `AnEditThatGivesNothingChangesNothing`: `IsOpen`, `IsModified`, the graph and the scene are as before.
   - `AnEditThatThrowsEndsTheGate`; `ASlowLayoutDoesNotBlockTheNextEdit`.
-- [ ] **Step 2: Run them.** Presentation tests. Expected: FAIL to compile.
-- [ ] **Step 3: Implement.** Delete the tests of the removed guards: `DocumentEditRaceTests` and `AnEditDuringASaveStaysUnsaved`.
-- [ ] **Step 4: Run the Presentation and architecture tests.** Expected: all pass.
-- [ ] **Step 5: Commit.** `refactor(♻️): run edits one at a time with the File commands`
+- [x] **Step 2: Run them.** Presentation tests. Expected: FAIL to compile.
+- [x] **Step 3: Implement.** Delete the tests of the removed guards: `DocumentEditRaceTests` and `AnEditDuringASaveStaysUnsaved`.
+- [x] **Step 4: Run the Presentation and architecture tests.** Expected: all pass.
+- [x] **Step 5: Commit.** `refactor(♻️): run edits one at a time with the File commands`
 
 ---
 
