@@ -47,7 +47,7 @@ public sealed class CanvasOverlayViewModelTests
             CanvasOverlayViewModel overlay = new(f.Service);
 
             await f.RunAsync(f.Service.LoadDemoCommand);
-            await f.FinishAsync(f.Service.EditAsync(TagGraph.Empty));
+            await f.ShowAsync(TagGraph.Empty);
 
             overlay.IsVisible.ShouldBeTrue();
             overlay.Heading.ShouldBe("This graph is empty");
@@ -61,7 +61,7 @@ public sealed class CanvasOverlayViewModelTests
             CanvasOverlayViewModel overlay = new(f.Service);
 
             await f.RunAsync(f.Service.NewCommand);
-            await f.FinishAsync(f.Service.EditAsync(TagGraph.From([ DocumentFixture.Alpha ], [])));
+            await f.ShowAsync(TagGraph.From([ DocumentFixture.Alpha ], []));
 
             overlay.IsVisible.ShouldBeFalse();
         });

@@ -67,7 +67,7 @@ public sealed class AcceptanceTests
             await host.SettleAsync();
 
             // Nothing in the app edits yet (milestone 7), so the edit comes through the service as an editor will send it.
-            await host.Documents.EditAsync(TagGraph.From(host.Documents.Graph.Tags.Append(new Tag { Id = 5000, Name = "Added" }), host.Documents.Graph.Links));
+            await host.Documents.EditAsync(graph => Task.FromResult<TagGraph?>(TagGraph.From(graph.Tags.Append(new Tag { Id = 5000, Name = "Added" }), graph.Links)));
             await host.SettleAsync();
 
             host.Documents.IsModified.ShouldBeTrue();

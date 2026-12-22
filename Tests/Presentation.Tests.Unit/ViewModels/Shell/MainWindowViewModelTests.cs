@@ -32,7 +32,7 @@ public sealed class MainWindowViewModelTests
 
             if (state.EndsWith("modified", StringComparison.Ordinal))
             {
-                await f.FinishAsync(f.Service.EditAsync(TagGraph.From([ DocumentFixture.Alpha, DocumentFixture.Beta ], [])));
+                await f.ShowAsync(TagGraph.From([ DocumentFixture.Alpha, DocumentFixture.Beta ], []));
             }
 
             viewModel.Title.ShouldBe(expected);

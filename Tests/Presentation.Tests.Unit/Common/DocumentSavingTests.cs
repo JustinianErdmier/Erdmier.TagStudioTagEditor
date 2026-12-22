@@ -6,7 +6,6 @@ public sealed class DocumentSavingTests
 {
     private static readonly Tag Alpha = DocumentFixture.Alpha;
     private static readonly Tag Beta = DocumentFixture.Beta;
-    private static readonly Tag Gamma = new() { Id = 1002, Name = "Gamma" };
 
     private static readonly GraphLocation Somewhere = DocumentFixture.Somewhere;
     private static readonly GraphLocation Elsewhere = DocumentFixture.Elsewhere;
@@ -21,7 +20,7 @@ public sealed class DocumentSavingTests
             f.OpenResult = new OpenedGraph(new GraphDocument(TagGraph.From([ Alpha ], []), LayoutKind.Hierarchical, preserved), []);
 
             await f.RunAsync(f.Service.OpenCommand);
-            await f.FinishAsync(f.Service.EditAsync(TagGraph.From([ Alpha, Beta ], [])));
+            await f.ShowAsync(TagGraph.From([ Alpha, Beta ], []));
 
             f.Shown.Clear();
 
@@ -99,30 +98,6 @@ public sealed class DocumentSavingTests
         });
 
     [ Fact ]
-    public Task AnEditDuringASaveStaysUnsaved()
-        => HeadlessSession.RunAsync(async () =>
-        {
-            DocumentFixture f = await DocumentFixture.UntitledModifiedAsync();
-
-            f.SaveGate = new TaskCompletionSource<ErrorOr<Success>>();
-
-            Task saving = f.Service.SaveCommand.ExecuteAsync(null);
-
-            f.Saves.Count.ShouldBe(1);
-            saving.IsCompleted.ShouldBeFalse();
-
-            _ = f.Service.EditAsync(TagGraph.From([ Alpha, Beta, Gamma ], []));
-
-            f.SaveGate.SetResult(Result.Success);
-
-            await f.FinishAsync(saving);
-
-            f.Service.Location.ShouldBe(Elsewhere);
-            f.Service.IsModified.ShouldBeTrue();
-            f.Service.Graph.Tags.Count.ShouldBe(3);
-        });
-
-    [ Fact ]
     public Task SavingAsChangesTheFileName()
         => HeadlessSession.RunAsync(async () =>
         {
@@ -163,7 +138,7 @@ public sealed class DocumentSavingTests
 
             await f.RunAsync(f.Service.OpenCommand);
             await f.RunAsync(f.Service.CloseCommand);
-            await f.FinishAsync(f.Service.EditAsync(TagGraph.From([ Alpha, Beta ], [])));
+            await f.ShowAsync(TagGraph.From([ Alpha, Beta ], []));
             await f.RunAsync(f.Service.SaveCommand);
 
             f.Saves.ShouldHaveSingleItem().Document.Preserved.ShouldBeNull();

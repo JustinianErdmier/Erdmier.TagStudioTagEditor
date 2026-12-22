@@ -153,7 +153,7 @@ public sealed class DocumentFixture
         DocumentFixture fixture = await CreateAsync();
 
         await fixture.RunAsync(fixture.Service.LoadDemoCommand);
-        await fixture.FinishAsync(fixture.Service.EditAsync(TagGraph.From([ Alpha, Beta ], [])));
+        await fixture.ShowAsync(TagGraph.From([ Alpha, Beta ], []));
 
         fixture.Shown.Clear();
 
@@ -167,13 +167,18 @@ public sealed class DocumentFixture
         DocumentFixture fixture = await CreateAsync();
 
         await fixture.RunAsync(fixture.Service.OpenCommand);
-        await fixture.FinishAsync(fixture.Service.EditAsync(TagGraph.From([ Alpha ], [])));
+        await fixture.ShowAsync(TagGraph.From([ Alpha ], []));
 
         fixture.Shown.Clear();
         fixture.Opened.Clear();
 
         return fixture;
     }
+
+    /// <summary>Makes an edit that gives back a ready-made graph, and finishes the layout it waits for.</summary>
+    /// <param name="graph">The graph after the edit.</param>
+    /// <returns>A task that ends then.</returns>
+    public Task ShowAsync(TagGraph graph) => FinishAsync(Service.EditAsync(_ => Task.FromResult<TagGraph?>(graph)));
 
     /// <summary>Runs a command to its end, finishing the layouts it waits for.</summary>
     /// <param name="command">The command.</param>

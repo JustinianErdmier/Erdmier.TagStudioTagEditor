@@ -1,8 +1,8 @@
 namespace Erdmier.TagStudioTagEditor.Presentation.Common;
 
 /// <summary>
-/// The open document (SDD §6.4): whether a graph is open, where it is stored, and whether it has unsaved changes. It runs the File menu's commands, one at a time, and puts every
-/// failure in a toast. It belongs to the UI thread.
+/// The open document (SDD §6.4): whether a graph is open, where it is stored, and whether it has unsaved changes. It runs the File menu's commands and the edits, one at a time,
+/// and puts every failed command in a toast. It belongs to the UI thread.
 /// </summary>
 /// <param name="sender">Sends the open, save and demo requests.</param>
 /// <param name="dialogs">Asks the user the questions that need a window.</param>
@@ -23,7 +23,7 @@ public sealed partial class DocumentService(ISender sender, IDialogService dialo
     [ ObservableProperty ]
     public partial bool IsModified { get; private set; }
 
-    /// <summary>Gets whether a command is running, its prompt and file picker included. No other command, and no <see cref="ConfirmLeaveAsync" />, starts until it ends.</summary>
+    /// <summary>Gets whether a command or an edit is running, with its prompt, file picker or editor. No command, edit or <see cref="ConfirmLeaveAsync" /> starts until it ends.</summary>
     [ ObservableProperty ]
     [ NotifyCanExecuteChangedFor(nameof(NewCommand)) ]
     [ NotifyCanExecuteChangedFor(nameof(OpenCommand)) ]
@@ -47,20 +47,32 @@ public sealed partial class DocumentService(ISender sender, IDialogService dialo
     /// <summary>Gets the name of the file in <see cref="Location" />, or <c>null</c> when the graph is untitled.</summary>
     public string? FileName => Location is { } location ? Path.GetFileName(location.Path) : null;
 
-    /// <summary>Shows an edited graph and marks it modified. With nothing open it opens an untitled graph that holds the edit. Every change to the graph comes through here.</summary>
-    /// <param name="graph">The graph after the edit.</param>
+    /// <summary>
+    /// Runs an edit: hands it <see cref="Graph" />, shows the graph it gives back and marks it modified. With nothing open it opens an untitled graph that holds the edit. Every change to the
+    /// graph comes through here. Does nothing while <see cref="IsBusy" />.
+    /// </summary>
+    /// <param name="edit">
+    /// Given the graph, or <see cref="TagGraph.Empty" /> with nothing open, gives the graph after the edit. <c>null</c>, or the graph it was given, changes nothing. It may hold an editor
+    /// open for as long as the user takes.
+    /// </param>
     /// <returns>A task that ends when the layout is applied, dropped or not needed.</returns>
-    public Task EditAsync(TagGraph graph)
-    {
-        Task layout = IsOpen ? view.EditAsync(graph) : view.OpenAsync(new GraphDocument(graph, null));
+    public Task EditAsync(Func<TagGraph, Task<TagGraph?>> edit)
+        => ExclusiveAsync(async () =>
+        {
+            if (await edit(Graph) is not { } graph || ReferenceEquals(graph, Graph))
+            {
+                return Task.CompletedTask;
+            }
 
-        Change(graph, Location, _preserved, isOpen: true, isModified: true);
+            Task layout = IsOpen ? view.EditAsync(graph) : view.OpenAsync(new GraphDocument(graph, null));
 
-        return layout;
-    }
+            Change(graph, Location, _preserved, isOpen: true, isModified: true);
+
+            return layout;
+        });
 
     /// <summary>Asks about unsaved changes, if there are any, as the window's close button and Exit must.</summary>
-    /// <returns><c>true</c> when the app may go on, <c>false</c> when the user cancelled, a save failed or a command is running.</returns>
+    /// <returns><c>true</c> when the app may go on, <c>false</c> when the user cancelled, a save failed or a command or an edit is running.</returns>
     public async Task<bool> ConfirmLeaveAsync()
     {
         if (IsBusy)
@@ -105,9 +117,6 @@ public sealed partial class DocumentService(ISender sender, IDialogService dialo
                 return Task.CompletedTask;
             }
 
-            // An edit made while the picker or the load is running is not part of what the user agreed to discard.
-            TagGraph agreed = Graph;
-
             if (await dialogs.PickFileToOpenAsync() is not { } picked)
             {
                 return Task.CompletedTask;
@@ -120,19 +129,6 @@ public sealed partial class DocumentService(ISender sender, IDialogService dialo
             {
                 toasts.Show(ToastKind.Error, DocumentText.OpenFailed(opened.FirstError, name));
 
-                return Task.CompletedTask;
-            }
-
-            bool editedSince = !ReferenceEquals(Graph, agreed);
-
-            if (!await StillAgreedAsync(agreed))
-            {
-                return Task.CompletedTask;
-            }
-
-            // The late edit was saved into the very file being opened, so the copy just read is stale and the file already holds what is on screen.
-            if (editedSince && !IsModified && Location is { } current && string.Equals(current.Path, picked.Path, StringComparison.OrdinalIgnoreCase))
-            {
                 return Task.CompletedTask;
             }
 
@@ -190,8 +186,6 @@ public sealed partial class DocumentService(ISender sender, IDialogService dialo
                 return Task.CompletedTask;
             }
 
-            TagGraph agreed = Graph;
-
             ErrorOr<GraphDocument> loaded = await sender.Send(new LoadDemoGraphQuery());
 
             if (loaded.IsError)
@@ -199,11 +193,6 @@ public sealed partial class DocumentService(ISender sender, IDialogService dialo
                 logger.LogError("Loading the demo graph failed with {ErrorCode}", loaded.FirstError.Code);
                 toasts.Show(ToastKind.Error, Strings.DemoFailed);
 
-                return Task.CompletedTask;
-            }
-
-            if (!await StillAgreedAsync(agreed))
-            {
                 return Task.CompletedTask;
             }
 
@@ -220,8 +209,8 @@ public sealed partial class DocumentService(ISender sender, IDialogService dialo
 
     private bool CanClose() => !IsBusy && IsOpen;
 
-    // Runs one command to the point where the document has changed. The layout it started is awaited after the gate opens, so a slow layout never blocks the menu but its exceptions still
-    // surface. The gate is taken before the first await, and given back even if the command throws.
+    // Runs one command or edit to the point where the document has changed. The layout it started is awaited after the gate opens, so a slow layout never blocks the menu but its
+    // exceptions still surface. The gate is taken before the first await, and given back even if the command or the edit throws.
     private async Task ExclusiveAsync(Func<Task<Task>> command)
     {
         if (IsBusy)
@@ -245,8 +234,7 @@ public sealed partial class DocumentService(ISender sender, IDialogService dialo
         await layout;
     }
 
-    // Asks when there are unsaved changes. Saving here is part of the command already running, so it does not take the gate again. An edit made during the save leaves the graph modified, so the
-    // question comes round again; a save that succeeds with nothing edited ends it.
+    // Asks when there are unsaved changes. Saving here is part of the command already running, so it does not take the gate again.
     private async Task<bool> LeaveAsync()
     {
         if (!IsModified)
@@ -259,17 +247,13 @@ public sealed partial class DocumentService(ISender sender, IDialogService dialo
         return await dialogs.AskToDiscardAsync(canSave) switch
         {
             DiscardChoice.Discard => true,
-            DiscardChoice.Save    => canSave && await SaveCoreAsync(askWhere: false) && await LeaveAsync(),
+            DiscardChoice.Save    => canSave && await SaveCoreAsync(askWhere: false),
             _                     => false
         };
     }
 
-    // Asks again if the graph was edited since the user last decided about it, so a late edit is never replaced unasked.
-    private async Task<bool> StillAgreedAsync(TagGraph agreed) => ReferenceEquals(Graph, agreed) || await LeaveAsync();
-
     private async Task<bool> SaveCoreAsync(bool askWhere)
     {
-        TagGraph saving = Graph;
         GraphLocation? target = Location;
 
         if (askWhere || target is null)
@@ -282,7 +266,7 @@ public sealed partial class DocumentService(ISender sender, IDialogService dialo
             }
         }
 
-        ErrorOr<Success> saved = await sender.Send(new SaveGraphCommand(new GraphDocument(saving, view.Kind, _preserved), target));
+        ErrorOr<Success> saved = await sender.Send(new SaveGraphCommand(new GraphDocument(Graph, view.Kind, _preserved), target));
 
         if (saved.IsError)
         {
@@ -291,12 +275,8 @@ public sealed partial class DocumentService(ISender sender, IDialogService dialo
             return false;
         }
 
-        // An edit made while the file was written is not in it, so the graph stays modified.
         Location = target;
-        if (ReferenceEquals(Graph, saving))
-        {
-            IsModified = false;
-        }
+        IsModified = false;
 
         toasts.Show(ToastKind.Success, string.Format(CultureInfo.CurrentCulture, Strings.ToastSaved, FileName));
 

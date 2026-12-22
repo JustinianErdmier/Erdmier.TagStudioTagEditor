@@ -140,7 +140,7 @@ public sealed class DocumentServiceTests
 
             TagGraph edited = TagGraph.From([ Alpha, Beta ], []);
 
-            await f.FinishAsync(f.Service.EditAsync(edited));
+            await f.ShowAsync(edited);
 
             f.Service.IsModified.ShouldBeTrue();
             f.Service.Graph.ShouldBeSameAs(edited);
@@ -154,13 +154,31 @@ public sealed class DocumentServiceTests
             DocumentFixture f = await DocumentFixture.CreateAsync();
             TagGraph edited = TagGraph.From([ Alpha ], []);
 
-            await f.FinishAsync(f.Service.EditAsync(edited));
+            await f.ShowAsync(edited);
 
             f.Service.IsOpen.ShouldBeTrue();
             f.Service.IsModified.ShouldBeTrue();
             f.Service.Location.ShouldBeNull();
             f.Service.Graph.ShouldBeSameAs(edited);
             f.View.Scene.ShouldNotBeNull().Graph.ShouldBeSameAs(edited);
+        });
+
+    [ Fact ]
+    public Task OpeningTheOpenFileAgainUnmodifiedShowsTheNewCopy()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            DocumentFixture f = await DocumentFixture.CreateAsync();
+
+            await f.RunAsync(f.Service.OpenCommand);
+
+            TagGraph fresh = TagGraph.From([ Alpha, Beta ], []);
+
+            f.OpenResult = new OpenedGraph(new GraphDocument(fresh, LayoutKind.Circular), []);
+
+            await f.RunAsync(f.Service.OpenCommand);
+
+            f.Service.Graph.ShouldBeSameAs(fresh);
+            f.Service.Location.ShouldBe(Somewhere);
         });
 
     [ Fact ]
@@ -235,7 +253,7 @@ public sealed class DocumentServiceTests
         {
             DocumentFixture f = await DocumentFixture.UntitledModifiedAsync();
 
-            await f.FinishAsync(f.Service.EditAsync(TagGraph.Empty));
+            await f.ShowAsync(TagGraph.Empty);
 
             f.Answer = DiscardChoice.Cancel;
 

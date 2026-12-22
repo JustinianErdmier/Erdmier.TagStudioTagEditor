@@ -65,7 +65,7 @@ public sealed class DocumentGateTests
             f.Service.CloseCommand.CanExecute(null).ShouldBeTrue();
             f.Service.SaveCommand.CanExecute(null).ShouldBeFalse();
 
-            await f.FinishAsync(f.Service.EditAsync(TagGraph.From([ Alpha ], [])));
+            await f.ShowAsync(TagGraph.From([ Alpha ], []));
 
             f.Service.SaveCommand.CanExecute(null).ShouldBeTrue();
             f.Service.SaveAsCommand.CanExecute(null).ShouldBeTrue();
@@ -180,10 +180,197 @@ public sealed class DocumentGateTests
                 f.Command(name).CanExecuteChanged += (_, _) => raised[ captured ]++;
             }
 
-            await f.FinishAsync(f.Service.EditAsync(TagGraph.From([ Alpha ], [])));
+            await f.ShowAsync(TagGraph.From([ Alpha ], []));
 
             raised.ShouldAllBe(entry => entry.Value > 0);
             f.Command("Save").CanExecute(null).ShouldBeTrue();
             f.Command("Close").CanExecute(null).ShouldBeTrue();
+        });
+
+    [ Fact ]
+    public Task NothingElseStartsDuringAnEdit()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            DocumentFixture f = await DocumentFixture.FileModifiedAsync();
+
+            TaskCompletionSource<TagGraph?> editor = new();
+            TagGraph before = f.Service.Graph;
+            TagGraph? given = null;
+            int secondCalls = 0;
+
+            Task editing = f.Service.EditAsync(graph =>
+            {
+                given = graph;
+
+                return editor.Task;
+            });
+
+            given.ShouldBeSameAs(before);
+            editing.IsCompleted.ShouldBeFalse();
+            f.Service.IsBusy.ShouldBeTrue();
+            f.AllCommands.ShouldAllBe(command => !command.CanExecute(null));
+
+            Task<bool> leaving = f.Service.ConfirmLeaveAsync();
+
+            leaving.IsCompleted.ShouldBeTrue();
+            (await leaving).ShouldBeFalse();
+            f.Asked.ShouldBeEmpty();
+
+            Task second = f.Service.EditAsync(_ =>
+            {
+                secondCalls++;
+
+                return Task.FromResult<TagGraph?>(null);
+            });
+
+            second.IsCompleted.ShouldBeTrue();
+            secondCalls.ShouldBe(0);
+
+            editor.SetResult(TagGraph.From([ Alpha ], []));
+
+            await f.FinishAsync(editing);
+
+            f.Service.IsBusy.ShouldBeFalse();
+            f.AllCommands.ShouldAllBe(command => command.CanExecute(null));
+        });
+
+    [ Theory ]
+    [ InlineData("openPicker") ]
+    [ InlineData("load") ]
+    [ InlineData("demo") ]
+    [ InlineData("save") ]
+    [ InlineData("prompt") ]
+    public Task AnEditDoesNotStartDuringACommand(string during)
+        => HeadlessSession.RunAsync(async () =>
+        {
+            DocumentFixture f = await (during is "save" or "prompt" ? DocumentFixture.FileModifiedAsync() : DocumentFixture.CreateAsync());
+
+            Task running;
+            Action release;
+
+            switch (during)
+            {
+                case "openPicker":
+                    f.OpenGate = new TaskCompletionSource<GraphLocation?>();
+                    running = f.Service.OpenCommand.ExecuteAsync(null);
+                    release = () => f.OpenGate.SetResult(null);
+                    break;
+                case "load":
+                    f.LoadGate = new TaskCompletionSource<ErrorOr<OpenedGraph>>();
+                    running = f.Service.OpenCommand.ExecuteAsync(null);
+                    release = () => f.LoadGate.SetResult(f.OpenResult);
+                    break;
+                case "demo":
+                    f.DemoGate = new TaskCompletionSource<ErrorOr<GraphDocument>>();
+                    running = f.Service.LoadDemoCommand.ExecuteAsync(null);
+                    release = () => f.DemoGate.SetResult(f.DemoResult);
+                    break;
+                case "save":
+                    f.SaveGate = new TaskCompletionSource<ErrorOr<Success>>();
+                    running = f.Service.SaveCommand.ExecuteAsync(null);
+                    release = () => f.SaveGate.SetResult(Result.Success);
+                    break;
+                default:
+                    f.AskGate = new TaskCompletionSource<DiscardChoice>();
+                    running = f.Service.NewCommand.ExecuteAsync(null);
+                    release = () => f.AskGate.SetResult(DiscardChoice.Cancel);
+                    break;
+            }
+
+            running.IsCompleted.ShouldBeFalse();
+
+            int calls = 0;
+
+            Task editing = f.Service.EditAsync(_ =>
+            {
+                calls++;
+
+                return Task.FromResult<TagGraph?>(null);
+            });
+
+            editing.IsCompleted.ShouldBeTrue();
+            calls.ShouldBe(0);
+
+            release();
+
+            await f.FinishAsync(running);
+        });
+
+    [ Theory ]
+    [ InlineData(false) ]
+    [ InlineData(true) ]
+    public Task AnEditThatGivesNothingChangesNothing(bool sameInstance)
+        => HeadlessSession.RunAsync(async () =>
+        {
+            DocumentFixture f = await DocumentFixture.CreateAsync();
+
+            Task Edit() => f.Service.EditAsync(graph => Task.FromResult<TagGraph?>(sameInstance ? graph : null));
+
+            await f.FinishAsync(Edit());
+
+            f.Service.IsOpen.ShouldBeFalse();
+            f.Service.IsModified.ShouldBeFalse();
+            f.Service.Graph.ShouldBeSameAs(TagGraph.Empty);
+            f.View.Scene.ShouldBeNull();
+
+            await f.RunAsync(f.Service.OpenCommand);
+
+            TagGraph before = f.Service.Graph;
+            GraphScene? scene = f.View.Scene;
+            int layouts = f.Harness.Runs.Count;
+
+            await f.FinishAsync(Edit());
+
+            f.Service.IsOpen.ShouldBeTrue();
+            f.Service.IsModified.ShouldBeFalse();
+            f.Service.Graph.ShouldBeSameAs(before);
+            f.View.Scene.ShouldBeSameAs(scene);
+            f.Harness.Runs.Count.ShouldBe(layouts);
+        });
+
+    [ Fact ]
+    public Task AnEditThatThrowsEndsTheGate()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            DocumentFixture f = await DocumentFixture.FileModifiedAsync();
+
+            TagGraph graph = f.Service.Graph;
+
+            await Should.ThrowAsync<InvalidOperationException>(() => f.Service.EditAsync(_ => throw new InvalidOperationException("The editor broke.")));
+
+            f.Service.IsBusy.ShouldBeFalse();
+            f.Service.Graph.ShouldBeSameAs(graph);
+            f.AllCommands.ShouldAllBe(command => command.CanExecute(null));
+        });
+
+    [ Fact ]
+    public Task ASlowLayoutDoesNotBlockTheNextEdit()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            DocumentFixture f = await DocumentFixture.CreateAsync();
+
+            TagGraph first = TagGraph.From([ Alpha ], []);
+            TagGraph second = TagGraph.From([ Alpha, DocumentFixture.Beta ], []);
+
+            Task slow = f.Service.EditAsync(_ => Task.FromResult<TagGraph?>(first));
+
+            f.Harness.Runs.ShouldHaveSingleItem().Completion.Task.IsCompleted.ShouldBeFalse();
+            slow.IsCompleted.ShouldBeFalse();
+            f.Service.IsBusy.ShouldBeFalse();
+
+            TagGraph? given = null;
+
+            Task next = f.Service.EditAsync(graph =>
+            {
+                given = graph;
+
+                return Task.FromResult<TagGraph?>(second);
+            });
+
+            given.ShouldBeSameAs(first);
+            f.Service.Graph.ShouldBeSameAs(second);
+
+            await f.FinishAsync(next);
+            await f.FinishAsync(slow);
         });
 }
