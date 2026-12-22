@@ -121,7 +121,6 @@ internal sealed class GraphCanvasInput
             _canvas.Focus();
             _canvas.RequestEdit();
         }
-
     }
 
     // The keys act on the way down: the release of the Enter that saved the editor reaches the canvas.

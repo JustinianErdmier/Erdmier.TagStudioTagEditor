@@ -1,6 +1,5 @@
 using System.ComponentModel;
 
-
 namespace Erdmier.TagStudioTagEditor.Presentation.Common;
 
 /// <summary>

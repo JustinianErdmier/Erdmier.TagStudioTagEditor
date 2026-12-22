@@ -1,6 +1,5 @@
 using System.ComponentModel;
 
-
 namespace Erdmier.TagStudioTagEditor.Presentation.ViewModels.Sidebar;
 
 /// <summary>The details of the selected tag (SDD §7.5). It belongs to the UI thread.</summary>
