@@ -121,7 +121,7 @@
                 <StackPanel Spacing="4">
                     <TextBlock Classes="label" Text="{x:Static res:Strings.LabelParents}" />
                     <TextBlock Classes="none" IsVisible="{Binding !Parents.Count}" Text="{x:Static res:Strings.None}" />
-                    <ItemsControl ItemsSource="{Binding Parents}">
+                    <ItemsControl ItemsSource="{Binding Parents}" IsVisible="{Binding !!Parents.Count}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <StackPanel Spacing="3" />
@@ -143,7 +143,7 @@
                                                FontSize="9"
                                                FontWeight="Bold"
                                                LetterSpacing="0.5"
-                                               Foreground="{StaticResource SearchMatchBorderBrush}"
+                                               Foreground="{StaticResource DisambiguationBadgeBrush}"
                                                IsVisible="{Binding IsDisambiguating}"
                                                ToolTip.Tip="{x:Static res:Strings.DisambTip}"
                                                Text="{x:Static res:Strings.BadgeDisamb}" />
@@ -156,7 +156,7 @@
                 <StackPanel Spacing="4">
                     <TextBlock Classes="label" Text="{x:Static res:Strings.LabelShowsUnder}" />
                     <TextBlock Classes="none" IsVisible="{Binding !ShownUnder.Count}" Text="{x:Static res:Strings.NoCategoryGroup}" />
-                    <ItemsControl ItemsSource="{Binding ShownUnder}">
+                    <ItemsControl ItemsSource="{Binding ShownUnder}" IsVisible="{Binding !!ShownUnder.Count}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <WrapPanel ItemSpacing="4" LineSpacing="4" />
@@ -206,7 +206,7 @@
                 <StackPanel Spacing="4">
                     <TextBlock Classes="label" Text="{x:Static res:Strings.LabelChildren}" />
                     <TextBlock Classes="none" IsVisible="{Binding !Children.Count}" Text="{x:Static res:Strings.None}" />
-                    <ItemsControl ItemsSource="{Binding Children}">
+                    <ItemsControl ItemsSource="{Binding Children}" IsVisible="{Binding !!Children.Count}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <StackPanel Spacing="3" />
@@ -236,7 +236,9 @@
                             Command="{Binding #Sidebar.((sidebar:SidebarViewModel)DataContext).Tags.DeleteTagCommand}" />
                 </StackPanel>
 
-                <TextBlock Classes="help" IsVisible="{Binding IsHidden}" Text="{x:Static res:Strings.HiddenNote}" />
+                <Border Background="{StaticResource ControlFillBrush}" CornerRadius="3" Padding="8,6" IsVisible="{Binding IsHidden}">
+                    <TextBlock Classes="help" Foreground="{StaticResource TextSecondaryBrush}" Text="{x:Static res:Strings.HiddenNote}" />
+                </Border>
             </StackPanel>
         </ScrollViewer>
     </Border>

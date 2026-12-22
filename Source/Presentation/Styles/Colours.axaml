@@ -30,6 +30,9 @@
     <SolidColorBrush x:Key="DisambiguationTextBrush" Color="#A0C8F0" />
     <SolidColorBrush x:Key="EyeShownFillBrush" Color="#2F3A4A" />
 
+    <!-- The sidebar's DISAMB marker -->
+    <SolidColorBrush x:Key="DisambiguationBadgeBrush" Color="#6B9FD4" />
+
     <!-- Tags -->
     <SolidColorBrush x:Key="TagFillBrush" Color="#2C2C32" />
     <SolidColorBrush x:Key="TagBorderBrush" Color="#55555E" />

@@ -52,6 +52,63 @@ public sealed class SidebarViewTests
 
     private static double RightEdge(Window window, Control control) => control.TranslatePoint(new Point(control.Bounds.Width, 0), window)!.Value.X;
 
+    private static string?[] Words(Window window) => Shown<TextBlock>(window).Select(text => text.Text).ToArray();
+
+    [ Fact ]
+    public Task EveryPartOfATagIsShownInOrder()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            Tag[] tags =
+            [
+                new Tag { Id = 1000, Name = "Animals", IsCategory = true },
+                new Tag { Id = 1001, Name = "Plants", IsCategory = true },
+                new Tag { Id = 1002, Name = "Mammal", Shorthand = "M" },
+                new Tag { Id = 1003, Name = "Cat", IsCategory = true, IsHidden = true, Shorthand = "C", Aliases = [ "Feline", "Moggy" ], DisambiguationId = 1002, ExclusionIds = [ 1001 ] },
+                new Tag { Id = 1004, Name = "Tabby" }
+            ];
+            TagGraph graph = TagGraph.From(tags, [ new TagLink(1003, 1002), new TagLink(1003, 1001), new TagLink(1002, 1000), new TagLink(1004, 1003) ]);
+
+            (DocumentFixture _, MainWindow window) = await ShowAsync(graph, 1003);
+
+            Words(window).ShouldBe(
+            [
+                "Cat (M)", Strings.BadgeCategory, "Base name: Cat",
+                Strings.LabelShorthand, "C",
+                Strings.LabelAliases, "Feline", "Moggy",
+                Strings.LabelParents, "Mammal (M)", Strings.BadgeDisamb, "Plants",
+                Strings.LabelShowsUnder, "◆ Animals", "◆ Cat (M) (itself)",
+                Strings.LabelHiddenFrom, "Plants",
+                Strings.VisibilityNote,
+                Strings.LabelChildren, "Tabby",
+                Strings.EditTag, Strings.DeleteTag,
+                Strings.HiddenNote
+            ]);
+
+            ShellProbe.Close(window);
+        });
+
+    [ Fact ]
+    public Task ABareBuiltInTagShowsOnlyWhatItHas()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            (DocumentFixture _, MainWindow window) = await ShowAsync(Family(), 1);
+
+            Words(window).ShouldBe(
+            [
+                "Favorite", Strings.BadgeBuiltIn,
+                Strings.LabelParents, Strings.None,
+                Strings.LabelShowsUnder, Strings.NoCategoryGroup,
+                Strings.VisibilityNote,
+                Strings.LabelChildren, Strings.None,
+                Strings.EditTag, Strings.DeleteTag
+            ]);
+
+            // An empty list left in view would add its panel's spacing a second time.
+            Shown<ItemsControl>(window).ShouldBeEmpty();
+
+            ShellProbe.Close(window);
+        });
+
     [ Fact ]
     public Task ClickingAChipSelectsItsTag()
         => HeadlessSession.RunAsync(async () =>
