@@ -155,57 +155,113 @@ public sealed class DialogServiceTests
             owner.Close();
         });
 
-    // Bottom of a window, or of a control in it, in screen pixels.
-    private static double BottomOnScreen(Window window, Control control)
-        => window.Position.Y + control.TranslatePoint(new Point(0, control.Bounds.Height), window)!.Value.Y * window.DesktopScaling;
+    // Opens the editor over an owner at the screen's top left, for a tag with no parents and thirty to add.
+    private static Window OpenGrowable(int ownerHeight, out Window owner, out TagEditorViewModel viewModel, out PixelRect working, out Task<TagDraft?> editing)
+    {
+        owner = new Window { Width = 800, Height = ownerHeight };
+        owner.Show();
+        owner.Position = new PixelPoint(0, 0);
+
+        TagGraph graph = TagGraph.From([ new Tag { Id = 999, Name = "Child" }, .. Enumerable.Range(1000, 30).Select(id => new Tag { Id = id, Name = $"Parent {id}" }) ], []);
+        Window dialog = OpenEditor(owner, graph, 999, out editing);
+
+        viewModel = dialog.Content.ShouldBeOfType<TagEditorViewModel>();
+        working = dialog.Screens.ScreenFromWindow(dialog).ShouldNotBeNull().WorkingArea;
+
+        return dialog;
+    }
+
+    private static void AddParents(TagEditorViewModel viewModel, params IEnumerable<int> ids)
+    {
+        foreach (int id in ids)
+        {
+            viewModel.AddParentCommand.Execute(id);
+            HeadlessFrames.Settle();
+        }
+    }
+
+    private static double BottomOf(Window window) => window.Position.Y + window.ClientSize.Height * window.DesktopScaling;
+
+    private static void CloseEditor(Window dialog, Window owner, Task<TagDraft?> editing)
+    {
+        dialog.Close();
+        Dispatcher.UIThread.RunJobs();
+
+        editing.IsCompleted.ShouldBeTrue();
+
+        owner.Close();
+    }
 
     [ Fact ]
-    public Task TheGrowingEditorStaysWithinItsOwner()
+    public Task GrowingPastTheScreensBottomMovesTheEditorUpJustEnough()
         => HeadlessSession.RunAsync(() =>
         {
-            Window owner = new() { Width = 800, Height = 1000 };
-
-            owner.Show();
-
-            TagGraph graph = TagGraph.From([ new Tag { Id = 999, Name = "Child" }, .. Enumerable.Range(1000, 30).Select(id => new Tag { Id = id, Name = $"Parent {id}" }) ], []);
-            Window dialog = OpenEditor(owner, graph, 999, out Task<TagDraft?> editing);
-            TagEditorViewModel viewModel = dialog.Content.ShouldBeOfType<TagEditorViewModel>();
-            double ownerBottom = owner.Position.Y + owner.ClientSize.Height * owner.DesktopScaling;
-            PixelPoint opened = dialog.Position;
+            Window dialog = OpenGrowable(1000, out Window owner, out TagEditorViewModel viewModel, out PixelRect working, out Task<TagDraft?> editing);
             double openedHeight = dialog.ClientSize.Height;
+            PixelPoint low = new(dialog.Position.X + 20, working.Bottom - (int) Math.Ceiling(openedHeight * dialog.DesktopScaling) - 5);
 
-            // Dragged up: there is room to grow, so it stays where it was put.
-            PixelPoint dragged = new(opened.X + 20, owner.Position.Y + 10);
+            dialog.Position = low;
+            AddParents(viewModel, 1000);
+
+            dialog.ClientSize.Height.ShouldBeGreaterThan(openedHeight + 5);
+            dialog.Position.X.ShouldBe(low.X);
+            dialog.Position.Y.ShouldBeLessThan(low.Y);
+            dialog.Position.Y.ShouldBeGreaterThanOrEqualTo(working.Y);
+            BottomOf(dialog).ShouldBeLessThanOrEqualTo(working.Bottom);
+            BottomOf(dialog).ShouldBe(working.Bottom, 1);
+
+            CloseEditor(dialog, owner, editing);
+        });
+
+    [ Fact ]
+    public Task AnEditorStillOnTheScreenIsNotMoved()
+        => HeadlessSession.RunAsync(() =>
+        {
+            Window dialog = OpenGrowable(800, out Window owner, out TagEditorViewModel viewModel, out PixelRect working, out Task<TagDraft?> editing);
+            double openedHeight = dialog.ClientSize.Height;
+            PixelPoint dragged = new(dialog.Position.X + 20, 300);
 
             dialog.Position = dragged;
-            viewModel.AddParentCommand.Execute(1000);
-            HeadlessFrames.Settle();
+            AddParents(viewModel, 1000, 1001);
 
+            // Below its owner's bottom, but on the screen.
             dialog.ClientSize.Height.ShouldBeGreaterThan(openedHeight);
+            BottomOf(dialog).ShouldBeGreaterThan(owner.ClientSize.Height);
+            BottomOf(dialog).ShouldBeLessThan(working.Bottom);
             dialog.Position.ShouldBe(dragged);
 
-            dialog.Position = opened;
+            double grownHeight = dialog.ClientSize.Height;
 
-            foreach (int id in Enumerable.Range(1001, 29))
-            {
-                viewModel.AddParentCommand.Execute(id);
-                HeadlessFrames.Settle();
-            }
+            viewModel.RemoveParentCommand.Execute(1001);
+            HeadlessFrames.Settle();
 
-            dialog.ClientSize.Height.ShouldBe(850, 1);
-            dialog.Position.X.ShouldBe(opened.X);
-            dialog.Position.Y.ShouldBeGreaterThanOrEqualTo(owner.Position.Y);
-            BottomOnScreen(dialog, DialogProbe.ButtonLabelled(dialog, Strings.SaveChanges)).ShouldBeLessThanOrEqualTo(ownerBottom);
+            dialog.ClientSize.Height.ShouldBeLessThan(grownHeight);
+            dialog.Position.ShouldBe(dragged);
 
-            // Only as far up as it has to go.
-            (dialog.Position.Y + dialog.ClientSize.Height * dialog.DesktopScaling).ShouldBe(ownerBottom, 1);
+            CloseEditor(dialog, owner, editing);
+        });
 
-            dialog.Close();
-            Dispatcher.UIThread.RunJobs();
+    [ Fact ]
+    public Task ShrinkingNeverMovesTheEditor()
+        => HeadlessSession.RunAsync(() =>
+        {
+            Window dialog = OpenGrowable(1000, out Window owner, out TagEditorViewModel viewModel, out PixelRect working, out Task<TagDraft?> editing);
 
-            editing.IsCompleted.ShouldBeTrue();
+            AddParents(viewModel, 1000, 1001);
 
-            owner.Close();
+            double grownHeight = dialog.ClientSize.Height;
+
+            // Dragged until its foot is off the screen.
+            PixelPoint dragged = new(dialog.Position.X, working.Bottom - 100);
+
+            dialog.Position = dragged;
+            viewModel.RemoveParentCommand.Execute(1001);
+            HeadlessFrames.Settle();
+
+            dialog.ClientSize.Height.ShouldBeLessThan(grownHeight);
+            dialog.Position.ShouldBe(dragged);
+
+            CloseEditor(dialog, owner, editing);
         });
 
     [ Fact ]

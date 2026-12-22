@@ -38,7 +38,7 @@ public sealed class DialogService(Func<Window> owner, IGraphStore store) : IDial
         // As tall as the form, up to a limit; past it the form scrolls and its buttons stay in view.
         dialog.MaxHeight = over.ClientSize.Height * 0.85;
         viewModel.CloseRequested += (_, _) => dialog.Close();
-        dialog.Opened += (_, _) => KeepBottomWithin(dialog, over);
+        dialog.Opened += (_, _) => KeepBottomOnScreen(dialog);
 
         await dialog.ShowDialog(over);
 
@@ -86,24 +86,22 @@ public sealed class DialogService(Func<Window> owner, IGraphStore store) : IDial
         return ToLocation(file);
     }
 
-    // The dialogue opens centred and grows downwards, so each time its height changes it moves up by whatever would take its bottom past its owner's, or the screen's working area if that
-    // ends higher. It never goes above its owner's top. Positions are in physical pixels and sizes in units.
-    private static void KeepBottomWithin(Window dialog, Window owner)
+    // The dialogue opens centred and grows downwards, so when growing would take its bottom past the working area of the screen it is on, it moves up just far enough, and never above that
+    // area's top. Nothing else moves it, as the user may have put it where it is. Positions are in physical pixels and sizes in units.
+    private static void KeepBottomOnScreen(Window dialog)
     {
         // The title bar and borders, which the client size leaves out.
         double frame = dialog.FrameSize is { } size ? size.Height - dialog.ClientSize.Height : 0;
 
         dialog.SizeChanged += (_, change) =>
         {
-            double bottom = owner.Position.Y + (owner.FrameSize ?? owner.ClientSize).Height * owner.DesktopScaling;
-
-            if (dialog.Screens.ScreenFromWindow(owner) is { } screen)
+            if (change.NewSize.Height <= change.PreviousSize.Height || dialog.Screens.ScreenFromWindow(dialog) is not { } screen)
             {
-                bottom = Math.Min(bottom, screen.WorkingArea.Bottom);
+                return;
             }
 
-            double past = dialog.Position.Y + (change.NewSize.Height + frame) * dialog.DesktopScaling - bottom;
-            int    top = Math.Max(owner.Position.Y, dialog.Position.Y - (int) Math.Ceiling(past));
+            double past = dialog.Position.Y + (change.NewSize.Height + frame) * dialog.DesktopScaling - screen.WorkingArea.Bottom;
+            int    top = Math.Max(screen.WorkingArea.Y, dialog.Position.Y - (int) Math.Ceiling(past));
 
             if (past > 0 && top < dialog.Position.Y)
             {
