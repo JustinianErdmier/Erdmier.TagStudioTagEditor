@@ -364,19 +364,19 @@ public const double SidebarWidth = 270;                          // on GraphView
 **Files:**
 - Modify: `Tests/Presentation.Tests.Unit/Views/Shell/AcceptanceTests.cs` and `AcceptanceHost.cs`, `Docs/Specs/1-tagstudio-tag-editor-master-design.md`
 
-- [ ] **Step 1: Write the acceptance tests**, as `AcceptanceTests` has them, with real clicks and keys. They should pass at once; a failure is a defect to fix.
+- [x] **Step 1: Write the acceptance tests**, as `AcceptanceTests` has them, with real clicks and keys. They should pass at once; a failure is a defect to fix.
   - `As1StartUp`: now three buttons.
   - `As3EditsMoveWhatTheyShould`: an added alias moves no tag; Is Hidden moves none; a rename runs the layout and keeps the zoom.
   - `As4SelectingNearTheRightEdge`: the tag ends clear of the sidebar; double-clicking it opens the editor.
   - `As5Disambiguation`: in the real editor, over the demo: a second parent replaces the first, and the preview reads `Name (Shorthand)`.
   - `As7UnsavedChanges`: its edit is now made in the editor.
-- [ ] **Step 2: Try the app**, with the demo and files in the scratchpad only: create, edit, add a child, delete; the menu near each edge of the window; the sidebar at 960 × 600;
+- [x] **Step 2: Try the app**, with the demo and files in the scratchpad only: create, edit, add a child, delete; the menu near each edge of the window; the sidebar at 960 × 600;
   the editor with many parents; the keys; and at last the discard prompt, with closing. Compare it with the prototype. If computer use cannot reach the app, drive it with UI
   Automation (`System.Windows.Automation`), Win32 messages and `PrintWindow`, and say what went untried.
-- [ ] **Step 3: Amend the SDD:** a *Revision History* row; §3.4's component names; §4.4 and §4.5 (`TagCommands`, `IDialogService`, the singletons); §4.8 item 5 and the diagram, and
+- [x] **Step 3: Amend the SDD:** a *Revision History* row; §3.4's component names; §4.4 and §4.5 (`TagCommands`, `IDialogService`, the singletons); §4.8 item 5 and the diagram, and
   §6.4 (edits take the gate; an edit during a load or save is gone); §7.1, §7.4, §7.5 and §9.3 (what arrives in which milestone); §7.6 and §9.4 (the editor's keys and window);
   §7.8; §9.2; §12.4; Appendix A (the rulings below). Wrap at 180 characters and check with PowerShell.
-- [ ] **Step 4: Commit** the tests, then the SDD: `test(✅): cover the editing scenarios` and `docs(📝): align the SDD with editing`.
+- [x] **Step 4: Commit** the tests, then the SDD: `test(✅): cover the editing scenarios` and `docs(📝): align the SDD with editing`.
 
 ## After Task 6 (controller)
 

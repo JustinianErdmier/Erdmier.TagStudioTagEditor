@@ -41,6 +41,7 @@ The owner was shown R1 to R3 before saying to continue.
 - **Task 2** (`c811783`, fixed in `095e36a`): the tag editor. Review: `Enter` undid a choice just made, and names lost underscores; the fix made `Enter` remove a second parent.
 - **Task 4** (`46c301e`): the sidebar. In review.
 - **Task 5** (`aa8059d`): double-clicks, keys and the context menu. In review.
+- **Task 6** (`777c4cd` tests, `383a110` SDD): AS-1, 3, 4, 5 and 7 run end to end; the real app was tried. In review.
 
 ## Outstanding
 
