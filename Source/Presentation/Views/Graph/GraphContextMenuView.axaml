@@ -14,8 +14,8 @@
     </Design.DataContext>
 
     <ContextMenu.Styles>
-        <!-- Only a built-in tag greys Delete while the menu can be open. -->
-        <Style Selector="MenuItem.delete:disabled">
+        <!-- As in the sidebar, the tip is for a built-in tag only: Delete is also grey while the app is busy. -->
+        <Style Selector="MenuItem.builtin">
             <Setter Property="ToolTip.Tip" Value="{x:Static res:Strings.BuiltInTip}" />
         </Style>
     </ContextMenu.Styles>
@@ -25,7 +25,7 @@
     <!-- Parents are chosen in the editor. -->
     <MenuItem Header="{x:Static res:Strings.AddParentTag}" Command="{Binding Tags.EditTagCommand}" />
     <Separator />
-    <MenuItem Classes="delete"
+    <MenuItem Classes.builtin="{Binding Tags.IsBuiltInSelected}"
               ToolTip.ShowOnDisabled="True"
               Header="{x:Static res:Strings.DeleteTag}"
               Command="{Binding Tags.DeleteTagCommand}" />

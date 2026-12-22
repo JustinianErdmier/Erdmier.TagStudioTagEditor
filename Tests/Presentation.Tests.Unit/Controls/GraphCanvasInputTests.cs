@@ -644,6 +644,7 @@ public sealed class GraphCanvasInputTests
 
             Window editor = shell.Window.OwnedWindows.ShouldHaveSingleItem();
 
+            editor.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.None);
             DialogProbe.Press(editor, PhysicalKey.Enter);
             await shell.Fixture.FinishAsync(shell.Fixture.Tags.EditTagCommand.ExecutionTask!);
             HeadlessFrames.Settle();

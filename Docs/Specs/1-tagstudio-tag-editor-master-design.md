@@ -635,7 +635,9 @@ or the open graph has no tags, and only the message and its buttons take clicks:
   A double-click edits the tag its first click selected, while that tag is still selected. With `Alt` it pans.
 - **Keys.** With the canvas focused and a tag selected, `Enter` (either one) edits it and `Delete` asks to delete it. Both act as the key goes down, so the release of the `Enter`
   that saved the editor does not open it again.
-- **Right-click.** On a tag it selects on the press, which may slide the tag aside, and opens the menu on the release. On empty canvas it opens none and keeps the selection.
+- **Held `Enter`.** In every window of the app, a held `Enter` acts once: its repeats do nothing until the key comes up, or the app loses the activation. Other keys repeat as usual.
+- **Right-click.** On a tag it selects on the press, which may slide the tag aside, and opens the menu on the release, also while the menu is open for another tag. On empty canvas
+  it opens none and keeps the selection. A touch held on a tag does the same as a right-click.
 - **Left-drag.** A left press on empty canvas becomes a pan only after moving 4 px; otherwise it is a click, which deselects.
 - **Wheel steps.** A touchpad sends fractions of a notch. A step of d notches zooms by ×1.08^d towards the screen or ×0.92^−d away from it, so one swipe does not run from 10% to
   300%. A step at a zoom limit changes nothing.
@@ -648,7 +650,8 @@ or the open graph has no tags, and only the message and its buttons take clicks:
 · lens items · separator · **Delete Tag** (disabled for built-in tags, with the tooltip "Built-in tags can't be deleted").
 
 The lens items: a category offers **Category Lens**; every tag also offers **Category Lens: {category}** for each other category it shows under, sorted by name. A tag with neither
-shows a disabled "No categories". The menu stays on the screen, though it may reach past the window's edge, and the menu key opens it for the selected tag.
+shows a disabled "No categories". The menu stays on the screen, though it may reach past the window's edge. The menu key and `Shift+F10` open it for the selected tag, at the bottom
+left of the tag's box, kept within the part of the canvas the sidebar does not cover.
 
 Milestone 7 builds Edit Tag, Add Child Tag, Add Parent Tag, a separator and Delete Tag. Add to Search, the lens items and their separator arrive in milestone 8.
 
@@ -691,6 +694,9 @@ would take its bottom off the screen it moves up just far enough; nothing else m
 
 **Keys.** Name has the focus when the editor opens. `Enter` saves, from a check box, radio or eye too, and `Space` presses them. Two places differ: in the parent search `Enter`
 adds the first match, if any, and never saves; on a remove button (×) reached by `Tab` it removes that parent. `Esc`, **Cancel** and closing the window discard the changes.
+
+**The parent search in a scrolling form.** Typing or adding a match keeps the whole search box in view and brings its suggestions into view, as many as fit. Nothing else scrolls
+the form for the search, and a form that does not scroll does not move.
 
 A new tag is not selected, and the view does not move to it; an edited tag stays selected.
 
@@ -971,7 +977,7 @@ As built:
 | `Alt+F`                                                | File menu                                         |
 | `Esc`                                                  | Close the open menu, then the lens                |
 | `Delete`, `Enter` (canvas focused)                     | Delete (with confirmation), edit the selected tag |
-| Menu key (canvas focused)                              | The selected tag's context menu                   |
+| Menu key, `Shift+F10` (canvas focused)                 | The selected tag's context menu                   |
 | `Tab`                                                  | Menu bar → toolbar → canvas → sidebar             |
 
 A toolbar button or a chip keeps the focus after a click, as is usual in Windows, so `Delete` and `Enter` need a click on the canvas first.

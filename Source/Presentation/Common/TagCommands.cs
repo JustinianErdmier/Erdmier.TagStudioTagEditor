@@ -53,6 +53,9 @@ public sealed partial class TagCommands : ObservableObject
         }
     }
 
+    /// <summary>Gets whether the selected tag is built in, which is why it cannot be deleted.</summary>
+    public bool IsBuiltInSelected => _view.SelectedTagId is <= Tag.HighestBuiltInId;
+
     // Concurrent executions are allowed, and IsBusy guards instead, so that the layout an edit waits for does not disable the next one.
     [ RelayCommand(AllowConcurrentExecutions = true, CanExecute = nameof(CanStart)) ]
     private Task NewTagAsync() => _documents.EditAsync(graph => CreateAsync(graph, parentId: null));
@@ -132,6 +135,7 @@ public sealed partial class TagCommands : ObservableObject
         if (change.PropertyName == nameof(GraphViewModel.SelectedTagId))
         {
             NotifySelectionCommands();
+            OnPropertyChanged(nameof(IsBuiltInSelected));
         }
     }
 

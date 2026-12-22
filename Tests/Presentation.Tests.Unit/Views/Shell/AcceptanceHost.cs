@@ -124,8 +124,11 @@ internal sealed class AcceptanceHost : IDisposable
             Select(id);
         }
 
-        // The key is let go over the dialogue, not here.
         Window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        HeadlessFrames.Settle();
+
+        // The key comes up once the dialogue is open.
+        Window.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.None);
         HeadlessFrames.Settle();
     }
 

@@ -200,4 +200,154 @@ public sealed class GraphContextMenuViewTests
 
             return Task.CompletedTask;
         });
+
+    // Where a tag's box has its bottom left corner, in the window.
+    private static Point BottomLeftOf(CanvasShell shell, int id)
+    {
+        NodeSize size = shell.Fixture.View.Scene!.Sizes[id];
+
+        return shell.CentreOf(id) + new Point(-size.Width / 2, size.Height / 2);
+    }
+
+    private static void PressMenuKey(CanvasShell shell)
+    {
+        shell.Canvas.Focus();
+        shell.Press(PhysicalKey.ContextMenu);
+    }
+
+    private static void ShouldOpenAt(CanvasShell shell, Point expected)
+    {
+        Menu(shell.Window).IsOpen.ShouldBeTrue();
+
+        Point at = RectOf(shell.Window, Menu(shell.Window)).TopLeft;
+
+        at.X.ShouldBe(expected.X, tolerance: 4);
+        at.Y.ShouldBe(expected.Y, tolerance: 4);
+    }
+
+    [ Fact ]
+    public Task TheMenuKeyOpensTheMenuByTheTag()
+        => Run(shell =>
+        {
+            shell.PutTag(CanvasShell.Child, OnTheCanvas);
+            shell.Fixture.View.SelectedTagId = CanvasShell.Child;
+            PressMenuKey(shell);
+
+            ShouldOpenAt(shell, BottomLeftOf(shell, CanvasShell.Child));
+
+            // The mouse still opens it at the pointer.
+            shell.Press(PhysicalKey.Escape);
+
+            Point onTheTag = shell.CentreOf(CanvasShell.Child) + new Point(10, 0);
+
+            shell.Click(onTheTag, MouseButton.Right);
+
+            ShouldOpenAt(shell, onTheTag);
+
+            return Task.CompletedTask;
+        });
+
+    // The point is the window's; the menu's corner is kept on the part of the canvas the sidebar does not cover.
+    [ Theory ]
+    [ InlineData(1260, 300) ]
+    [ InlineData(-500, -500) ]
+    [ InlineData(300, 2000) ]
+    public Task TheMenuKeyKeepsTheMenuOnTheCanvasInView(double x, double y)
+        => Run(shell =>
+        {
+            shell.Fixture.View.SelectedTagId = CanvasShell.Child;
+            HeadlessFrames.Settle();
+            shell.PutTag(CanvasShell.Child, new Point(x, y));
+            PressMenuKey(shell);
+
+            Rect  canvas = RectOf(shell.Window, shell.Canvas);
+            Point corner = BottomLeftOf(shell, CanvasShell.Child);
+            Point expected = new(Math.Clamp(corner.X, canvas.Left, canvas.Right - GraphViewModel.SidebarWidth), Math.Clamp(corner.Y, canvas.Top, canvas.Bottom));
+
+            Menu(shell.Window).IsOpen.ShouldBeTrue();
+
+            Rect menu = RectOf(shell.Window, Menu(shell.Window));
+
+            menu.Left.ShouldBe(expected.X, tolerance: 4);
+
+            // At the bottom of the window the menu opens upwards from the point.
+            (Math.Abs(menu.Top - expected.Y) <= 4 || Math.Abs(menu.Bottom - expected.Y) <= 4).ShouldBeTrue($"the menu at {menu} should be at {expected}");
+
+            return Task.CompletedTask;
+        });
+
+    // A touch held down raises the request while the press is still on.
+    [ Theory ]
+    [ InlineData(true) ]
+    [ InlineData(false) ]
+    public Task AHeldPressOpensTheMenuOnlyOnATag(bool onATag)
+        => Run(shell =>
+        {
+            // A right press on a tag first, which must not be what is remembered.
+            Open(shell, CanvasShell.Child);
+            shell.Press(PhysicalKey.Escape);
+
+            PointerPressedEventArgs? press = null;
+
+            shell.Canvas.AddHandler(InputElement.PointerPressedEvent, (_, e) => press = e, handledEventsToo: true);
+            shell.Window.MouseDown(onATag ? OnTheCanvas : Empty, MouseButton.Left);
+            HeadlessFrames.Settle();
+            shell.Canvas.RaiseEvent(new ContextRequestedEventArgs(press!));
+            HeadlessFrames.Settle();
+
+            Menu(shell.Window).IsOpen.ShouldBe(onATag);
+
+            return Task.CompletedTask;
+        });
+
+    [ Fact ]
+    public Task TheBuiltInTipShowsOnlyForABuiltInTag()
+        => Run(async shell =>
+        {
+            Open(shell, CanvasShell.Child);
+
+            shell.Fixture.DemoGate = new TaskCompletionSource<ErrorOr<GraphDocument>>();
+
+            Task loading = shell.Fixture.Service.LoadDemoCommand.ExecuteAsync(null);
+
+            HeadlessFrames.Settle();
+
+            MenuItem delete = Item(shell.Window, Strings.DeleteTag);
+
+            delete.IsEffectivelyEnabled.ShouldBeFalse();
+            ToolTip.GetTip(delete).ShouldBeNull();
+
+            shell.Fixture.DemoGate.SetResult(shell.Fixture.DemoResult);
+            await shell.Fixture.FinishAsync(loading);
+        });
+
+    [ Fact ]
+    public Task TheCanvasHasTheFocusAfterEscapeClosesTheMenu()
+        => Run(shell =>
+        {
+            Open(shell, CanvasShell.Child);
+            shell.Press(PhysicalKey.Escape);
+
+            shell.Canvas.IsFocused.ShouldBeTrue();
+
+            return Task.CompletedTask;
+        });
+
+    [ Fact ]
+    public Task ARightClickOnAnotherTagMovesTheMenuThere()
+        => Run(shell =>
+        {
+            Open(shell, CanvasShell.Child);
+
+            // The built-in tag lies far from the other two, which overlap.
+            Point other = new(700, 450);
+
+            shell.PutTag(CanvasShell.BuiltIn, other);
+            shell.Click(other, MouseButton.Right);
+
+            shell.Fixture.View.SelectedTagId.ShouldBe(CanvasShell.BuiltIn);
+            ShouldOpenAt(shell, other);
+
+            return Task.CompletedTask;
+        });
 }

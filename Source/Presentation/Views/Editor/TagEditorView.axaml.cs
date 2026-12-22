@@ -35,6 +35,28 @@ public sealed partial class TagEditorView : UserControl
         }
     }
 
+    // Typing, and adding a match, which empties the box, both change the text. The form may scroll, with the box at its bottom edge and the suggestions below it, out of sight: they
+    // are brought in, as many as fit, and then the box, which stays in view whatever its suggestions need. A form that does not scroll has nothing to move.
+    private void OnParentSearchChanged(object? sender, TextChangedEventArgs e)
+    {
+        // Not the binding's first value: the form opens at its top.
+        if (!ParentSearchBox.IsFocused)
+        {
+            return;
+        }
+
+        AfterTheCommand(() =>
+        {
+            if (Suggestions.IsVisible)
+            {
+                Suggestions.BringIntoView();
+                FormScroller.UpdateLayout();
+            }
+
+            ParentSearchBox.BringIntoView();
+        });
+    }
+
     // Enter on a check box, radio or eye saves, where it would otherwise undo the choice just made; so does Enter on a remove button that only holds the focus because a click or a removal
     // left it there, with no ring to say so. It is handled even when nothing can be saved; Space still presses.
     private void OnSaveKeyDown(object? sender, KeyEventArgs e)

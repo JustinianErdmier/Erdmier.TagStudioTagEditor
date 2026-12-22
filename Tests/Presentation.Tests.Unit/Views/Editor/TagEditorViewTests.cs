@@ -512,4 +512,72 @@ public sealed class TagEditorViewTests
 
             window.Close();
         });
+
+    private static Rect WithinScroller(ScrollViewer scroller, Control control)
+        => new(control.TranslatePoint(default, scroller)!.Value, control.Bounds.Size);
+
+    private static void ShouldBeInView(ScrollViewer scroller, Control control)
+    {
+        Rect rect = WithinScroller(scroller, control);
+
+        rect.Top.ShouldBeGreaterThanOrEqualTo(-0.5);
+        rect.Bottom.ShouldBeLessThanOrEqualTo(scroller.Viewport.Height + 0.5);
+    }
+
+    private static void TypeAndSettle(Window window, string text)
+    {
+        window.KeyTextInput(text);
+        HeadlessFrames.Settle();
+        HeadlessFrames.Settle();
+    }
+
+    [ Fact ]
+    public Task AScrollingFormKeepsTheParentSearchAndItsSuggestionsInView()
+        => HeadlessSession.RunAsync(() =>
+        {
+            Tag[]              tags = Enumerable.Range(1000, 20).Select(id => new Tag { Id = id, Name = $"Parent {id}" }).ToArray();
+            TagEditorViewModel viewModel = new(TagGraph.From(tags, []), tagId: null, parentId: null);
+            TagEditorView      view = new() { DataContext = viewModel };
+            Window             window = new() { Width = 400, SizeToContent = SizeToContent.Height, MaxHeight = 400, Content = view };
+
+            window.Show();
+            HeadlessFrames.Settle();
+
+            TextBox      search = view.FindControl<TextBox>("ParentSearchBox")!;
+            ScrollViewer scroller = search.FindAncestorOfType<ScrollViewer>()!;
+
+            search.Focus();
+            HeadlessFrames.Settle();
+
+            for (int added = 0; added < 10; added++)
+            {
+                TypeAndSettle(window, "Parent");
+                window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+                window.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+                HeadlessFrames.Settle();
+                HeadlessFrames.Settle();
+
+                ShouldBeInView(scroller, search);
+            }
+
+            viewModel.Parents.Count.ShouldBe(10);
+
+            // The box at the bottom edge, as it is after scrolling no further than it takes to see it.
+            scroller.Offset = new Vector(0, scroller.Offset.Y + WithinScroller(scroller, search).Bottom - scroller.Viewport.Height);
+            HeadlessFrames.Settle();
+
+            TypeAndSettle(window, "Parent");
+
+            ShouldBeInView(scroller, search);
+            ShouldBeInView(scroller, view.GetVisualDescendants().OfType<Button>().First(button => button.Classes.Contains("match")));
+
+            // Ticking a box leaves the form where it is.
+            scroller.Offset = default;
+            HeadlessFrames.Settle();
+            viewModel.IsHidden = true;
+            HeadlessFrames.Settle();
+
+            scroller.Offset.ShouldBe(default);
+            window.Close();
+        });
 }

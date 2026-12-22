@@ -103,7 +103,7 @@
 
     <!-- A grid rather than a dock panel, so that Tab reaches the form before the buttons under it. -->
     <Grid RowDefinitions="*,Auto">
-        <ScrollViewer Grid.Row="0">
+        <ScrollViewer x:Name="FormScroller" Grid.Row="0">
             <StackPanel Margin="16" Spacing="14">
                 <StackPanel Spacing="4">
                     <TextBlock Classes="label" Text="{x:Static res:Strings.LabelName}" />
@@ -179,8 +179,9 @@
                              Text="{Binding ParentSearch}"
                              PlaceholderText="{x:Static res:Strings.ParentHint}"
                              AutomationProperties.Name="{x:Static res:Strings.ParentHint}"
-                             KeyDown="OnParentSearchKeyDown" />
-                    <Border Classes="row" IsVisible="{Binding IsSearching}">
+                             KeyDown="OnParentSearchKeyDown"
+                             TextChanged="OnParentSearchChanged" />
+                    <Border x:Name="Suggestions" Classes="row" IsVisible="{Binding IsSearching}">
                         <ScrollViewer MaxHeight="120">
                             <StackPanel>
                                 <ItemsControl ItemsSource="{Binding ParentMatches}">
