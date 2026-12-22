@@ -23,6 +23,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IDialogService>(provider => new DialogService(MainWindowOfTheDesktop, provider.GetRequiredService<IGraphStore>()));
 
         services.AddSingleton<DocumentService>();
+        services.AddSingleton<TagCommands>();
 
         services.AddSingleton<MenuBarViewModel>();
         services.AddSingleton<ToolbarViewModel>();

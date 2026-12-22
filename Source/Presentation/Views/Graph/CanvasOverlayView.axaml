@@ -42,6 +42,9 @@
                        Foreground="{StaticResource TextMutedBrush}"
                        Text="{Binding Line}" />
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8">
+                <Button Classes="start primary"
+                        Content="{x:Static res:Strings.NewTagButton}"
+                        Command="{Binding Tags.NewTagCommand}" />
                 <Button Classes="start"
                         Content="{x:Static res:Strings.OpenButton}"
                         Command="{Binding Documents.OpenCommand}" />

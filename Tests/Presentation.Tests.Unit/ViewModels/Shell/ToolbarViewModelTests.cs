@@ -10,7 +10,7 @@ public sealed class ToolbarViewModelTests
 
         await f.RunAsync(f.Service.LoadDemoCommand);
 
-        return (f, new ToolbarViewModel(f.View));
+        return (f, new ToolbarViewModel(f.View, f.Tags));
     }
 
     [ Theory ]
@@ -50,7 +50,7 @@ public sealed class ToolbarViewModelTests
         => HeadlessSession.RunAsync(async () =>
         {
             DocumentFixture f = await DocumentFixture.CreateAsync();
-            ToolbarViewModel toolbar = new(f.View);
+            ToolbarViewModel toolbar = new(f.View, f.Tags);
             List<string?> changed = [];
 
             toolbar.PropertyChanged += (_, change) => changed.Add(change.PropertyName);
@@ -67,7 +67,7 @@ public sealed class ToolbarViewModelTests
         => HeadlessSession.RunAsync(async () =>
         {
             DocumentFixture f = await DocumentFixture.CreateAsync();
-            ToolbarViewModel toolbar = new(f.View);
+            ToolbarViewModel toolbar = new(f.View, f.Tags);
 
             f.OpenResult = new OpenedGraph(new GraphDocument(TagGraph.From([ Alpha ], []), LayoutKind.Circular), []);
 
@@ -84,7 +84,7 @@ public sealed class ToolbarViewModelTests
         => HeadlessSession.RunAsync(async () =>
         {
             DocumentFixture f = await DocumentFixture.CreateAsync();
-            ToolbarViewModel toolbar = new(f.View);
+            ToolbarViewModel toolbar = new(f.View, f.Tags);
 
             Task loading = f.Service.LoadDemoCommand.ExecuteAsync(null);
 
@@ -116,7 +116,7 @@ public sealed class ToolbarViewModelTests
         => HeadlessSession.RunAsync(async () =>
         {
             DocumentFixture f = await DocumentFixture.CreateAsync();
-            ToolbarViewModel toolbar = new(f.View);
+            ToolbarViewModel toolbar = new(f.View, f.Tags);
 
             f.View.Viewport = new GraphViewport(0.5, 0, 0);
 
@@ -138,7 +138,7 @@ public sealed class ToolbarViewModelTests
         => HeadlessSession.RunAsync(async () =>
         {
             DocumentFixture f = await DocumentFixture.CreateAsync();
-            ToolbarViewModel toolbar = new(f.View);
+            ToolbarViewModel toolbar = new(f.View, f.Tags);
 
             toolbar.ZoomInCommand.Execute(null);
 
@@ -161,7 +161,7 @@ public sealed class ToolbarViewModelTests
         => HeadlessSession.RunAsync(async () =>
         {
             DocumentFixture f = await DocumentFixture.CreateAsync();
-            ToolbarViewModel toolbar = new(f.View);
+            ToolbarViewModel toolbar = new(f.View, f.Tags);
             List<string?> changed = [];
 
             toolbar.PropertyChanged += (_, change) => changed.Add(change.PropertyName);

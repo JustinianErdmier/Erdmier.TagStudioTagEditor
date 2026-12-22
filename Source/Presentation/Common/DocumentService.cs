@@ -23,7 +23,9 @@ public sealed partial class DocumentService(ISender sender, IDialogService dialo
     [ ObservableProperty ]
     public partial bool IsModified { get; private set; }
 
-    /// <summary>Gets whether a command or an edit is running, with its prompt, file picker or editor. No command, edit or <see cref="ConfirmLeaveAsync" /> starts until it ends.</summary>
+    /// <summary>
+    /// Gets whether a command or an edit is running, with its prompt, file picker or editor. No command, edit or <see cref="ConfirmLeaveAsync" /> starts until it ends.
+    /// </summary>
     [ ObservableProperty ]
     [ NotifyCanExecuteChangedFor(nameof(NewCommand)) ]
     [ NotifyCanExecuteChangedFor(nameof(OpenCommand)) ]
@@ -48,12 +50,12 @@ public sealed partial class DocumentService(ISender sender, IDialogService dialo
     public string? FileName => Location is { } location ? Path.GetFileName(location.Path) : null;
 
     /// <summary>
-    /// Runs an edit: hands it <see cref="Graph" />, shows the graph it gives back and marks it modified. With nothing open it opens an untitled graph that holds the edit. Every change to the
-    /// graph comes through here. Does nothing while <see cref="IsBusy" />.
+    /// Runs an edit: hands it <see cref="Graph" />, shows the graph it gives back and marks it modified. With nothing open it opens an untitled graph that holds the edit. Every
+    /// change to the graph comes through here. Does nothing while <see cref="IsBusy" />.
     /// </summary>
     /// <param name="edit">
-    /// Given the graph, or <see cref="TagGraph.Empty" /> with nothing open, gives the graph after the edit. <c>null</c>, or the graph it was given, changes nothing. It may hold an editor
-    /// open for as long as the user takes.
+    /// Given the graph, or <see cref="TagGraph.Empty" /> with nothing open, gives the graph after the edit. <c>null</c>, or the graph it was given, changes nothing. It may hold an
+    /// editor open for as long as the user takes.
     /// </param>
     /// <returns>A task that ends when the layout is applied, dropped or not needed.</returns>
     public Task EditAsync(Func<TagGraph, Task<TagGraph?>> edit)

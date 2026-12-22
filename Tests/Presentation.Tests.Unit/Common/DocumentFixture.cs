@@ -3,6 +3,11 @@ using CommunityToolkit.Mvvm.Input;
 using Erdmier.TagStudioTagEditor.Application.Features.Documents.LoadDemoGraph;
 using Erdmier.TagStudioTagEditor.Application.Features.Documents.OpenGraph;
 using Erdmier.TagStudioTagEditor.Application.Features.Documents.SaveGraph;
+using Erdmier.TagStudioTagEditor.Application.Features.Editing.CreateTag;
+using Erdmier.TagStudioTagEditor.Application.Features.Editing.DeleteTag;
+using Erdmier.TagStudioTagEditor.Application.Features.Editing.UpdateTag;
+
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Erdmier.TagStudioTagEditor.Presentation.Tests.Unit.Common;
 
@@ -25,6 +30,17 @@ public sealed class DocumentFixture
     {
         View = new GraphViewModel(Harness.Coordinator);
         Service = new DocumentService(Sender, Dialogs, Toasts, View, Logger);
+        Tags = new TagCommands(Service, View, Dialogs, Sender, Toasts);
+
+        // The editing slices are the real ones.
+        Sender.Send(Arg.Any<CreateTagCommand>(), Arg.Any<CancellationToken>())
+              .Returns(call => new CreateTagHandler(NullLogger<CreateTagHandler>.Instance).Handle(call.Arg<CreateTagCommand>(), call.Arg<CancellationToken>()));
+
+        Sender.Send(Arg.Any<UpdateTagCommand>(), Arg.Any<CancellationToken>())
+              .Returns(call => new UpdateTagHandler(NullLogger<UpdateTagHandler>.Instance).Handle(call.Arg<UpdateTagCommand>(), call.Arg<CancellationToken>()));
+
+        Sender.Send(Arg.Any<DeleteTagCommand>(), Arg.Any<CancellationToken>())
+              .Returns(call => new DeleteTagHandler(NullLogger<DeleteTagHandler>.Instance).Handle(call.Arg<DeleteTagCommand>(), call.Arg<CancellationToken>()));
 
         Dialogs.AskToDiscardAsync(Arg.Any<bool>()).Returns(call =>
         {
@@ -83,6 +99,9 @@ public sealed class DocumentFixture
 
     /// <summary>Gets the service under test.</summary>
     public DocumentService Service { get; }
+
+    /// <summary>Gets the tag commands over <see cref="Service" />.</summary>
+    public TagCommands Tags { get; }
 
     /// <summary>Gets or sets what the discard prompt answers.</summary>
     public DiscardChoice Answer { get; set; } = DiscardChoice.Discard;

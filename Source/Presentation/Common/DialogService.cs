@@ -4,7 +4,7 @@ using Erdmier.TagStudioTagEditor.Application.Common.Abstractions;
 
 namespace Erdmier.TagStudioTagEditor.Presentation.Common;
 
-/// <summary>Shows the discard prompt as a modal window over the main window, and the file pickers through its storage provider.</summary>
+/// <summary>Shows the prompts and the tag editor as modal windows over the main window, and the file pickers through its storage provider.</summary>
 /// <param name="owner">Gets the window the dialogues belong to; called each time, as the window may not exist when the service is made.</param>
 /// <param name="store">The graph store, which says how its files are filtered and named.</param>
 public sealed class DialogService(Func<Window> owner, IGraphStore store) : IDialogService
@@ -18,22 +18,7 @@ public sealed class DialogService(Func<Window> owner, IGraphStore store) : IDial
 
         ConfirmDialogViewModel viewModel = new(Strings.DiscardHeading, detail: null, [ save, discard, cancel ]);
 
-        Window dialog = new()
-        {
-            Title = Strings.AppTitle,
-            Width = 340,
-            SizeToContent = SizeToContent.Height,
-            CanResize = false,
-            CanMinimize = false,
-            ShowInTaskbar = false,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Background = (IBrush) Avalonia.Application.Current!.FindResource("SidebarBrush")!,
-            Content = viewModel
-        };
-
-        viewModel.CloseRequested += (_, _) => dialog.Close();
-
-        await dialog.ShowDialog(owner());
+        await ShowPromptAsync(viewModel);
 
         if (ReferenceEquals(viewModel.Chosen, save))
         {
@@ -41,6 +26,35 @@ public sealed class DialogService(Func<Window> owner, IGraphStore store) : IDial
         }
 
         return ReferenceEquals(viewModel.Chosen, discard) ? DiscardChoice.Discard : DiscardChoice.Cancel;
+    }
+
+    /// <inheritdoc />
+    public async Task<TagDraft?> EditTagAsync(TagGraph graph, int? tagId, int? parentId = null)
+    {
+        TagEditorViewModel viewModel = new(graph, tagId, parentId);
+        Window over = owner();
+        Window dialog = MakeDialog(viewModel, viewModel.Title, width: 400);
+
+        // As tall as the form, up to a limit; past it the form scrolls and its buttons stay in view.
+        dialog.MaxHeight = over.ClientSize.Height * 0.85;
+        viewModel.CloseRequested += (_, _) => dialog.Close();
+
+        await dialog.ShowDialog(over);
+
+        return viewModel.Draft;
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> ConfirmDeleteAsync(string displayName)
+    {
+        DialogButton cancel = new(Strings.Cancel, DialogButtonKind.Plain, IsCancel: true);
+        DialogButton delete = new(Strings.DeleteConfirm, DialogButtonKind.Destructive);
+
+        ConfirmDialogViewModel viewModel = new(string.Format(CultureInfo.CurrentCulture, Strings.DeleteHeading, displayName), Strings.DeleteDetail, [ cancel, delete ]);
+
+        await ShowPromptAsync(viewModel);
+
+        return ReferenceEquals(viewModel.Chosen, delete);
     }
 
     /// <inheritdoc />
@@ -70,6 +84,29 @@ public sealed class DialogService(Func<Window> owner, IGraphStore store) : IDial
 
         return ToLocation(file);
     }
+
+    private Task ShowPromptAsync(ConfirmDialogViewModel viewModel)
+    {
+        Window dialog = MakeDialog(viewModel, Strings.AppTitle, width: 340);
+
+        viewModel.CloseRequested += (_, _) => dialog.Close();
+
+        return dialog.ShowDialog(owner());
+    }
+
+    private static Window MakeDialog(ViewModelBase content, string title, double width)
+        => new()
+        {
+            Title = title,
+            Width = width,
+            SizeToContent = SizeToContent.Height,
+            CanResize = false,
+            CanMinimize = false,
+            ShowInTaskbar = false,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Background = (IBrush) Avalonia.Application.Current!.FindResource("SidebarBrush")!,
+            Content = content
+        };
 
     private FilePickerFileType FileType() => new(Strings.GraphFileType) { Patterns = [ store.Describe().FilePattern ] };
 

@@ -13,7 +13,12 @@ public sealed class MainWindowViewModel : ViewModelBase
     {
     }
 
-    private MainWindowViewModel(DocumentService documents, GraphViewModel graph, ToastHostViewModel toasts) : this(documents, graph, new MenuBarViewModel(documents), new ToolbarViewModel(graph), new CanvasOverlayViewModel(documents), toasts)
+    private MainWindowViewModel(DocumentService documents, GraphViewModel graph, ToastHostViewModel toasts) : this(documents, graph, new TagCommands(documents, graph, null!, null!, toasts), toasts)
+    {
+    }
+
+    private MainWindowViewModel(DocumentService documents, GraphViewModel graph, TagCommands tags, ToastHostViewModel toasts)
+        : this(documents, graph, new MenuBarViewModel(documents), new ToolbarViewModel(graph, tags), new CanvasOverlayViewModel(documents, tags), toasts)
     {
     }
 

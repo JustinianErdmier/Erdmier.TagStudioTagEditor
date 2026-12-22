@@ -95,6 +95,28 @@ public sealed class DocumentGateTests
         });
 
     [ Fact ]
+    public Task ASaveThatThrowsChangesNothing()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            DocumentFixture f = await DocumentFixture.FileModifiedAsync();
+            GraphLocation? location = f.Service.Location;
+
+            f.SaveGate = new TaskCompletionSource<ErrorOr<Success>>();
+
+            Task saving = f.Service.SaveCommand.ExecuteAsync(null);
+
+            f.Service.IsBusy.ShouldBeTrue();
+
+            f.SaveGate.SetException(new InvalidOperationException("The store broke."));
+
+            await Should.ThrowAsync<InvalidOperationException>(() => saving);
+
+            f.Service.IsBusy.ShouldBeFalse();
+            f.Service.IsModified.ShouldBeTrue();
+            f.Service.Location.ShouldBe(location);
+        });
+
+    [ Fact ]
     public Task ASlowLayoutDoesNotBlockTheMenu()
         => HeadlessSession.RunAsync(async () =>
         {
@@ -226,10 +248,14 @@ public sealed class DocumentGateTests
             second.IsCompleted.ShouldBeTrue();
             secondCalls.ShouldBe(0);
 
-            editor.SetResult(TagGraph.From([ Alpha ], []));
+            TagGraph after = TagGraph.From([ Alpha ], []);
+
+            editor.SetResult(after);
 
             await f.FinishAsync(editing);
 
+            f.Service.Graph.ShouldBeSameAs(after);
+            f.Service.IsModified.ShouldBeTrue();
             f.Service.IsBusy.ShouldBeFalse();
             f.AllCommands.ShouldAllBe(command => command.CanExecute(null));
         });
@@ -335,10 +361,21 @@ public sealed class DocumentGateTests
             DocumentFixture f = await DocumentFixture.FileModifiedAsync();
 
             TagGraph graph = f.Service.Graph;
+            bool wasModified = f.Service.IsModified;
+            GraphLocation? location = f.Service.Location;
+            TaskCompletionSource<TagGraph?> editor = new();
 
-            await Should.ThrowAsync<InvalidOperationException>(() => f.Service.EditAsync(_ => throw new InvalidOperationException("The editor broke.")));
+            Task editing = f.Service.EditAsync(_ => editor.Task);
+
+            f.Service.IsBusy.ShouldBeTrue();
+
+            editor.SetException(new InvalidOperationException("The editor broke."));
+
+            await Should.ThrowAsync<InvalidOperationException>(() => editing);
 
             f.Service.IsBusy.ShouldBeFalse();
+            f.Service.IsModified.ShouldBe(wasModified);
+            f.Service.Location.ShouldBe(location);
             f.Service.Graph.ShouldBeSameAs(graph);
             f.AllCommands.ShouldAllBe(command => command.CanExecute(null));
         });

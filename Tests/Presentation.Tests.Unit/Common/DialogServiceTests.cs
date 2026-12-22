@@ -41,6 +41,192 @@ public sealed class DialogServiceTests
             _                     => Strings.Cancel
         };
 
+    private static TagGraph TagsWithParents(int parents)
+    {
+        Tag[] tags =
+        [
+            new Tag { Id = 999, Name = "Child" },
+            .. Enumerable.Range(1000, parents).Select(id => new Tag { Id = id, Name = $"Parent {id}" })
+        ];
+
+        return TagGraph.From(tags, tags.Skip(1).Select(parent => new TagLink(999, parent.Id)));
+    }
+
+    private static Window OpenEditor(Window owner, TagGraph graph, int? tagId, out Task<TagDraft?> editing)
+    {
+        editing = ServiceOver(owner).EditTagAsync(graph, tagId);
+
+        HeadlessFrames.Settle();
+
+        return owner.OwnedWindows.ShouldHaveSingleItem();
+    }
+
+    private static Window AskToDelete(Window owner, out Task<bool> asking)
+    {
+        asking = ServiceOver(owner).ConfirmDeleteAsync("Child (P)");
+
+        HeadlessFrames.Settle();
+
+        return owner.OwnedWindows.ShouldHaveSingleItem();
+    }
+
+    [ Fact ]
+    public Task SavingReturnsTheDraft()
+        => HeadlessSession.RunAsync(() =>
+        {
+            Window owner = ShowOwner();
+            Window dialog = OpenEditor(owner, TagGraph.Empty, tagId: null, out Task<TagDraft?> editing);
+
+            dialog.Title.ShouldBe(Strings.CreateTag);
+            dialog.Bounds.Width.ShouldBe(400);
+            dialog.CanResize.ShouldBeFalse();
+            dialog.CanMinimize.ShouldBeFalse();
+            dialog.ShowInTaskbar.ShouldBeFalse();
+            dialog.WindowStartupLocation.ShouldBe(WindowStartupLocation.CenterOwner);
+
+            dialog.KeyTextInput("Lorry");
+            Dispatcher.UIThread.RunJobs();
+            DialogProbe.Press(dialog, PhysicalKey.Enter);
+
+            editing.IsCompleted.ShouldBeTrue();
+            editing.Result.ShouldNotBeNull().Name.ShouldBe("Lorry");
+            owner.OwnedWindows.ShouldBeEmpty();
+
+            owner.Close();
+        });
+
+    [ Theory ]
+    [ InlineData("cancel") ]
+    [ InlineData("escape") ]
+    [ InlineData("close") ]
+    public Task ClosingTheEditorCancels(string how)
+        => HeadlessSession.RunAsync(() =>
+        {
+            Window owner = ShowOwner();
+            Window dialog = OpenEditor(owner, TagsWithParents(1), 999, out Task<TagDraft?> editing);
+
+            dialog.Title.ShouldBe(Strings.EditTag);
+
+            switch (how)
+            {
+                case "cancel":
+                    DialogProbe.Click(dialog, Strings.Cancel);
+                    break;
+                case "escape":
+                    DialogProbe.Press(dialog, PhysicalKey.Escape);
+                    break;
+                default:
+                    dialog.Close();
+                    Dispatcher.UIThread.RunJobs();
+                    break;
+            }
+
+            editing.IsCompleted.ShouldBeTrue();
+            editing.Result.ShouldBeNull();
+            owner.OwnedWindows.ShouldBeEmpty();
+
+            owner.Close();
+        });
+
+    [ Fact ]
+    public Task TheEditorFitsItsOwner()
+        => HeadlessSession.RunAsync(() =>
+        {
+            Window owner = new() { Width = 800, Height = 600 };
+
+            owner.Show();
+
+            Window dialog = OpenEditor(owner, TagsWithParents(30), 999, out Task<TagDraft?> editing);
+
+            dialog.Bounds.Height.ShouldBe(510, 1);
+
+            // The form scrolls, and the buttons under it stay in view.
+            Button save = DialogProbe.ButtonLabelled(dialog, Strings.SaveChanges);
+            Point centre = DialogProbe.CentreOf(dialog, save);
+
+            centre.Y.ShouldBeInRange(0, dialog.Bounds.Height);
+            dialog.GetVisualDescendants().OfType<ScrollViewer>().ShouldContain(scroller => scroller.Extent.Height > scroller.Viewport.Height);
+
+            dialog.Close();
+            Dispatcher.UIThread.RunJobs();
+
+            editing.IsCompleted.ShouldBeTrue();
+
+            owner.Close();
+        });
+
+    [ Fact ]
+    public Task DeletingNeedsAClick()
+        => HeadlessSession.RunAsync(() =>
+        {
+            Window owner = ShowOwner();
+            Window dialog = AskToDelete(owner, out Task<bool> asking);
+
+            dialog.Title.ShouldBe(Strings.AppTitle);
+            dialog.Width.ShouldBe(340);
+
+            List<string?> texts = dialog.GetVisualDescendants().OfType<TextBlock>().Select(text => text.Text).ToList();
+
+            texts.ShouldContain("Delete \"Child (P)\"?");
+            texts.ShouldContain("This removes the tag, its aliases and all its parent/child relationships. Tags that used it for disambiguation go back to their base name.");
+
+            Button cancel = DialogProbe.ButtonLabelled(dialog, Strings.Cancel);
+            Button delete = DialogProbe.ButtonLabelled(dialog, Strings.DeleteConfirm);
+
+            cancel.IsCancel.ShouldBeTrue();
+            cancel.Classes.ShouldContain("plain");
+            delete.Classes.ShouldContain("destructive");
+            delete.IsDefault.ShouldBeFalse();
+            cancel.IsDefault.ShouldBeFalse();
+            DialogProbe.CentreOf(dialog, cancel).X.ShouldBeLessThan(DialogProbe.CentreOf(dialog, delete).X);
+
+            DialogProbe.Press(dialog, PhysicalKey.Enter);
+
+            asking.IsCompleted.ShouldBeFalse();
+
+            // The keyboard is in the prompt at once.
+            dialog.FocusManager?.GetFocusedElement().ShouldBeOfType<ConfirmDialogView>();
+            DialogProbe.Press(dialog, PhysicalKey.Tab);
+            dialog.FocusManager?.GetFocusedElement().ShouldBeSameAs(cancel);
+
+            DialogProbe.Click(dialog, Strings.DeleteConfirm);
+
+            asking.IsCompleted.ShouldBeTrue();
+            asking.Result.ShouldBeTrue();
+
+            owner.Close();
+        });
+
+    [ Theory ]
+    [ InlineData("cancel") ]
+    [ InlineData("escape") ]
+    [ InlineData("close") ]
+    public Task ClosingTheDeletePromptKeepsTheTag(string how)
+        => HeadlessSession.RunAsync(() =>
+        {
+            Window owner = ShowOwner();
+            Window dialog = AskToDelete(owner, out Task<bool> asking);
+
+            switch (how)
+            {
+                case "cancel":
+                    DialogProbe.Click(dialog, Strings.Cancel);
+                    break;
+                case "escape":
+                    DialogProbe.Press(dialog, PhysicalKey.Escape);
+                    break;
+                default:
+                    dialog.Close();
+                    Dispatcher.UIThread.RunJobs();
+                    break;
+            }
+
+            asking.IsCompleted.ShouldBeTrue();
+            asking.Result.ShouldBeFalse();
+
+            owner.Close();
+        });
+
     [ Theory ]
     [ InlineData(DiscardChoice.Save) ]
     [ InlineData(DiscardChoice.Discard) ]

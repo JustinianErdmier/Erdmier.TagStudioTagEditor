@@ -7,7 +7,7 @@ public sealed class CanvasOverlayViewModelTests
         => HeadlessSession.RunAsync(async () =>
         {
             DocumentFixture f = await DocumentFixture.CreateAsync();
-            CanvasOverlayViewModel overlay = new(f.Service);
+            CanvasOverlayViewModel overlay = new(f.Service, f.Tags);
             List<string?> changed = [];
 
             overlay.PropertyChanged += (_, change) => changed.Add(change.PropertyName);
@@ -44,7 +44,7 @@ public sealed class CanvasOverlayViewModelTests
         => HeadlessSession.RunAsync(async () =>
         {
             DocumentFixture f = await DocumentFixture.CreateAsync();
-            CanvasOverlayViewModel overlay = new(f.Service);
+            CanvasOverlayViewModel overlay = new(f.Service, f.Tags);
 
             await f.RunAsync(f.Service.LoadDemoCommand);
             await f.ShowAsync(TagGraph.Empty);
@@ -58,7 +58,7 @@ public sealed class CanvasOverlayViewModelTests
         => HeadlessSession.RunAsync(async () =>
         {
             DocumentFixture f = await DocumentFixture.CreateAsync();
-            CanvasOverlayViewModel overlay = new(f.Service);
+            CanvasOverlayViewModel overlay = new(f.Service, f.Tags);
 
             await f.RunAsync(f.Service.NewCommand);
             await f.ShowAsync(TagGraph.From([ DocumentFixture.Alpha ], []));

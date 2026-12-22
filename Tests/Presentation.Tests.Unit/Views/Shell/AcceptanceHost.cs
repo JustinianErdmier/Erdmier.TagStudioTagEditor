@@ -19,12 +19,17 @@ internal sealed class AcceptanceHost : IDisposable
 
         View = _services.GetRequiredService<GraphViewModel>();
         Toasts = _services.GetRequiredService<ToastHostViewModel>();
-        Toolbar = new ToolbarViewModel(View);
-        Documents = new DocumentService(_services.GetRequiredService<ISender>(), Dialogs, Toasts, View, _services.GetRequiredService<ILogger<DocumentService>>());
+        ISender sender = _services.GetRequiredService<ISender>();
+
+        Documents = new DocumentService(sender, Dialogs, Toasts, View, _services.GetRequiredService<ILogger<DocumentService>>());
+
+        TagCommands tags = new(Documents, View, Dialogs, sender, Toasts);
+
+        Toolbar = new ToolbarViewModel(View, tags);
 
         Window = new MainWindow
         {
-            DataContext = new MainWindowViewModel(Documents, View, new MenuBarViewModel(Documents), Toolbar, new CanvasOverlayViewModel(Documents), Toasts)
+            DataContext = new MainWindowViewModel(Documents, View, new MenuBarViewModel(Documents), Toolbar, new CanvasOverlayViewModel(Documents, tags), Toasts)
         };
 
         Window.Show();

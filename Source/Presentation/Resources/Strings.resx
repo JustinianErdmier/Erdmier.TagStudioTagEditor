@@ -267,4 +267,28 @@
     <data name="NameWithShorthand" xml:space="preserve">
         <value>{0} ({1})</value>
     </data>
+    <data name="NewTagButton" xml:space="preserve">
+        <value>+ New Tag</value>
+    </data>
+    <data name="DeleteHeading" xml:space="preserve">
+        <value>Delete "{0}"?</value>
+    </data>
+    <data name="DeleteDetail" xml:space="preserve">
+        <value>This removes the tag, its aliases and all its parent/child relationships. Tags that used it for disambiguation go back to their base name.</value>
+    </data>
+    <data name="DeleteConfirm" xml:space="preserve">
+        <value>Delete</value>
+    </data>
+    <data name="ToastCreated" xml:space="preserve">
+        <value>Created tag "{0}"</value>
+    </data>
+    <data name="ToastUpdated" xml:space="preserve">
+        <value>Updated tag "{0}"</value>
+    </data>
+    <data name="ToastDeleted" xml:space="preserve">
+        <value>Deleted tag "{0}"</value>
+    </data>
+    <data name="EditFailed" xml:space="preserve">
+        <value>Couldn't change the tag.</value>
+    </data>
 </root>

@@ -14,10 +14,10 @@ public sealed class AcceptanceTests
 
             host.Texts().ShouldContain("No graph open");
             host.Window.GetVisualDescendants().OfType<Button>().Select(button => button.Content).ShouldContain("Open…");
+            host.Window.GetVisualDescendants().OfType<Button>().Select(button => button.Content).ShouldContain("+ New Tag");
             host.Window.GetVisualDescendants().OfType<Button>().Select(button => button.Content).ShouldContain("Load Demo");
 
-            // + New Tag waits for milestone 7, so the start screen has the two buttons and not the three the scenario names.
-            host.Window.GetVisualDescendants().OfType<Button>().Count(button => button.Classes.Contains("start")).ShouldBe(2);
+            host.Window.GetVisualDescendants().OfType<Button>().Count(button => button.Classes.Contains("start")).ShouldBe(3);
 
             ShellProbe.Item(host.Window, Strings.MenuClose).IsEffectivelyEnabled.ShouldBeFalse();
             ShellProbe.Item(host.Window, Strings.MenuSave).IsEffectivelyEnabled.ShouldBeFalse();

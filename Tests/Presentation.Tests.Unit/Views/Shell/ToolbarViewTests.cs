@@ -39,7 +39,7 @@ public sealed class ToolbarViewTests
         => HeadlessSession.RunAsync(async () =>
         {
             DocumentFixture f = await DocumentFixture.CreateAsync();
-            Window window = Show(new ToolbarViewModel(f.View), out ToolbarView view);
+            Window window = Show(new ToolbarViewModel(f.View, f.Tags), out ToolbarView view);
 
             view.Bounds.Height.ShouldBe(44);
 
@@ -59,7 +59,7 @@ public sealed class ToolbarViewTests
         => HeadlessSession.RunAsync(async () =>
         {
             DocumentFixture f = await DocumentFixture.CreateAsync();
-            Window window = Show(new ToolbarViewModel(f.View), out ToolbarView view);
+            Window window = Show(new ToolbarViewModel(f.View, f.Tags), out ToolbarView view);
             Button circular = ButtonLabelled(view, "Circular");
 
             Button forceDirected = ButtonLabelled(view, "Force-Directed");
@@ -84,7 +84,7 @@ public sealed class ToolbarViewTests
         => HeadlessSession.RunAsync(async () =>
         {
             DocumentFixture f = await DocumentFixture.CreateAsync();
-            Window window = Show(new ToolbarViewModel(f.View), out ToolbarView view);
+            Window window = Show(new ToolbarViewModel(f.View, f.Tags), out ToolbarView view);
 
             ToolTip.GetTip(ButtonLabelled(view, "Force-Directed")).ShouldBe(Strings.RerunLayoutTip);
             ToolTip.GetTip(ButtonLabelled(view, "Circular")).ShouldBeNull();
@@ -99,7 +99,7 @@ public sealed class ToolbarViewTests
         => HeadlessSession.RunAsync(async () =>
         {
             DocumentFixture f = await DocumentFixture.CreateAsync();
-            ToolbarViewModel toolbar = new(f.View);
+            ToolbarViewModel toolbar = new(f.View, f.Tags);
             Window window = Show(toolbar, out ToolbarView view);
 
             if (label == "Circular")
@@ -129,7 +129,7 @@ public sealed class ToolbarViewTests
         => HeadlessSession.RunAsync(async () =>
         {
             DocumentFixture f = await DocumentFixture.CreateAsync();
-            Window window = Show(new ToolbarViewModel(f.View), out ToolbarView view);
+            Window window = Show(new ToolbarViewModel(f.View, f.Tags), out ToolbarView view);
             Button button = ButtonLabelled(view, "Force-Directed");
             Point centre = CentreOf(button, window);
 
@@ -154,7 +154,7 @@ public sealed class ToolbarViewTests
         => HeadlessSession.RunAsync(async () =>
         {
             DocumentFixture f = await DocumentFixture.CreateAsync();
-            Window window = Show(new ToolbarViewModel(f.View), out ToolbarView view);
+            Window window = Show(new ToolbarViewModel(f.View, f.Tags), out ToolbarView view);
             ContentPresenter presenter = PresenterOf(ButtonLabelled(view, "Circular"));
 
             ((ISolidColorBrush)presenter.Background!).Color.ShouldBe(Resource("ControlFillBrush"));
@@ -165,11 +165,49 @@ public sealed class ToolbarViewTests
         });
 
     [ Fact ]
+    public Task NewTagIsOnTheToolbarAndTheStartScreen()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            DocumentFixture f = await DocumentFixture.CreateAsync();
+            Window window = Show(new ToolbarViewModel(f.View, f.Tags), out ToolbarView view);
+            Button newTag = ButtonLabelled(view, "+ New Tag");
+
+            // Last in the bar, after a separator.
+            CentreOf(newTag, window).X.ShouldBeGreaterThan(CentreOf(ButtonLabelled(view, "Fit"), window).X);
+            view.GetVisualDescendants().OfType<Button>().Last().ShouldBeSameAs(newTag);
+            view.GetVisualDescendants().OfType<Border>().ShouldContain(border => border.Name == "NewTagSeparator" && border.Bounds.Width == 1);
+
+            ContentPresenter presenter = PresenterOf(newTag);
+
+            ShouldBePrimary(presenter);
+
+            window.MouseMove(CentreOf(newTag, window));
+            HeadlessFrames.Settle();
+
+            newTag.IsPointerOver.ShouldBeTrue();
+            ShouldBePrimary(presenter);
+
+            window.MouseDown(CentreOf(newTag, window), MouseButton.Left);
+            window.MouseUp(CentreOf(newTag, window), MouseButton.Left);
+
+            await f.Dialogs.Received(1).EditTagAsync(Arg.Any<TagGraph>(), null, null);
+
+            window.Close();
+        });
+
+    private static void ShouldBePrimary(ContentPresenter presenter)
+    {
+        ((ISolidColorBrush)presenter.Background!).Color.ShouldBe(Resource("PrimaryButtonFillBrush"));
+        ((ISolidColorBrush)presenter.BorderBrush!).Color.ShouldBe(Resource("PrimaryButtonBorderBrush"));
+        ((ISolidColorBrush)presenter.Foreground!).Color.ShouldBe(Resource("PrimaryButtonTextBrush"));
+    }
+
+    [ Fact ]
     public Task SymbolButtonsHaveNames()
         => HeadlessSession.RunAsync(async () =>
         {
             DocumentFixture f = await DocumentFixture.CreateAsync();
-            Window window = Show(new ToolbarViewModel(f.View), out ToolbarView view);
+            Window window = Show(new ToolbarViewModel(f.View, f.Tags), out ToolbarView view);
             Button minus = ButtonLabelled(view, "−");
             Button plus = ButtonLabelled(view, "+");
 
@@ -187,7 +225,7 @@ public sealed class ToolbarViewTests
         => HeadlessSession.RunAsync(async () =>
         {
             DocumentFixture f = await DocumentFixture.CreateAsync();
-            ToolbarViewModel toolbar = new(f.View);
+            ToolbarViewModel toolbar = new(f.View, f.Tags);
             GraphView graph = new() { DataContext = f.View };
             Window window = Show(toolbar, out ToolbarView view, graph);
 

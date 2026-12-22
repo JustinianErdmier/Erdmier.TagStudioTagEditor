@@ -6,6 +6,18 @@ public sealed partial class ConfirmDialogView : UserControl
     /// <summary>Initialises the view from its XAML.</summary>
     public ConfirmDialogView() => InitializeComponent();
 
+    /// <inheritdoc />
+    protected override void OnLoaded(RoutedEventArgs e)
+    {
+        base.OnLoaded(e);
+
+        // Avalonia gives a new window no focus. With no default button, the prompt takes it itself: a focused button would answer to Enter.
+        if (DataContext is ConfirmDialogViewModel viewModel && !viewModel.Buttons.Any(button => button.IsDefault))
+        {
+            Focus();
+        }
+    }
+
     // The kind picks the colours through a style class, as a template has no other way to choose between brushes.
     private static void OnButtonContextChanged(object? sender, EventArgs e)
     {
