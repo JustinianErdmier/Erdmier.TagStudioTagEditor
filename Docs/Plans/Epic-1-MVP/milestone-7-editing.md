@@ -345,17 +345,17 @@ public const double SidebarWidth = 270;                          // on GraphView
   disabled. `GraphContextMenuView` is a `ContextMenu` with `StyleKeyOverride` giving `typeof(ContextMenu)`, set in `MainWindow.axaml` on the canvas's `ContentControl`. Avalonia
   gives it the arrow keys, `Esc` and the menu key, and keeps it on the screen.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `ADoubleClickAsksToEdit`; `ADoubleClickEditsTheTagFirstClicked`: the view slides after the first click, so the second lands on another tag, then on empty canvas.
     `ADoubleClickOnEmptyCanvasDoesNothing`, also straight after a drag with a tag selected.
   - `TheKeysAskOnlyForASelectedTag` (theory: `Enter`, the keypad's `Enter`, `Delete`); `TheKeysNeedTheFocus`.
   - `SavingWithEnterDoesNotReopenTheEditor`: in a shown main window, with the real `DialogService`.
   - `AMenuOpensOnlyOverATag`: over a tag; over a tag that slides on selection; not over empty canvas, where the selection stays; by the menu key with and without a selection.
   - `EachMenuItemRunsItsCommand`; `DeleteIsGreyForABuiltInTag`; `EscapeClosesTheMenu`.
-- [ ] **Step 2: Run them.** Presentation tests. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run the Presentation and architecture tests.** Expected: all pass.
-- [ ] **Step 5: Commit.** `feat(✨): edit tags from the canvas`
+- [x] **Step 2: Run them.** Presentation tests. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run the Presentation and architecture tests.** Expected: all pass.
+- [x] **Step 5: Commit.** `feat(✨): edit tags from the canvas`
 
 ---
 
