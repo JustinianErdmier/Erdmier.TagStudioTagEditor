@@ -33,6 +33,10 @@
             <Setter Property="FontSize" Value="12" />
             <Setter Property="MinHeight" Value="0" />
         </Style>
+        <!-- The Fluent theme colours the label's presenter in each state, so the states are stated here too. -->
+        <Style Selector="CheckBox:checked /template/ ContentPresenter#PART_ContentPresenter, CheckBox:unchecked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Foreground" Value="{StaticResource ControlTextBrush}" />
+        </Style>
         <Style Selector="RadioButton">
             <Setter Property="FontSize" Value="10" />
             <Setter Property="MinHeight" Value="0" />
@@ -108,11 +112,6 @@
         <Style Selector="ToggleButton.eye:checked">
             <Setter Property="Background" Value="{StaticResource EyeShownFillBrush}" />
             <Setter Property="Foreground" Value="{StaticResource DisambiguationTextBrush}" />
-        </Style>
-        <Style Selector="ToggleButton.eye /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{Binding $parent[ToggleButton].Background}" />
-            <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}" />
-            <Setter Property="Foreground" Value="{Binding $parent[ToggleButton].Foreground}" />
         </Style>
         <Style Selector="ToggleButton.eye:checked /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="{StaticResource EyeShownFillBrush}" />
@@ -198,7 +197,7 @@
                                                     ToolTip.Tip="{x:Static res:Strings.RemoveParent}"
                                                     Command="{Binding #Editor.((editor:TagEditorViewModel)DataContext).RemoveParentCommand}"
                                                     CommandParameter="{Binding Id}"
-                                                    Click="OnParentListClick" />
+                                                    Click="OnRemoveClick" />
                                         </Grid>
                                     </Border>
                                 </DataTemplate>
@@ -217,11 +216,14 @@
                                 <ItemsControl ItemsSource="{Binding ParentMatches}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="models:EditedParent">
+                                            <!-- The label goes in a text block: as string content, its first underscore would be taken for an access key. -->
                                             <Button Classes="match"
-                                                    Content="{Binding Label}"
+                                                    AutomationProperties.Name="{Binding Label}"
                                                     Command="{Binding #Editor.((editor:TagEditorViewModel)DataContext).AddParentCommand}"
                                                     CommandParameter="{Binding Id}"
-                                                    Click="OnParentListClick" />
+                                                    Click="OnMatchClick">
+                                                <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                            </Button>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>

@@ -1,5 +1,7 @@
 using Avalonia.Controls.Primitives;
 
+using Path = Avalonia.Controls.Shapes.Path;
+
 namespace Erdmier.TagStudioTagEditor.Presentation.Tests.Unit.Views.Editor;
 
 public sealed class TagEditorViewTests
@@ -66,6 +68,17 @@ public sealed class TagEditorViewTests
 
     private static List<ToggleButton> Eyes(Window window) => Shown<ToggleButton>(window).Where(toggle => toggle.Classes.Contains("eye")).ToList();
 
+    private static Button Match(Window window, string label)
+        => Shown<Button>(window).Single(button => button.Classes.Contains("match") && Avalonia.Automation.AutomationProperties.GetName(button) == label);
+
+    private static CheckBox Check(Window window, string label) => Shown<CheckBox>(window).Single(box => Equals(box.Content, label));
+
+    // The characters the text block lays out, which is what is drawn: an AccessText leaves out the underscore it takes as a key.
+    private static string Drawn(TextBlock text)
+        => string.Concat(text.TextLayout.TextLines.SelectMany(line => line.TextRuns).Select(run => run.Text.ToString()));
+
+    private static ScrollViewer Form(Window window) => Shown<ScrollViewer>(window).First();
+
     [ Fact ]
     public Task NameHasTheFocus()
         => HeadlessSession.RunAsync(() =>
@@ -98,6 +111,140 @@ public sealed class TagEditorViewTests
             Press(window, PhysicalKey.Enter);
 
             viewModel.Draft.ShouldNotBeNull().Name.ShouldBe("Lorry");
+
+            window.Close();
+        });
+
+    [ Theory ]
+    [ InlineData("checkbox") ]
+    [ InlineData("radio") ]
+    [ InlineData("eye") ]
+    public Task EnterOnAToggleSavesTheChoice(string kind)
+        => HeadlessSession.RunAsync(() =>
+        {
+            TagEditorViewModel viewModel = new(Graph(), tagId: 999, parentId: null);
+            Window window = Show(viewModel);
+            ToggleButton Toggle() => kind switch
+            {
+                "checkbox" => Check(window, Strings.IsHidden),
+                "radio"    => Radios(window)[0],
+                _          => Eyes(window)[1]
+            };
+
+            Click(window, Toggle());
+            Focused(window).ShouldBe(Toggle());
+            Press(window, PhysicalKey.Enter);
+
+            TagDraft draft = viewModel.Draft.ShouldNotBeNull();
+
+            switch (kind)
+            {
+                case "checkbox":
+                    draft.IsHidden.ShouldBeTrue();
+
+                    break;
+                case "radio":
+                    draft.DisambiguationId.ShouldBe(1000);
+
+                    break;
+                default:
+                    draft.ExclusionIds.ShouldBe([ 1000 ]);
+
+                    break;
+            }
+
+            window.Close();
+        });
+
+    [ Fact ]
+    public Task EnterOnAToggleWithABlankNameDoesNothing()
+        => HeadlessSession.RunAsync(() =>
+        {
+            TagEditorViewModel viewModel = new(Graph(), tagId: null, parentId: null);
+            Window window = Show(viewModel);
+
+            Check(window, Strings.IsHidden).Focus(NavigationMethod.Tab);
+            Press(window, PhysicalKey.Enter);
+
+            viewModel.IsHidden.ShouldBeFalse();
+            viewModel.Draft.ShouldBeNull();
+
+            window.Close();
+        });
+
+    [ Fact ]
+    public Task AMatchIsDrawnWithItsUnderscores()
+        => HeadlessSession.RunAsync(() =>
+        {
+            TagGraph graph = TagGraph.From([ new Tag { Id = 1000, Name = "sci_fi_cat" } ], []);
+            TagEditorViewModel viewModel = new(graph, tagId: null, parentId: null);
+            viewModel.ParentSearch = "sci";
+            Window window = Show(viewModel);
+
+            TextBlock text = Match(window, "sci_fi_cat").GetVisualDescendants().OfType<TextBlock>().Single();
+
+            Drawn(text).ShouldBe("sci_fi_cat");
+            text.TextTrimming.ShouldBe(TextTrimming.CharacterEllipsis);
+
+            window.Close();
+        });
+
+    [ Fact ]
+    public Task TheCheckBoxLabelsAreInTheControlColour()
+        => HeadlessSession.RunAsync(() =>
+        {
+            Window window = Show(new TagEditorViewModel(Graph(), tagId: 999, parentId: null));
+            Color expected = ((ISolidColorBrush) Avalonia.Application.Current!.FindResource("ControlTextBrush")!).Color;
+
+            Color LabelOf(string label)
+                => ((ISolidColorBrush) Check(window, label).GetVisualDescendants().OfType<TextBlock>().Single().Foreground!).Color;
+
+            // Is Category is ticked and Is Hidden is not.
+            LabelOf(Strings.IsCategory).ShouldBe(expected);
+            LabelOf(Strings.IsHidden).ShouldBe(expected);
+
+            foreach (string label in new[] { Strings.IsCategory, Strings.IsHidden })
+            {
+                Point point = DialogProbe.CentreOf(window, Check(window, label));
+
+                window.MouseMove(point);
+                HeadlessFrames.Settle();
+
+                Check(window, label).IsPointerOver.ShouldBeTrue();
+                LabelOf(label).ShouldBe(expected);
+
+                window.MouseDown(point, MouseButton.Left);
+                HeadlessFrames.Settle();
+
+                LabelOf(label).ShouldBe(expected);
+
+                window.MouseUp(point, MouseButton.Left);
+                HeadlessFrames.Settle();
+            }
+
+            window.Close();
+        });
+
+    [ Fact ]
+    public Task AHiddenRowIsFadedAndShowsTheClosedEye()
+        => HeadlessSession.RunAsync(() =>
+        {
+            Window window = Show(new TagEditorViewModel(Graph(), tagId: 999, parentId: null));
+
+            double OpacityOfRow(int row) => ((Grid) Eyes(window)[row].Parent!).Children.OfType<Border>().Single().Opacity;
+
+            Geometry? ShapeOfRow(int row) => Eyes(window)[row].GetVisualDescendants().OfType<Path>().Single(path => path.IsVisible).Data;
+
+            object? Shape(string key) => Avalonia.Application.Current!.FindResource(key);
+
+            OpacityOfRow(1).ShouldBe(1);
+            ShapeOfRow(1).ShouldBeSameAs(Shape("EyeGeometry"));
+
+            Click(window, Eyes(window)[1]);
+
+            OpacityOfRow(1).ShouldBe(0.5);
+            ShapeOfRow(1).ShouldBeSameAs(Shape("EyeOffGeometry"));
+            OpacityOfRow(0).ShouldBe(1);
 
             window.Close();
         });
@@ -158,7 +305,7 @@ public sealed class TagEditorViewTests
             viewModel.ParentSearch = "parent";
             HeadlessFrames.Settle();
 
-            Click(window, DialogProbe.ButtonLabelled(window, "Parent 1001"));
+            Click(window, Match(window, "Parent 1001"));
 
             viewModel.Parents.Select(parent => parent.Id).ShouldBe([ 1001 ]);
             Focused(window).ShouldBe(Box(window, Strings.ParentHint));
@@ -166,17 +313,58 @@ public sealed class TagEditorViewTests
             window.Close();
         });
 
-    [ Fact ]
-    public Task RemovingAParentPutsTheFocusInTheParentSearch()
+    [ Theory ]
+    [ InlineData(0, 0) ]
+    [ InlineData(1, 1) ]
+    [ InlineData(2, 1) ]
+    public Task RemovingAParentPutsTheFocusOnTheNextRemoveButton(int removed, int focused)
         => HeadlessSession.RunAsync(() =>
         {
-            TagEditorViewModel viewModel = new(Graph(), tagId: 999, parentId: null);
+            TagEditorViewModel viewModel = new(Graph(parents: 3), tagId: 999, parentId: null);
             Window window = Show(viewModel);
 
-            Click(window, Removes(window)[0]);
+            Click(window, Removes(window)[removed]);
 
-            viewModel.Parents.Select(parent => parent.Id).ShouldBe([ 1001 ]);
+            viewModel.Parents.Count.ShouldBe(2);
+            Focused(window).ShouldBe(Removes(window)[focused]);
+
+            window.Close();
+        });
+
+    [ Fact ]
+    public Task RemovingTheOnlyParentPutsTheFocusInTheParentSearch()
+        => HeadlessSession.RunAsync(() =>
+        {
+            TagEditorViewModel viewModel = new(Graph(parents: 1), tagId: 999, parentId: null);
+            Window window = Show(viewModel);
+
+            Removes(window)[0].Focus(NavigationMethod.Tab);
+            Press(window, PhysicalKey.Space);
+
+            viewModel.Parents.ShouldBeEmpty();
             Focused(window).ShouldBe(Box(window, Strings.ParentHint));
+
+            window.Close();
+        });
+
+    [ Fact ]
+    public Task RemovingAParentDoesNotScrollTheForm()
+        => HeadlessSession.RunAsync(() =>
+        {
+            TagEditorViewModel viewModel = new(Graph(parents: 14), tagId: 999, parentId: null);
+            Window window = Show(viewModel, height: 600);
+            Button remove = Removes(window)[2];
+            remove.BringIntoView();
+            HeadlessFrames.Settle();
+            Vector offset = Form(window).Offset;
+
+            Point point = DialogProbe.CentreOf(window, remove);
+            window.MouseDown(point, MouseButton.Left);
+            window.MouseUp(point, MouseButton.Left);
+            HeadlessFrames.Settle();
+
+            viewModel.Parents.Count.ShouldBe(13);
+            Form(window).Offset.ShouldBe(offset);
 
             window.Close();
         });
@@ -240,7 +428,7 @@ public sealed class TagEditorViewTests
                 reached.Add(Focused(window)!);
             }
 
-            Control[] expected = [ .. Radios(window), .. Removes(window), .. Eyes(window), DialogProbe.ButtonLabelled(window, "Parent 1002") ];
+            Control[] expected = [ .. Radios(window), .. Removes(window), .. Eyes(window), Match(window, "Parent 1002") ];
             expected.Length.ShouldBe(7);
             expected.ShouldAllBe(control => reached.Contains(control));
 
@@ -284,7 +472,8 @@ public sealed class TagEditorViewTests
 
                 button.Bounds.Height.ShouldBeGreaterThan(0);
                 bottom.Y.ShouldBeLessThanOrEqualTo(600);
-                window.InputHitTest(DialogProbe.CentreOf(window, button)).ShouldNotBeNull();
+                Visual hit = window.InputHitTest(DialogProbe.CentreOf(window, button)).ShouldBeAssignableTo<Visual>()!;
+                hit.GetSelfAndVisualAncestors().ShouldContain(button);
             }
 
             ScrollViewer scroller = Shown<ScrollViewer>(window).First();

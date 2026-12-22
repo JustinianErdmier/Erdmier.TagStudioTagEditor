@@ -8,7 +8,13 @@ namespace Erdmier.TagStudioTagEditor.Presentation.Views.Editor;
 public sealed partial class TagEditorView : UserControl
 {
     /// <summary>Initialises the view from its XAML.</summary>
-    public TagEditorView() => InitializeComponent();
+    public TagEditorView()
+    {
+        InitializeComponent();
+
+        // On the way down, before a toggle takes the key as a press of itself.
+        AddHandler(KeyDownEvent, OnToggleKeyDown, RoutingStrategies.Tunnel);
+    }
 
     /// <inheritdoc />
     protected override void OnLoaded(RoutedEventArgs e)
@@ -29,10 +35,52 @@ public sealed partial class TagEditorView : UserControl
         }
     }
 
-    // Adding a match or removing a parent takes the pressed button away, and the focus with it. The click comes before the command does that.
-    private void OnParentListClick(object? sender, RoutedEventArgs e) => ParentSearchBox.Focus();
+    // Enter on a check box, radio or eye saves, where it would otherwise undo the choice just made. It is handled even when nothing can be saved; Space still toggles.
+    private void OnToggleKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter || e.Source is not ToggleButton || DataContext is not TagEditorViewModel viewModel)
+        {
+            return;
+        }
 
-    // A radio or an eye is made afresh with its row, so the focus goes to the one that replaces it, once the command has run.
+        e.Handled = true;
+
+        if (viewModel.SaveCommand.CanExecute(null))
+        {
+            viewModel.SaveCommand.Execute(null);
+        }
+    }
+
+    // Adding a match takes the pressed button away, and the focus with it. The click comes before the command does that.
+    private void OnMatchClick(object? sender, RoutedEventArgs e) => ParentSearchBox.Focus();
+
+    // The focus goes to the remove button that takes this one's place, or to the last one left. Going to the search box instead would scroll the form to it.
+    private void OnRemoveClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button pressed)
+        {
+            return;
+        }
+
+        int row = RemoveButtons().IndexOf(pressed);
+        NavigationMethod method = FocusMethod(pressed);
+
+        AfterTheCommand(() =>
+        {
+            List<Button> left = RemoveButtons();
+
+            if (left.Count == 0)
+            {
+                ParentSearchBox.Focus(method);
+            }
+            else
+            {
+                left[Math.Min(row, left.Count - 1)].Focus(method);
+            }
+        });
+    }
+
+    // A radio or an eye is made afresh with its row, so the focus goes to the one that replaces it.
     private void OnToggleClick(object? sender, RoutedEventArgs e)
     {
         if (sender is not ToggleButton { IsFocused: true } pressed)
@@ -42,18 +90,27 @@ public sealed partial class TagEditorView : UserControl
 
         Type   kind = pressed.GetType();
         object key = RowKey(pressed);
-        NavigationMethod method = pressed.Classes.Contains(":focus-visible") ? NavigationMethod.Tab : NavigationMethod.Unspecified;
+        NavigationMethod method = FocusMethod(pressed);
 
-        Dispatcher.UIThread.Post(() =>
+        AfterTheCommand(() => this.GetVisualDescendants()
+                                  .OfType<ToggleButton>()
+                                  .FirstOrDefault(toggle => toggle.GetType() == kind && Equals(RowKey(toggle), key))
+                                  ?.Focus(method));
+    }
+
+    private List<Button> RemoveButtons() => this.GetVisualDescendants().OfType<Button>().Where(button => button.Classes.Contains("remove")).ToList();
+
+    // A click reaches its handler before the command runs, so what needs the new rows waits for them.
+    private void AfterTheCommand(Action action)
+        => Dispatcher.UIThread.Post(() =>
         {
             UpdateLayout();
 
-            this.GetVisualDescendants()
-                .OfType<ToggleButton>()
-                .FirstOrDefault(toggle => toggle.GetType() == kind && Equals(RowKey(toggle), key))
-                ?.Focus(method);
+            action();
         });
-    }
+
+    // Keeps the focus ring for someone who was using the keyboard, and only for them.
+    private static NavigationMethod FocusMethod(Control pressed) => pressed.Classes.Contains(":focus-visible") ? NavigationMethod.Tab : NavigationMethod.Unspecified;
 
     // What stays the same about a row when it is made afresh.
     private static object RowKey(ToggleButton toggle)
