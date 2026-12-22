@@ -39,6 +39,7 @@ The owner was shown R1 to R3 before saying to continue.
 - **Task 1** (`b393876`): edits go through the gate. Approved; four small test and comment tidy-ups go into Task 3's commit.
 - **Task 3** (`9a473c1`): creating, editing and deleting, with Task 1's tidy-ups. In review.
 - **Task 2** (`c811783`, fixed in `095e36a`): the tag editor. Review: `Enter` undid a choice just made, and names lost underscores; the fix made `Enter` remove a second parent.
+- **Task 4** (`46c301e`): the sidebar. In review.
 
 ## Outstanding
 

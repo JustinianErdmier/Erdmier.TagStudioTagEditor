@@ -306,7 +306,7 @@ public const double SidebarWidth = 270;                          // on GraphView
 - `GraphViewModel`, while a tag is selected: `Fit` uses the width less `SidebarWidth`, and `ZoomBy` the centre of what is left. Selecting a tag pans left just enough to put its
   right edge 24 px left of the sidebar; a tag with no position moves nothing, and deselecting moves nothing back.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `TheDetailsAreWorkedOut`: a tag with every part; `TheEmptyPartsAreLeftOut`; `ACategoryShowsUnderItself`; `ALoopOfParentsShows`.
   - `TheSidebarFollowsTheSelection`, `TheSidebarFollowsAnEdit`, `DeletingTheTagHidesIt`, `ClosingTheGraphHidesIt`.
   - `ClickingAChipSelectsItsTag`; `BuiltInTagsCannotBeDeletedHere`: disabled, and `BuiltInTip` still shows on hover (`ToolTip.ShowOnDisabled`).
@@ -314,10 +314,10 @@ public const double SidebarWidth = 270;                          // on GraphView
   - `FitLeavesRoomForTheSidebar`; `TheZoomButtonsUseTheVisibleCentre`.
   - `TheSidebarDoesNotResizeTheCanvas`; `TheSidebarKeepsThePointer`: a click on it deselects nothing, and the wheel over it does not zoom.
   - `ALongTagScrolls`: 40 children at 960 × 600; the last can be scrolled into view. `AToastLiesOverTheSidebar`.
-- [ ] **Step 2: Run them.** Presentation tests. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run the Presentation and architecture tests.** Expected: all pass.
-- [ ] **Step 5: Commit.** `feat(✨): show the selected tag in a sidebar`
+- [x] **Step 2: Run them.** Presentation tests. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run the Presentation and architecture tests.** Expected: all pass.
+- [x] **Step 5: Commit.** `feat(✨): show the selected tag in a sidebar`
 
 ---
 
