@@ -2,7 +2,7 @@ namespace Erdmier.TagStudioTagEditor.Presentation.Tests.Unit.ViewModels.Shell;
 
 public sealed class MainWindowViewModelTests
 {
-    private static MainWindowViewModel ViewModelOver(DocumentFixture f) => new(f.Service, f.View, new MenuBarViewModel(f.Service), new ToolbarViewModel(f.View, f.Tags), new CanvasOverlayViewModel(f.Service, f.Tags), new ToastHostViewModel(new ManualTimeProvider()));
+    private static MainWindowViewModel ViewModelOver(DocumentFixture f) => new(f.Service, f.View, new MenuBarViewModel(f.Service), new ToolbarViewModel(f.View, f.Tags), new CanvasOverlayViewModel(f.Service, f.Tags), new SidebarViewModel(f.Service, f.View, f.Tags), new ToastHostViewModel(new ManualTimeProvider()));
 
     [ Theory ]
     [ InlineData("nothing open", "TagStudio — Tag Editor") ]

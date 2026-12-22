@@ -29,7 +29,7 @@ internal sealed class AcceptanceHost : IDisposable
 
         Window = new MainWindow
         {
-            DataContext = new MainWindowViewModel(Documents, View, new MenuBarViewModel(Documents), Toolbar, new CanvasOverlayViewModel(Documents, tags), Toasts)
+            DataContext = new MainWindowViewModel(Documents, View, new MenuBarViewModel(Documents), Toolbar, new CanvasOverlayViewModel(Documents, tags), new SidebarViewModel(Documents, View, tags), Toasts)
         };
 
         Window.Show();

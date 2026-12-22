@@ -291,4 +291,52 @@
     <data name="EditFailed" xml:space="preserve">
         <value>Couldn't change the tag.</value>
     </data>
+    <data name="DeleteTag" xml:space="preserve">
+        <value>Delete Tag</value>
+    </data>
+    <data name="BuiltInTip" xml:space="preserve">
+        <value>Built-in tags can't be deleted</value>
+    </data>
+    <data name="BadgeCategory" xml:space="preserve">
+        <value>CATEGORY</value>
+    </data>
+    <data name="BadgeBuiltIn" xml:space="preserve">
+        <value>BUILT-IN</value>
+    </data>
+    <data name="BadgeDisamb" xml:space="preserve">
+        <value>DISAMB</value>
+    </data>
+    <data name="DisambTip" xml:space="preserve">
+        <value>Disambiguating parent</value>
+    </data>
+    <data name="BaseName" xml:space="preserve">
+        <value>Base name: {0}</value>
+    </data>
+    <data name="None" xml:space="preserve">
+        <value>None</value>
+    </data>
+    <data name="LabelShowsUnder" xml:space="preserve">
+        <value>SHOWS UNDER</value>
+    </data>
+    <data name="LabelHiddenFrom" xml:space="preserve">
+        <value>HIDDEN FROM</value>
+    </data>
+    <data name="LabelChildren" xml:space="preserve">
+        <value>CHILD TAGS</value>
+    </data>
+    <data name="CategoryChip" xml:space="preserve">
+        <value>◆ {0}</value>
+    </data>
+    <data name="CategoryChipItself" xml:space="preserve">
+        <value>◆ {0} (itself)</value>
+    </data>
+    <data name="NoCategoryGroup" xml:space="preserve">
+        <value>No category (general tag group)</value>
+    </data>
+    <data name="VisibilityNote" xml:space="preserve">
+        <value>Change category visibility in Edit Tag.</value>
+    </data>
+    <data name="HiddenNote" xml:space="preserve">
+        <value>Is Hidden: files with this tag are left out of searches unless 'Show Hidden Entries' is on.</value>
+    </data>
 </root>

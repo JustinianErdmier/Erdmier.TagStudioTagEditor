@@ -1,0 +1,243 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:models="using:Erdmier.TagStudioTagEditor.Presentation.Models"
+             xmlns:sidebar="using:Erdmier.TagStudioTagEditor.Presentation.ViewModels.Sidebar"
+             xmlns:graph="using:Erdmier.TagStudioTagEditor.Presentation.ViewModels.Graph"
+             xmlns:res="using:Erdmier.TagStudioTagEditor.Presentation.Resources"
+             mc:Ignorable="d"
+             x:Class="Erdmier.TagStudioTagEditor.Presentation.Views.Sidebar.SidebarView"
+             x:DataType="sidebar:SidebarViewModel"
+             x:Name="Sidebar"
+             Width="{x:Static graph:GraphViewModel.SidebarWidth}"
+             HorizontalAlignment="Right"
+             IsVisible="{Binding Details, Converter={x:Static ObjectConverters.IsNotNull}}">
+    <Design.DataContext>
+        <sidebar:SidebarViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="Border.badge">
+            <Setter Property="Background" Value="{StaticResource ControlBorderBrush}" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="Padding" Value="5,1" />
+            <Setter Property="Margin" Value="0,2,8,2" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.badge > TextBlock">
+            <Setter Property="FontSize" Value="9" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="LetterSpacing" Value="0.5" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="Border.box">
+            <Setter Property="Background" Value="{StaticResource ControlFillBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="Padding" Value="6,1" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
+        <Style Selector="Border.box > TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{StaticResource ControlTextBrush}" />
+        </Style>
+        <Style Selector="TextBlock.none">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontStyle" Value="Italic" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{StaticResource HelpTextBrush}" />
+        </Style>
+        <Style Selector="Button.action">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="10,6" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style Selector="Button.action.builtin">
+            <Setter Property="ToolTip.Tip" Value="{x:Static res:Strings.BuiltInTip}" />
+        </Style>
+    </UserControl.Styles>
+
+    <!-- The background keeps the pointer and the wheel from the canvas underneath (SDD §7.3). -->
+    <Border Background="{StaticResource SidebarBrush}"
+            BorderBrush="{StaticResource ChromeBorderBrush}"
+            BorderThickness="1,0,0,0">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="14" Spacing="10" DataContext="{Binding Details}" x:DataType="models:TagDetails">
+                <StackPanel Spacing="4">
+                    <WrapPanel>
+                        <TextBlock Margin="0,0,8,0"
+                                   VerticalAlignment="Center"
+                                   FontSize="14"
+                                   FontWeight="SemiBold"
+                                   TextWrapping="Wrap"
+                                   Foreground="{StaticResource TextPrimaryBrush}"
+                                   Text="{Binding DisplayName}" />
+                        <Border Classes="badge" IsVisible="{Binding IsCategory}">
+                            <TextBlock Text="{x:Static res:Strings.BadgeCategory}" />
+                        </Border>
+                        <Border Classes="badge" IsVisible="{Binding IsBuiltIn}">
+                            <TextBlock Text="{x:Static res:Strings.BadgeBuiltIn}" />
+                        </Border>
+                    </WrapPanel>
+                    <TextBlock FontSize="11"
+                               TextWrapping="Wrap"
+                               Foreground="{StaticResource TextMutedBrush}"
+                               IsVisible="{Binding BaseNameLine, Converter={x:Static ObjectConverters.IsNotNull}}"
+                               Text="{Binding BaseNameLine}" />
+                </StackPanel>
+
+                <StackPanel Spacing="4" IsVisible="{Binding !!Shorthand.Length}">
+                    <TextBlock Classes="label" Text="{x:Static res:Strings.LabelShorthand}" />
+                    <Border Classes="box">
+                        <TextBlock Text="{Binding Shorthand}" />
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Spacing="4" IsVisible="{Binding !!Aliases.Count}">
+                    <TextBlock Classes="label" Text="{x:Static res:Strings.LabelAliases}" />
+                    <ItemsControl ItemsSource="{Binding Aliases}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel ItemSpacing="4" LineSpacing="4" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Border Classes="box">
+                                    <TextBlock Text="{Binding}" />
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="label" Text="{x:Static res:Strings.LabelParents}" />
+                    <TextBlock Classes="none" IsVisible="{Binding !Parents.Count}" Text="{x:Static res:Strings.None}" />
+                    <ItemsControl ItemsSource="{Binding Parents}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="3" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:TagChip">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" HorizontalAlignment="Left">
+                                    <!-- The label goes in a text block: as string content, its first underscore would be taken for an access key. -->
+                                    <Button Grid.Column="0"
+                                            Classes="chip"
+                                            AutomationProperties.Name="{Binding Label}"
+                                            Command="{Binding #Sidebar.((sidebar:SidebarViewModel)DataContext).SelectCommand}"
+                                            CommandParameter="{Binding Id}">
+                                        <TextBlock Text="{Binding Label}" />
+                                    </Button>
+                                    <TextBlock Grid.Column="1"
+                                               VerticalAlignment="Center"
+                                               FontSize="9"
+                                               FontWeight="Bold"
+                                               LetterSpacing="0.5"
+                                               Foreground="{StaticResource SearchMatchBorderBrush}"
+                                               IsVisible="{Binding IsDisambiguating}"
+                                               ToolTip.Tip="{x:Static res:Strings.DisambTip}"
+                                               Text="{x:Static res:Strings.BadgeDisamb}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="label" Text="{x:Static res:Strings.LabelShowsUnder}" />
+                    <TextBlock Classes="none" IsVisible="{Binding !ShownUnder.Count}" Text="{x:Static res:Strings.NoCategoryGroup}" />
+                    <ItemsControl ItemsSource="{Binding ShownUnder}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel ItemSpacing="4" LineSpacing="4" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:TagChip">
+                                <Border Classes="chip">
+                                    <TextBlock Text="{Binding Label}" />
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <StackPanel Margin="0,2,0,0" Spacing="3" IsVisible="{Binding !!HiddenFrom.Count}">
+                        <TextBlock Classes="label" Text="{x:Static res:Strings.LabelHiddenFrom}" />
+                        <ItemsControl ItemsSource="{Binding HiddenFrom}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel ItemSpacing="4" LineSpacing="4" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:TagChip">
+                                    <Border Classes="chip off">
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4">
+                                            <Viewbox Grid.Column="0" Width="11" Height="11" VerticalAlignment="Center">
+                                                <Canvas Width="24" Height="24">
+                                                    <Path Data="{StaticResource EyeOffGeometry}"
+                                                          Stroke="{StaticResource TagLabelBrush}"
+                                                          StrokeThickness="2"
+                                                          StrokeLineCap="Round"
+                                                          StrokeJoin="Round" />
+                                                </Canvas>
+                                            </Viewbox>
+                                            <TextBlock Grid.Column="1" Text="{Binding Label}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <TextBlock Classes="help" Text="{x:Static res:Strings.VisibilityNote}" />
+                </StackPanel>
+
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="label" Text="{x:Static res:Strings.LabelChildren}" />
+                    <TextBlock Classes="none" IsVisible="{Binding !Children.Count}" Text="{x:Static res:Strings.None}" />
+                    <ItemsControl ItemsSource="{Binding Children}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="3" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:TagChip">
+                                <Button Classes="chip"
+                                        AutomationProperties.Name="{Binding Label}"
+                                        Command="{Binding #Sidebar.((sidebar:SidebarViewModel)DataContext).SelectCommand}"
+                                        CommandParameter="{Binding Id}">
+                                    <TextBlock Text="{Binding Label}" />
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <StackPanel Margin="0,4,0,0" Spacing="6">
+                    <Button Classes="action plain"
+                            Content="{x:Static res:Strings.EditTag}"
+                            Command="{Binding #Sidebar.((sidebar:SidebarViewModel)DataContext).Tags.EditTagCommand}" />
+                    <Button Classes="action destructive"
+                            Classes.builtin="{Binding IsBuiltIn}"
+                            ToolTip.ShowOnDisabled="True"
+                            Content="{x:Static res:Strings.DeleteTag}"
+                            Command="{Binding #Sidebar.((sidebar:SidebarViewModel)DataContext).Tags.DeleteTagCommand}" />
+                </StackPanel>
+
+                <TextBlock Classes="help" IsVisible="{Binding IsHidden}" Text="{x:Static res:Strings.HiddenNote}" />
+            </StackPanel>
+        </ScrollViewer>
+    </Border>
+</UserControl>

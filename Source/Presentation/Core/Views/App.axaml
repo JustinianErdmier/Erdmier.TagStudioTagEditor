@@ -20,5 +20,6 @@
     <Application.Styles>
         <Fluent2Theme />
         <StyleInclude Source="/Styles/Buttons.axaml" />
+        <StyleInclude Source="/Styles/Tags.axaml" />
     </Application.Styles>
 </Application>

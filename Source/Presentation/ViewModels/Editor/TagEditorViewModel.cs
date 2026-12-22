@@ -132,11 +132,7 @@ public sealed partial class TagEditorViewModel : ViewModelBase
 
     private EditedParent Parent(int id)
     {
-        Tag tag = _graph.ById[id];
-
-        string label = tag.Shorthand.Length > 0 ? string.Format(CultureInfo.CurrentCulture, Strings.NameWithShorthand, tag.Name, tag.Shorthand) : tag.Name;
-
-        return new EditedParent(id, label, _disambiguationId == id);
+        return new EditedParent(id, TagText.WithShorthand(_graph.ById[id]), _disambiguationId == id);
     }
 
     // The row for the tag itself has no ID, as a new tag has none yet.
