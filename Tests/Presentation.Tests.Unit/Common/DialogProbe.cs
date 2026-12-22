@@ -19,12 +19,11 @@ internal static class DialogProbe
 
     public static void Press(Window window, PhysicalKey key)
     {
+        Window behind = window.Owner as Window ?? window;
+
         window.KeyPressQwerty(key, RawInputModifiers.None);
-        // A key that answers the prompt closes it on the way down.
-        if (window.IsVisible)
-        {
-            window.KeyReleaseQwerty(key, RawInputModifiers.None);
-        }
+        // A key that answers the prompt closes it on the way down, and comes up over the window behind.
+        (window.IsVisible ? window : behind).KeyReleaseQwerty(key, RawInputModifiers.None);
 
         Dispatcher.UIThread.RunJobs();
     }

@@ -24,6 +24,14 @@
     <SolidColorBrush x:Key="TextPrimaryBrush" Color="#D4D4D8" />
     <SolidColorBrush x:Key="TextSecondaryBrush" Color="#8B8B92" />
     <SolidColorBrush x:Key="TextMutedBrush" Color="#6B6B72" />
+    <SolidColorBrush x:Key="HelpTextBrush" Color="#5A5A62" />
+
+    <!-- Tag editor: a chosen disambiguation radio or a shown eye, and the shown eye's fill -->
+    <SolidColorBrush x:Key="DisambiguationTextBrush" Color="#A0C8F0" />
+    <SolidColorBrush x:Key="EyeShownFillBrush" Color="#2F3A4A" />
+
+    <!-- The sidebar's DISAMB marker -->
+    <SolidColorBrush x:Key="DisambiguationBadgeBrush" Color="#6B9FD4" />
 
     <!-- Tags -->
     <SolidColorBrush x:Key="TagFillBrush" Color="#2C2C32" />

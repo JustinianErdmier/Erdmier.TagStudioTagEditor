@@ -25,6 +25,7 @@
                      MinHeight="0"
                      Height="3"
                      IsIndeterminate="True"
+                     IsHitTestVisible="False"
                      IsVisible="{Binding IsArranging}" />
     </Panel>
 </UserControl>

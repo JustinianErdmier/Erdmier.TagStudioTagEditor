@@ -5,6 +5,8 @@ namespace Erdmier.TagStudioTagEditor.Presentation.Core.Views;
 /// <summary>The Avalonia application. Composes the service provider through <see cref="PresentationCompositionRoot" /> and shows the main window.</summary>
 public sealed class App : Avalonia.Application
 {
+    static App() => HeldEnter.Watch();
+
     /// <inheritdoc />
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 

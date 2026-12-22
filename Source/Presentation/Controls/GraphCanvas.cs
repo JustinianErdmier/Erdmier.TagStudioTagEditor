@@ -45,6 +45,12 @@ public sealed class GraphCanvas : Control
         _ = new GraphCanvasInput(this);
     }
 
+    /// <summary>Raised when a double-click or <c>Enter</c> asks to edit the selected tag.</summary>
+    public event EventHandler? EditRequested;
+
+    /// <summary>Raised when <c>Delete</c> asks to delete the selected tag.</summary>
+    public event EventHandler? DeleteRequested;
+
     /// <summary>Gets or sets the scene to draw.</summary>
     public GraphScene? Scene
     {
@@ -72,6 +78,10 @@ public sealed class GraphCanvas : Control
         get => GetValue(HoveredTagIdProperty);
         set => SetValue(HoveredTagIdProperty, value);
     }
+
+    internal void RequestEdit() => EditRequested?.Invoke(this, EventArgs.Empty);
+
+    internal void RequestDelete() => DeleteRequested?.Invoke(this, EventArgs.Empty);
 
     /// <inheritdoc />
     public override void Render(DrawingContext context)

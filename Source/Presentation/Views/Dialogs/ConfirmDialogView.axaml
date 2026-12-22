@@ -6,7 +6,9 @@
              xmlns:dialogs="using:Erdmier.TagStudioTagEditor.Presentation.ViewModels.Dialogs"
              mc:Ignorable="d"
              x:Class="Erdmier.TagStudioTagEditor.Presentation.Views.Dialogs.ConfirmDialogView"
-             x:DataType="dialogs:ConfirmDialogViewModel">
+             x:DataType="dialogs:ConfirmDialogViewModel"
+             Focusable="True"
+             IsTabStop="False">
     <Design.DataContext>
         <dialogs:ConfirmDialogViewModel />
     </Design.DataContext>
@@ -16,6 +18,8 @@
                    FontSize="14"
                    FontWeight="SemiBold"
                    TextWrapping="Wrap"
+                   MaxLines="6"
+                   TextTrimming="CharacterEllipsis"
                    Foreground="{StaticResource TextPrimaryBrush}" />
         <TextBlock Text="{Binding Detail}"
                    IsVisible="{Binding HasDetail}"

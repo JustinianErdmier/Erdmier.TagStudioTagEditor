@@ -1,6 +1,12 @@
+using Avalonia.Controls.Primitives.PopupPositioning;
+using Avalonia.VisualTree;
+
 namespace Erdmier.TagStudioTagEditor.Presentation.Controls;
 
-/// <summary>Turns the pointer's actions on a <see cref="GraphCanvas" /> into hover, selection, zoom and pan (SDD §7.3). It belongs to the UI thread.</summary>
+/// <summary>
+/// Turns the pointer's actions on a <see cref="GraphCanvas" /> into hover, selection, zoom and pan, and with the keys into requests to edit or delete the selected tag (SDD §7.3,
+/// §9.5). It belongs to the UI thread.
+/// </summary>
 internal sealed class GraphCanvasInput
 {
     private const double DragThreshold = 4;
@@ -17,6 +23,15 @@ internal sealed class GraphCanvasInput
     private bool          _panning;
     private bool          _pendingClick;
 
+    // The tag the last first click of a series landed on, which a double-click edits.
+    private int? _firstClicked;
+
+    // Whether the last press, of any button or a finger, landed on a tag, which is when the pointer may open a context menu.
+    private bool _pressedTag;
+
+    // Where second presses are heard: they may land anywhere in the window, as the first click may have slid the view or opened the sidebar under the pointer.
+    private TopLevel? _topLevel;
+
     /// <summary>Starts listening to a canvas.</summary>
     /// <param name="canvas">The canvas.</param>
     public GraphCanvasInput(GraphCanvas canvas)
@@ -30,12 +45,19 @@ internal sealed class GraphCanvasInput
         canvas.PointerExited += OnExited;
         canvas.PointerWheelChanged += OnWheelChanged;
         canvas.PropertyChanged += OnPropertyChanged;
+        canvas.KeyDown += OnKeyDown;
+        canvas.ContextRequested += OnContextRequested;
+        canvas.AttachedToVisualTree += OnAttached;
+        canvas.DetachedFromVisualTree += OnDetached;
     }
 
     private bool IsGestureActive => _panning || _pendingClick;
 
     // Built when first needed, once for each scene.
     private TagHitTester? HitTester => _canvas.Scene is { } scene ? _hitTester ??= new TagHitTester(scene) : null;
+
+    // The menu is set on a control around the canvas.
+    private Control? MenuHost => _canvas.GetVisualAncestors().OfType<Control>().FirstOrDefault(control => control.ContextMenu is not null);
 
     private static double Distance(Point a, Point b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
 
@@ -52,10 +74,121 @@ internal sealed class GraphCanvasInput
             RefreshHover();
         }
 
+        // The menu is the selected tag's: a document that changes under it, as by Ctrl+N, takes the selection and the menu with it.
+        if (change.Property == GraphCanvas.SelectedTagIdProperty && _canvas.SelectedTagId is null)
+        {
+            MenuHost?.ContextMenu?.Close();
+        }
+
         if (change.Property == GraphCanvas.HoveredTagIdProperty)
         {
             _canvas.SetCurrentValue(InputElement.CursorProperty, _canvas.HoveredTagId is null ? null : HandCursor);
         }
+    }
+
+    private void OnAttached(object? sender, VisualTreeAttachmentEventArgs e)
+    {
+        _topLevel = TopLevel.GetTopLevel(_canvas);
+        _topLevel?.AddHandler(InputElement.PointerPressedEvent, OnTopLevelPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
+    }
+
+    private void OnDetached(object? sender, VisualTreeAttachmentEventArgs e)
+    {
+        _topLevel?.RemoveHandler(InputElement.PointerPressedEvent, OnTopLevelPressed);
+        _topLevel = null;
+        _firstClicked = null;
+    }
+
+    // Runs before the control under the pointer hears the press. A double-click's second press is taken here, so that nothing under it is pressed; the canvas itself then selects
+    // nothing and starts no pan. With Alt it is left to pan.
+    private void OnTopLevelPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.ClickCount == 1)
+        {
+            _firstClicked = null;
+        }
+        else if (e.ClickCount == 2
+                 && !IsGestureActive
+                 && e.GetCurrentPoint(_canvas).Properties.PointerUpdateKind == PointerUpdateKind.LeftButtonPressed
+                 && !e.KeyModifiers.HasFlag(KeyModifiers.Alt)
+                 && _firstClicked is { } id
+                 && _canvas.SelectedTagId == id)
+        {
+            e.Handled = true;
+
+            // The editor opens on this press: nothing is left holding the pointer, and the focus returns to the canvas when it closes.
+            e.Pointer.Capture(null);
+            _canvas.Focus();
+            _canvas.RequestEdit();
+        }
+    }
+
+    // The keys act on the way down: the release of the Enter that saved the editor reaches the canvas.
+    private void OnKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (_canvas.SelectedTagId is null || e.KeyModifiers != KeyModifiers.None)
+        {
+            return;
+        }
+
+        if (e.Key == Key.Enter)
+        {
+            e.Handled = true;
+            _canvas.RequestEdit();
+        }
+        else if (e.Key == Key.Delete)
+        {
+            e.Handled = true;
+            _canvas.RequestDelete();
+        }
+    }
+
+    // Marking the request handled keeps the menu shut: after a press on empty canvas, or from the keyboard, which gives no position, with no tag selected. The menu opens at the
+    // pointer by itself. From the keyboard Avalonia would centre it under the whole canvas, so it is opened here, by the tag.
+    private void OnContextRequested(object? sender, ContextRequestedEventArgs e)
+    {
+        bool byPointer = e.TryGetPosition(_canvas, out _);
+
+        e.Handled = byPointer ? !_pressedTag : _canvas.SelectedTagId is null;
+
+        if (e.Handled || MenuHost is not { ContextMenu: { } menu } host)
+        {
+            return;
+        }
+
+        menu.Placement = byPointer ? PlacementMode.Pointer : PlacementMode.AnchorAndGravity;
+        menu.PlacementAnchor = PopupAnchor.TopLeft;
+        menu.PlacementGravity = PopupGravity.BottomRight;
+        menu.PlacementRect = null;
+
+        if (!byPointer && _canvas.TranslatePoint(SelectedTagCorner(), host) is { } corner)
+        {
+            e.Handled = true;
+            menu.PlacementRect = new Rect(corner, new Size(1, 1));
+            menu.Open(host);
+        }
+    }
+
+    // The bottom left of the selected tag's box, kept within what the sidebar, open while a tag is selected, leaves of the canvas.
+    private Point SelectedTagCorner()
+    {
+        Point corner = default;
+
+        if (_canvas.Scene is { } scene
+            && _canvas.SelectedTagId is { } id
+            && scene.Positions.TryGetValue(id, out Point2 centre)
+            && scene.Sizes.TryGetValue(id, out NodeSize size))
+        {
+            Point2 screen = _canvas.Viewport.ToScreen(new Point2(centre.X - size.Width / 2, centre.Y + size.Height / 2));
+
+            corner = new Point(screen.X, screen.Y);
+        }
+
+        // Short of the far edges: a popup disregards a place wholly outside what it is placed on.
+        double right  = Math.Max(0, _canvas.Bounds.Width - GraphViewModel.SidebarWidth - 1);
+        double bottom = Math.Max(0, _canvas.Bounds.Height - 1);
+
+        return new Point(Math.Clamp(corner.X, 0, right), Math.Clamp(corner.Y, 0, bottom));
     }
 
     private void OnPressed(object? sender, PointerPressedEventArgs e)
@@ -67,15 +200,27 @@ internal sealed class GraphCanvasInput
         _pointer = point;
         e.Handled = true;
 
+        PointerUpdateKind kind = e.GetCurrentPoint(_canvas).Properties.PointerUpdateKind;
+
+        int? tag = IsGestureActive ? null : HitTester?.TagAt(ToGraph(point));
+
+        _pressedTag = tag is not null;
+
         // While a pointer holds a gesture, no other button or pointer starts one.
         if (IsGestureActive)
         {
             return;
         }
 
-        PointerUpdateKind kind = e.GetCurrentPoint(_canvas).Properties.PointerUpdateKind;
-
-        if (kind == PointerUpdateKind.MiddleButtonPressed)
+        if (kind == PointerUpdateKind.RightButtonPressed)
+        {
+            // The press holds the pointer to the canvas, so the release, which asks for the menu, comes here even when selecting slides the tag from under it.
+            if (tag is { } id)
+            {
+                _canvas.SetCurrentValue(GraphCanvas.SelectedTagIdProperty, id);
+            }
+        }
+        else if (kind == PointerUpdateKind.MiddleButtonPressed)
         {
             BeginGesture(e, point, MouseButton.Middle, panning: true);
         }
@@ -85,8 +230,13 @@ internal sealed class GraphCanvasInput
         }
         else if (kind == PointerUpdateKind.LeftButtonPressed)
         {
-            if (HitTester?.TagAt(ToGraph(point)) is { } id)
+            if (tag is { } id)
             {
+                if (e.ClickCount == 1)
+                {
+                    _firstClicked = id;
+                }
+
                 _canvas.SetCurrentValue(GraphCanvas.SelectedTagIdProperty, id);
             }
             else

@@ -7,7 +7,7 @@ public sealed class CanvasOverlayViewModelTests
         => HeadlessSession.RunAsync(async () =>
         {
             DocumentFixture f = await DocumentFixture.CreateAsync();
-            CanvasOverlayViewModel overlay = new(f.Service);
+            CanvasOverlayViewModel overlay = new(f.Service, f.Tags);
             List<string?> changed = [];
 
             overlay.PropertyChanged += (_, change) => changed.Add(change.PropertyName);
@@ -44,10 +44,10 @@ public sealed class CanvasOverlayViewModelTests
         => HeadlessSession.RunAsync(async () =>
         {
             DocumentFixture f = await DocumentFixture.CreateAsync();
-            CanvasOverlayViewModel overlay = new(f.Service);
+            CanvasOverlayViewModel overlay = new(f.Service, f.Tags);
 
             await f.RunAsync(f.Service.LoadDemoCommand);
-            await f.FinishAsync(f.Service.EditAsync(TagGraph.Empty));
+            await f.ShowAsync(TagGraph.Empty);
 
             overlay.IsVisible.ShouldBeTrue();
             overlay.Heading.ShouldBe("This graph is empty");
@@ -58,10 +58,10 @@ public sealed class CanvasOverlayViewModelTests
         => HeadlessSession.RunAsync(async () =>
         {
             DocumentFixture f = await DocumentFixture.CreateAsync();
-            CanvasOverlayViewModel overlay = new(f.Service);
+            CanvasOverlayViewModel overlay = new(f.Service, f.Tags);
 
             await f.RunAsync(f.Service.NewCommand);
-            await f.FinishAsync(f.Service.EditAsync(TagGraph.From([ DocumentFixture.Alpha ], [])));
+            await f.ShowAsync(TagGraph.From([ DocumentFixture.Alpha ], []));
 
             overlay.IsVisible.ShouldBeFalse();
         });

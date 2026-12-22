@@ -4,16 +4,18 @@ namespace Erdmier.TagStudioTagEditor.Presentation.ViewModels.Graph;
 public sealed class CanvasOverlayViewModel : ViewModelBase
 {
     /// <summary>Initialises the view model for the XAML designer, which never runs a command.</summary>
-    public CanvasOverlayViewModel() : this(new DocumentService(null!, null!, new ToastHostViewModel(), new GraphViewModel(), Microsoft.Extensions.Logging.Abstractions.NullLogger<DocumentService>.Instance))
+    public CanvasOverlayViewModel() : this(DesignDocument.Create().Documents, new TagCommands())
     {
     }
 
     /// <summary>Initialises the view model.</summary>
     /// <param name="documents">The open document, whose state picks the message and whose commands the buttons run.</param>
+    /// <param name="tags">The commands that change tags.</param>
     [ ActivatorUtilitiesConstructor ]
-    public CanvasOverlayViewModel(DocumentService documents)
+    public CanvasOverlayViewModel(DocumentService documents, TagCommands tags)
     {
         Documents = documents;
+        Tags = tags;
 
         documents.PropertyChanged += (_, change) =>
         {
@@ -28,6 +30,9 @@ public sealed class CanvasOverlayViewModel : ViewModelBase
 
     /// <summary>Gets the open document.</summary>
     public DocumentService Documents { get; }
+
+    /// <summary>Gets the commands that change tags.</summary>
+    public TagCommands Tags { get; }
 
     /// <summary>Gets whether the message shows: when nothing is open, or the graph has no tags.</summary>
     public bool IsVisible => !Documents.IsOpen || Documents.Graph.Tags.Count == 0;

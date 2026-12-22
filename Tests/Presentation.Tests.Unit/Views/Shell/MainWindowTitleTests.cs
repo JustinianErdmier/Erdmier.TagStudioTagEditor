@@ -16,7 +16,7 @@ public sealed class MainWindowTitleTests
 
             window.Title.ShouldBe("TagStudio — Tag Editor — one.json");
 
-            await f.FinishAsync(f.Service.EditAsync(TagGraph.From([ DocumentFixture.Alpha ], [])));
+            await f.ShowAsync(TagGraph.From([ DocumentFixture.Alpha ], []));
             Dispatcher.UIThread.RunJobs();
 
             window.Title.ShouldBe("TagStudio — Tag Editor — one.json  •");

@@ -254,4 +254,153 @@ public sealed class GraphViewModelTests
 
             viewModel.Viewport.ShouldBe(new GraphViewport(1.3, 37, -12));
         });
+
+    [ Theory ]
+    [ InlineData(1) ]
+    [ InlineData(0.5) ]
+    public Task SelectingUnderTheSidebarPansClear(double zoom)
+        => HeadlessSession.RunAsync(async () =>
+        {
+            (LayoutHarness _, GraphViewModel viewModel) = await OpenedAsync();
+
+            double right = RightOf(viewModel, Beta);
+
+            viewModel.Viewport = new GraphViewport(zoom, 900 - right * zoom, 40);
+            viewModel.SelectedTagId = Beta.Id;
+
+            viewModel.Viewport.Zoom.ShouldBe(zoom);
+            viewModel.Viewport.PanY.ShouldBe(40);
+            viewModel.Viewport.ToScreen(new Point2(right, 0)).X.ShouldBe(1000 - 294, 1e-9);
+
+            GraphViewport panned = viewModel.Viewport;
+
+            viewModel.SelectedTagId = null;
+
+            viewModel.Viewport.ShouldBe(panned);
+        });
+
+    [ Fact ]
+    public Task ATagClearOfTheSidebarDoesNotMove()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            (LayoutHarness _, GraphViewModel viewModel) = await OpenedAsync();
+
+            GraphViewport before = new(1, 706 - RightOf(viewModel, Beta), 0);
+
+            viewModel.Viewport = before;
+            viewModel.SelectedTagId = Beta.Id;
+
+            viewModel.Viewport.ShouldBe(before);
+        });
+
+    [ Fact ]
+    public Task ATagWithNoPositionMovesNothing()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            LayoutHarness harness = new();
+            GraphViewModel viewModel = new(harness.Coordinator);
+
+            await viewModel.ResizeCommand.ExecuteAsync(new Size(1000, 600));
+
+            _ = viewModel.OpenAsync(Document(Alpha));
+
+            viewModel.Viewport = new GraphViewport(1, 5000, 0);
+            viewModel.SelectedTagId = Alpha.Id;
+
+            viewModel.Viewport.ShouldBe(new GraphViewport(1, 5000, 0));
+
+            await harness.CompleteAsync(0);
+        });
+
+    [ Fact ]
+    public Task AnEditThatKeepsTheSelectionDoesNotPan()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            (LayoutHarness harness, GraphViewModel viewModel) = await OpenedAsync();
+
+            viewModel.SelectedTagId = Beta.Id;
+
+            GraphViewport underTheSidebar = new(1, 900 - RightOf(viewModel, Beta), 0);
+
+            viewModel.Viewport = underTheSidebar;
+
+            Task editing = viewModel.EditAsync(TagGraph.From([ Alpha, Beta ], []));
+
+            await harness.CompleteAsync(1);
+            await editing;
+
+            viewModel.Viewport.ShouldBe(underTheSidebar);
+        });
+
+    [ Fact ]
+    public Task FitLeavesRoomForTheSidebar()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            (LayoutHarness _, GraphViewModel viewModel) = await OpenedAsync();
+
+            GraphScene scene = viewModel.Scene.ShouldNotBeNull();
+
+            viewModel.SelectedTagId = Alpha.Id;
+            viewModel.Fit();
+
+            viewModel.Viewport.ShouldBe(GraphViewport.From(FitCalculator.Fit(new FitRequest(scene.Positions, scene.Sizes, 730, 600))));
+        });
+
+    [ Fact ]
+    public Task OpeningAfterASelectionFitsTheWholeWidth()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            (LayoutHarness harness, GraphViewModel viewModel) = await OpenedAsync();
+
+            viewModel.SelectedTagId = Alpha.Id;
+
+            Task opening = viewModel.OpenAsync(Document(Alpha, Beta));
+
+            await harness.CompleteAsync(1);
+            await opening;
+
+            GraphScene scene = viewModel.Scene.ShouldNotBeNull();
+
+            viewModel.Viewport.ShouldBe(GraphViewport.From(FitCalculator.Fit(new FitRequest(scene.Positions, scene.Sizes, 1000, 600))));
+        });
+
+    [ Fact ]
+    public Task TheZoomButtonsUseTheVisibleCentre()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            (LayoutHarness _, GraphViewModel viewModel) = await OpenedAsync();
+
+            viewModel.SelectedTagId = Alpha.Id;
+
+            Point2 centre = viewModel.Viewport.ToGraph(new Point2(365, 300));
+
+            viewModel.ZoomBy(GraphViewport.ButtonIn);
+
+            Point2 after = viewModel.Viewport.ToScreen(centre);
+
+            after.X.ShouldBe(365, 1e-9);
+            after.Y.ShouldBe(300, 1e-9);
+        });
+
+    [ Fact ]
+    public Task ACanvasNarrowerThanTheSidebarStillFits()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            (LayoutHarness _, GraphViewModel viewModel) = await OpenedAsync();
+
+            // A later size waits for the resize pause on a clock that stands still, so it is not awaited; the view model keeps it at once.
+            viewModel.ResizeCommand.Execute(new Size(200, 600));
+
+            viewModel.SelectedTagId = Alpha.Id;
+
+            Should.NotThrow(viewModel.Fit);
+            viewModel.Viewport.Zoom.ShouldBeGreaterThan(0);
+        });
+
+    private static double RightOf(GraphViewModel viewModel, Tag tag)
+    {
+        GraphScene scene = viewModel.Scene.ShouldNotBeNull();
+
+        return scene.Positions[tag.Id].X + scene.Sizes[tag.Id].Width / 2;
+    }
 }

@@ -6,6 +6,12 @@ namespace Erdmier.TagStudioTagEditor.Presentation.ViewModels.Graph;
 /// </summary>
 public sealed partial class GraphViewModel : ViewModelBase
 {
+    /// <summary>The width of the details sidebar, which lies over the canvas's right edge while a tag is selected.</summary>
+    public const double SidebarWidth = 270;
+
+    // The gap a newly selected tag is left clear of the sidebar by.
+    private const double SidebarClearance = 24;
+
     private readonly LayoutCoordinator _coordinator;
 
     // The canvas's last size; nothing can be fitted to it until the canvas has been laid out.
@@ -34,6 +40,15 @@ public sealed partial class GraphViewModel : ViewModelBase
         coordinator.FitRequested += (_, _) => Fit();
     }
 
+    /// <summary>Raised when the canvas asks to edit the selected tag.</summary>
+    public event EventHandler? EditRequested;
+
+    /// <summary>Raised when the canvas asks to delete the selected tag.</summary>
+    public event EventHandler? DeleteRequested;
+
+    /// <summary>Raised when the canvas should take the keyboard focus, so that the keys act on the selected tag.</summary>
+    public event EventHandler? CanvasFocusRequested;
+
     /// <summary>Gets the graph with its positions and routes, or <c>null</c> when nothing is open.</summary>
     public GraphScene? Scene => _coordinator.Scene;
 
@@ -42,6 +57,9 @@ public sealed partial class GraphViewModel : ViewModelBase
 
     /// <summary>Gets the layout in use.</summary>
     public LayoutKind Kind => _coordinator.Kind;
+
+    // The width of canvas the sidebar leaves to be seen; never nothing, as a canvas narrower than the sidebar still has to be fitted to.
+    private double VisibleWidth => SelectedTagId is null ? _size.Width : Math.Max(1, _size.Width - SidebarWidth);
 
     /// <summary>Gets or sets where the graph sits on the screen.</summary>
     [ ObservableProperty ]
@@ -54,6 +72,15 @@ public sealed partial class GraphViewModel : ViewModelBase
     /// <summary>Gets or sets the hovered tag's ID, or <c>null</c> when none is.</summary>
     [ ObservableProperty ]
     public partial int? HoveredTagId { get; set; }
+
+    /// <summary>Asks to edit the selected tag; whoever can edit listens to <see cref="EditRequested" />.</summary>
+    public void RequestEdit() => EditRequested?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>Asks to delete the selected tag; whoever can delete listens to <see cref="DeleteRequested" />.</summary>
+    public void RequestDelete() => DeleteRequested?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>Asks for the canvas to take the keyboard focus; its view listens to <see cref="CanvasFocusRequested" />.</summary>
+    public void RequestCanvasFocus() => CanvasFocusRequested?.Invoke(this, EventArgs.Empty);
 
     /// <summary>Opens a document: nothing is selected or hovered, and the graph is laid out and fitted. A graph with no tags has nothing to fit, so the view goes back to its start.</summary>
     /// <param name="document">The document.</param>
@@ -104,7 +131,7 @@ public sealed partial class GraphViewModel : ViewModelBase
     /// <returns>A task that ends when the layout is applied, dropped or not needed.</returns>
     public Task SwitchToAsync(LayoutKind kind) => _coordinator.SwitchToAsync(kind);
 
-    /// <summary>Brings every placed tag of the graph into view.</summary>
+    /// <summary>Brings every placed tag of the graph into view, clear of the sidebar while it is open.</summary>
     public void Fit()
     {
         if (Scene is not { } scene || _size.Width < 1 || _size.Height < 1)
@@ -114,10 +141,10 @@ public sealed partial class GraphViewModel : ViewModelBase
 
         Dictionary<int, Point2> placed = scene.Positions.Where(position => scene.Graph.ById.ContainsKey(position.Key)).ToDictionary();
 
-        Viewport = GraphViewport.From(FitCalculator.Fit(new FitRequest(placed, scene.Sizes, _size.Width, _size.Height)));
+        Viewport = GraphViewport.From(FitCalculator.Fit(new FitRequest(placed, scene.Sizes, VisibleWidth, _size.Height)));
     }
 
-    /// <summary>Zooms about the centre of the canvas, so the graph point there stays put. Nothing changes before the canvas has a size, or at a zoom limit.</summary>
+    /// <summary>Zooms about the centre of what the sidebar leaves of the canvas, so the graph point there stays put. Nothing changes before the canvas has a size, or at a zoom limit.</summary>
     /// <param name="factor">What to multiply the zoom by.</param>
     public void ZoomBy(double factor)
     {
@@ -126,7 +153,28 @@ public sealed partial class GraphViewModel : ViewModelBase
             return;
         }
 
-        Viewport = Viewport.ZoomedBy(factor, new Point2(_size.Width / 2, _size.Height / 2));
+        Viewport = Viewport.ZoomedBy(factor, new Point2(VisibleWidth / 2, _size.Height / 2));
+    }
+
+    // Every way of selecting comes through here: a tag that the sidebar would cover is panned just clear of it (SDD §7.3). Nothing is panned back.
+    partial void OnSelectedTagIdChanged(int? value)
+    {
+        if (value is not { } id
+            || Scene is not { } scene
+            || _size.Width < 1
+            || !scene.Positions.TryGetValue(id, out Point2 centre)
+            || !scene.Sizes.TryGetValue(id, out NodeSize size))
+        {
+            return;
+        }
+
+        double right = Viewport.ToScreen(new Point2(centre.X + size.Width / 2, centre.Y)).X;
+        double limit = _size.Width - SidebarWidth - SidebarClearance;
+
+        if (right > limit)
+        {
+            Viewport = Viewport.PannedBy(limit - right, 0);
+        }
     }
 
     // Every size is passed on, and none is dropped for a layout still running: the coordinator cancels the stale ones.

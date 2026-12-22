@@ -16,7 +16,11 @@ global using Erdmier.TagStudioTagEditor.Application.Common.Graphs;
 global using Erdmier.TagStudioTagEditor.Application.Features.Documents.LoadDemoGraph;
 global using Erdmier.TagStudioTagEditor.Application.Features.Documents.OpenGraph;
 global using Erdmier.TagStudioTagEditor.Application.Features.Documents.SaveGraph;
+global using Erdmier.TagStudioTagEditor.Application.Features.Editing.CreateTag;
+global using Erdmier.TagStudioTagEditor.Application.Features.Editing.DeleteTag;
+global using Erdmier.TagStudioTagEditor.Application.Features.Editing.UpdateTag;
 global using Erdmier.TagStudioTagEditor.Application.Features.Layout.ArrangeGraph;
+global using Erdmier.TagStudioTagEditor.Domain.Categories;
 global using Erdmier.TagStudioTagEditor.Domain.Layout;
 global using Erdmier.TagStudioTagEditor.Domain.Tags;
 global using Erdmier.TagStudioTagEditor.Presentation.Common;
@@ -27,12 +31,16 @@ global using Erdmier.TagStudioTagEditor.Presentation.Models;
 global using Erdmier.TagStudioTagEditor.Presentation.Resources;
 global using Erdmier.TagStudioTagEditor.Presentation.ViewModels;
 global using Erdmier.TagStudioTagEditor.Presentation.ViewModels.Dialogs;
+global using Erdmier.TagStudioTagEditor.Presentation.ViewModels.Editor;
 global using Erdmier.TagStudioTagEditor.Presentation.ViewModels.Graph;
 global using Erdmier.TagStudioTagEditor.Presentation.ViewModels.Shell;
+global using Erdmier.TagStudioTagEditor.Presentation.ViewModels.Sidebar;
 global using Erdmier.TagStudioTagEditor.Presentation.ViewModels.Toasts;
 global using Erdmier.TagStudioTagEditor.Presentation.Views.Dialogs;
+global using Erdmier.TagStudioTagEditor.Presentation.Views.Editor;
 global using Erdmier.TagStudioTagEditor.Presentation.Views.Graph;
 global using Erdmier.TagStudioTagEditor.Presentation.Views.Shell;
+global using Erdmier.TagStudioTagEditor.Presentation.Views.Sidebar;
 
 global using ErrorOr;
 

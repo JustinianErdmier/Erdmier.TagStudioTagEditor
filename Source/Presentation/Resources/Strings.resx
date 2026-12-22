@@ -174,4 +174,175 @@
     <data name="FitTip" xml:space="preserve">
         <value>Fit the whole graph in view</value>
     </data>
+    <data name="CreateTag" xml:space="preserve">
+        <value>Create Tag</value>
+    </data>
+    <data name="EditTag" xml:space="preserve">
+        <value>Edit Tag</value>
+    </data>
+    <data name="SaveChanges" xml:space="preserve">
+        <value>Save Changes</value>
+    </data>
+    <data name="LabelName" xml:space="preserve">
+        <value>NAME</value>
+    </data>
+    <data name="NameHint" xml:space="preserve">
+        <value>Full tag name…</value>
+    </data>
+    <data name="NameHelp" xml:space="preserve">
+        <value>The base name of the tag. Does not have to be unique.</value>
+    </data>
+    <data name="LabelShorthand" xml:space="preserve">
+        <value>SHORTHAND</value>
+    </data>
+    <data name="ShorthandHint" xml:space="preserve">
+        <value>Optional short name…</value>
+    </data>
+    <data name="ShorthandHelp" xml:space="preserve">
+        <value>Abbreviation used when space is limited, for disambiguation labels, and for search.</value>
+    </data>
+    <data name="LabelAliases" xml:space="preserve">
+        <value>ALIASES</value>
+    </data>
+    <data name="AliasesHint" xml:space="preserve">
+        <value>Comma-separated alternate names…</value>
+    </data>
+    <data name="AliasesHelp" xml:space="preserve">
+        <value>Alternate names that are searchable alongside the tag name and shorthand.</value>
+    </data>
+    <data name="IsCategory" xml:space="preserve">
+        <value>Is Category</value>
+    </data>
+    <data name="IsHidden" xml:space="preserve">
+        <value>Is Hidden</value>
+    </data>
+    <data name="HiddenHelp" xml:space="preserve">
+        <value>Hidden: files with this tag are left out of searches unless "Show Hidden Entries" is on. The tag itself stays visible.</value>
+    </data>
+    <data name="LabelParents" xml:space="preserve">
+        <value>PARENT TAGS</value>
+    </data>
+    <data name="ParentHint" xml:space="preserve">
+        <value>Search to add parent…</value>
+    </data>
+    <data name="NoMatches" xml:space="preserve">
+        <value>No matches</value>
+    </data>
+    <data name="Disambiguate" xml:space="preserve">
+        <value>Disambiguate</value>
+    </data>
+    <data name="DisambiguateTip" xml:space="preserve">
+        <value>Use this parent tag for disambiguation (only one parent can be used)</value>
+    </data>
+    <data name="DisambiguateHelp" xml:space="preserve">
+        <value>Only one parent can disambiguate. Click the selected one again to clear it.</value>
+    </data>
+    <data name="RemoveParent" xml:space="preserve">
+        <value>Remove this parent</value>
+    </data>
+    <data name="LabelVisibility" xml:space="preserve">
+        <value>CATEGORY VISIBILITY</value>
+    </data>
+    <data name="VisibilityLine" xml:space="preserve">
+        <value>Inherited from parent tags</value>
+    </data>
+    <data name="VisibilityTip" xml:space="preserve">
+        <value>Show tag in this category</value>
+    </data>
+    <data name="VisibilityHelp" xml:space="preserve">
+        <value>Hide a category to stop showing the tag under it while keeping the parent tag. Categories only affect how tags are grouped, not searches.</value>
+    </data>
+    <data name="NoCategories" xml:space="preserve">
+        <value>No categories. This tag appears in the general (uncategorised) group.</value>
+    </data>
+    <data name="ThisTag" xml:space="preserve">
+        <value>{0} (this tag)</value>
+    </data>
+    <data name="ThisTagUnnamed" xml:space="preserve">
+        <value>This tag</value>
+    </data>
+    <data name="LabelPreview" xml:space="preserve">
+        <value>DISPLAY NAME PREVIEW</value>
+    </data>
+    <data name="NameWithShorthand" xml:space="preserve">
+        <value>{0} ({1})</value>
+    </data>
+    <data name="NewTagButton" xml:space="preserve">
+        <value>+ New Tag</value>
+    </data>
+    <data name="DeleteHeading" xml:space="preserve">
+        <value>Delete "{0}"?</value>
+    </data>
+    <data name="DeleteDetail" xml:space="preserve">
+        <value>This removes the tag, its aliases and all its parent/child relationships. Tags that used it for disambiguation go back to their base name.</value>
+    </data>
+    <data name="DeleteConfirm" xml:space="preserve">
+        <value>Delete</value>
+    </data>
+    <data name="ToastCreated" xml:space="preserve">
+        <value>Created tag "{0}"</value>
+    </data>
+    <data name="ToastUpdated" xml:space="preserve">
+        <value>Updated tag "{0}"</value>
+    </data>
+    <data name="ToastDeleted" xml:space="preserve">
+        <value>Deleted tag "{0}"</value>
+    </data>
+    <data name="EditFailed" xml:space="preserve">
+        <value>Couldn't change the tag.</value>
+    </data>
+    <data name="AddChildTag" xml:space="preserve">
+        <value>Add Child Tag</value>
+    </data>
+    <data name="AddParentTag" xml:space="preserve">
+        <value>Add Parent Tag</value>
+    </data>
+    <data name="DeleteTag" xml:space="preserve">
+        <value>Delete Tag</value>
+    </data>
+    <data name="BuiltInTip" xml:space="preserve">
+        <value>Built-in tags can't be deleted</value>
+    </data>
+    <data name="BadgeCategory" xml:space="preserve">
+        <value>CATEGORY</value>
+    </data>
+    <data name="BadgeBuiltIn" xml:space="preserve">
+        <value>BUILT-IN</value>
+    </data>
+    <data name="BadgeDisamb" xml:space="preserve">
+        <value>DISAMB</value>
+    </data>
+    <data name="DisambTip" xml:space="preserve">
+        <value>Disambiguating parent</value>
+    </data>
+    <data name="BaseName" xml:space="preserve">
+        <value>Base name: {0}</value>
+    </data>
+    <data name="None" xml:space="preserve">
+        <value>None</value>
+    </data>
+    <data name="LabelShowsUnder" xml:space="preserve">
+        <value>SHOWS UNDER</value>
+    </data>
+    <data name="LabelHiddenFrom" xml:space="preserve">
+        <value>HIDDEN FROM</value>
+    </data>
+    <data name="LabelChildren" xml:space="preserve">
+        <value>CHILD TAGS</value>
+    </data>
+    <data name="CategoryChip" xml:space="preserve">
+        <value>◆ {0}</value>
+    </data>
+    <data name="CategoryChipItself" xml:space="preserve">
+        <value>◆ {0} (itself)</value>
+    </data>
+    <data name="NoCategoryGroup" xml:space="preserve">
+        <value>No category (general tag group)</value>
+    </data>
+    <data name="VisibilityNote" xml:space="preserve">
+        <value>Change category visibility in Edit Tag.</value>
+    </data>
+    <data name="HiddenNote" xml:space="preserve">
+        <value>Is Hidden: files with this tag are left out of searches unless 'Show Hidden Entries' is on.</value>
+    </data>
 </root>

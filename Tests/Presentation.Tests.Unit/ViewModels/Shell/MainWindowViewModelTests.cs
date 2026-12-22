@@ -2,7 +2,7 @@ namespace Erdmier.TagStudioTagEditor.Presentation.Tests.Unit.ViewModels.Shell;
 
 public sealed class MainWindowViewModelTests
 {
-    private static MainWindowViewModel ViewModelOver(DocumentFixture f) => new(f.Service, f.View, new MenuBarViewModel(f.Service), new ToolbarViewModel(f.View), new CanvasOverlayViewModel(f.Service), new ToastHostViewModel(new ManualTimeProvider()));
+    private static MainWindowViewModel ViewModelOver(DocumentFixture f) => new(f.Service, f.View, new MenuBarViewModel(f.Service), new ToolbarViewModel(f.View, f.Tags), new CanvasOverlayViewModel(f.Service, f.Tags), new SidebarViewModel(f.Service, f.View, f.Tags), new GraphContextMenuViewModel(f.Tags), new ToastHostViewModel(new ManualTimeProvider()));
 
     [ Theory ]
     [ InlineData("nothing open", "TagStudio — Tag Editor") ]
@@ -32,7 +32,7 @@ public sealed class MainWindowViewModelTests
 
             if (state.EndsWith("modified", StringComparison.Ordinal))
             {
-                await f.FinishAsync(f.Service.EditAsync(TagGraph.From([ DocumentFixture.Alpha, DocumentFixture.Beta ], [])));
+                await f.ShowAsync(TagGraph.From([ DocumentFixture.Alpha, DocumentFixture.Beta ], []));
             }
 
             viewModel.Title.ShouldBe(expected);

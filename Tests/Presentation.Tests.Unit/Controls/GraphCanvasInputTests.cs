@@ -1,3 +1,5 @@
+using Erdmier.TagStudioTagEditor.Presentation.Tests.Unit.Views.Shell;
+
 namespace Erdmier.TagStudioTagEditor.Presentation.Tests.Unit.Controls;
 
 public sealed class GraphCanvasInputTests
@@ -146,10 +148,25 @@ public sealed class GraphCanvasInputTests
         });
 
     [ Fact ]
-    public Task ARightPressChangesNothing()
+    public Task ARightPressOnATagSelectsItAndPansNothing()
         => Run((_, canvas, window) =>
         {
             window.MouseDown(OnTagTwo, MouseButton.Right);
+
+            canvas.SelectedTagId.ShouldBe(2);
+
+            window.MouseMove(new Point(320, 200), RawInputModifiers.RightMouseButton);
+            window.MouseUp(new Point(320, 200), MouseButton.Right);
+
+            canvas.SelectedTagId.ShouldBe(2);
+            canvas.Viewport.ShouldBe(GraphViewport.Default);
+        }, selected: 1);
+
+    [ Fact ]
+    public Task ARightPressOnEmptyCanvasChangesNothing()
+        => Run((_, canvas, window) =>
+        {
+            window.MouseDown(Empty, MouseButton.Right);
             window.MouseMove(new Point(320, 200), RawInputModifiers.RightMouseButton);
             window.MouseUp(new Point(320, 200), MouseButton.Right);
 
@@ -398,5 +415,280 @@ public sealed class GraphCanvasInputTests
             window.MouseMove(new Point(260, 60));
 
             canvas.Viewport.PanX.ShouldBe(30);
+        });
+
+    private static void Click(Window window, Point point, RawInputModifiers modifiers = RawInputModifiers.None)
+    {
+        window.MouseDown(point, MouseButton.Left, modifiers);
+        window.MouseUp(point, MouseButton.Left, modifiers);
+    }
+
+    // What the canvas has asked, as "edit 1" or "delete 1": the event and the tag selected when it was raised.
+    private static List<string> Asked(GraphCanvas canvas)
+    {
+        List<string> asked = [];
+
+        canvas.EditRequested += (_, _) => asked.Add($"edit {canvas.SelectedTagId}");
+        canvas.DeleteRequested += (_, _) => asked.Add($"delete {canvas.SelectedTagId}");
+
+        return asked;
+    }
+
+    // Selecting slides the view, as the sidebar makes the view model do.
+    private static void SlidesOnSelection(GraphCanvas canvas, double by)
+        => canvas.PropertyChanged += (_, change) =>
+        {
+            if (change.Property == GraphCanvas.SelectedTagIdProperty)
+            {
+                canvas.Viewport = new GraphViewport(1, by, 0);
+            }
+        };
+
+    [ Fact ]
+    public Task ADoubleClickAsksToEdit()
+        => Run((_, canvas, window) =>
+        {
+            List<string> asked = Asked(canvas);
+
+            Click(window, OnTagOne);
+            asked.ShouldBeEmpty();
+
+            window.MouseDown(OnTagOne, MouseButton.Left);
+
+            asked.ShouldBe([ "edit 1" ]);
+
+            // It starts no pan.
+            window.MouseMove(new Point(200, 250), RawInputModifiers.LeftMouseButton);
+            window.MouseUp(new Point(200, 250), MouseButton.Left);
+
+            canvas.Viewport.ShouldBe(GraphViewport.Default);
+            canvas.SelectedTagId.ShouldBe(1);
+        });
+
+    [ Fact ]
+    public Task ATripleClickAsksOnce()
+        => Run((_, canvas, window) =>
+        {
+            List<string> asked = Asked(canvas);
+
+            Click(window, OnTagOne);
+            Click(window, OnTagOne);
+            Click(window, OnTagOne);
+            Click(window, OnTagOne);
+
+            asked.ShouldBe([ "edit 1" ]);
+        });
+
+    // After the first click the view slides, so that the second press lands on the other tag, or on empty canvas.
+    [ Theory ]
+    [ InlineData(200) ]
+    [ InlineData(-500) ]
+    public Task ADoubleClickEditsTheTagFirstClicked(double slide)
+        => Run((_, canvas, window) =>
+        {
+            List<string> asked = Asked(canvas);
+
+            SlidesOnSelection(canvas, slide);
+
+            Click(window, OnTagTwo);
+            Click(window, OnTagTwo);
+
+            asked.ShouldBe([ "edit 2" ]);
+            canvas.SelectedTagId.ShouldBe(2);
+        });
+
+    [ Fact ]
+    public Task ADoubleClickAsksNothingOnceTheTagIsNoLongerSelected()
+        => Run((_, canvas, window) =>
+        {
+            List<string> asked = Asked(canvas);
+
+            Click(window, OnTagOne);
+            canvas.SelectedTagId = 2;
+            Click(window, OnTagOne);
+
+            asked.ShouldBeEmpty();
+        });
+
+    [ Fact ]
+    public Task ADoubleClickOnEmptyCanvasDoesNothing()
+        => Run((_, canvas, window) =>
+        {
+            List<string> asked = Asked(canvas);
+
+            Click(window, Empty);
+            Click(window, Empty);
+
+            asked.ShouldBeEmpty();
+
+            // Straight after a drag with a tag selected.
+            Click(window, OnTagOne);
+            window.MouseDown(Empty, MouseButton.Left);
+            window.MouseMove(new Point(260, 60), RawInputModifiers.LeftMouseButton);
+            window.MouseUp(new Point(260, 60), MouseButton.Left);
+            Click(window, new Point(260, 60));
+
+            canvas.SelectedTagId.ShouldBeNull();
+            asked.ShouldBeEmpty();
+        });
+
+    [ Fact ]
+    public Task ADoubleClickWithAltPans()
+        => Run((_, canvas, window) =>
+        {
+            List<string> asked = Asked(canvas);
+
+            Click(window, OnTagOne);
+            Click(window, OnTagOne, RawInputModifiers.Alt);
+            window.MouseDown(OnTagOne, MouseButton.Left, RawInputModifiers.Alt);
+            window.MouseMove(new Point(130, 150), RawInputModifiers.Alt);
+
+            asked.ShouldBeEmpty();
+            canvas.Viewport.PanX.ShouldBe(30);
+        });
+
+    [ Theory ]
+    [ InlineData(PhysicalKey.Enter, "edit 1") ]
+    [ InlineData(PhysicalKey.NumPadEnter, "edit 1") ]
+    [ InlineData(PhysicalKey.Delete, "delete 1") ]
+    public Task TheKeysAskOnlyForASelectedTag(PhysicalKey key, string expected)
+        => Run((_, canvas, window) =>
+        {
+            List<string> asked = Asked(canvas);
+
+            canvas.Focus();
+            window.KeyPressQwerty(key, RawInputModifiers.None);
+            window.KeyReleaseQwerty(key, RawInputModifiers.None);
+
+            asked.ShouldBeEmpty();
+
+            canvas.SelectedTagId = 1;
+            window.KeyPressQwerty(key, RawInputModifiers.None);
+
+            asked.ShouldBe([ expected ]);
+
+            window.KeyReleaseQwerty(key, RawInputModifiers.None);
+
+            asked.ShouldBe([ expected ]);
+        });
+
+    [ Fact ]
+    public Task TheKeysNeedTheFocus()
+        => Run((_, canvas, window) =>
+        {
+            List<string> asked = Asked(canvas);
+
+            canvas.IsFocused.ShouldBeFalse();
+            window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            window.KeyPressQwerty(PhysicalKey.Delete, RawInputModifiers.None);
+
+            asked.ShouldBeEmpty();
+        }, selected: 1);
+
+    // The first click selects the tag, which opens the sidebar over the pointer and slides the tag from under it.
+    [ Theory ]
+    [ InlineData("button") ]
+    [ InlineData("chip") ]
+    public Task ADoubleClickOnATagTheSidebarCoversEditsIt(string under)
+        => HeadlessSession.RunAsync(async () =>
+        {
+            CanvasShell shell = await CanvasShell.ShowAsync();
+            Point point = shell.PointOfSidebarControl(under);
+
+            shell.PutTag(CanvasShell.Child, point);
+
+            shell.Click(point);
+
+            shell.Fixture.View.SelectedTagId.ShouldBe(CanvasShell.Child);
+            shell.Window.InputHitTest(point).ShouldNotBeOfType<GraphCanvas>();
+
+            shell.Click(point);
+
+            await shell.Fixture.Dialogs.Received(1).EditTagAsync(Arg.Any<TagGraph>(), CanvasShell.Child, null);
+            await shell.Fixture.Dialogs.DidNotReceive().ConfirmDeleteAsync(Arg.Any<string>());
+            shell.Fixture.View.SelectedTagId.ShouldBe(CanvasShell.Child);
+            shell.Canvas.IsFocused.ShouldBeTrue();
+
+            ShellProbe.Close(shell.Window);
+        });
+
+    [ Fact ]
+    public Task ADoubleClickThatBeginsOnTheSidebarDoesNothing()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            CanvasShell shell = await CanvasShell.ShowAsync();
+
+            shell.PutTag(CanvasShell.Child, new Point(200, 300));
+            shell.Click(new Point(200, 300));
+
+            Point onTheSidebar = new(shell.Window.ClientSize.Width - 100, shell.Window.ClientSize.Height - 20);
+
+            shell.Click(onTheSidebar);
+            shell.Click(onTheSidebar);
+
+            await shell.Fixture.Dialogs.DidNotReceive().EditTagAsync(Arg.Any<TagGraph>(), Arg.Any<int?>(), Arg.Any<int?>());
+
+            ShellProbe.Close(shell.Window);
+        });
+
+    [ Fact ]
+    public Task SavingWithEnterDoesNotReopenTheEditor()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            CanvasShell shell = await CanvasShell.ShowAsync();
+
+            shell.UseRealEditor();
+            shell.PutTag(CanvasShell.Child, new Point(200, 300));
+            shell.Click(new Point(200, 300));
+            shell.Press(PhysicalKey.Enter);
+
+            Window editor = shell.Window.OwnedWindows.ShouldHaveSingleItem();
+
+            editor.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            DialogProbe.Press(editor, PhysicalKey.Enter);
+            await shell.Fixture.FinishAsync(shell.Fixture.Tags.EditTagCommand.ExecutionTask!);
+            HeadlessFrames.Settle();
+
+            shell.Window.OwnedWindows.ShouldBeEmpty();
+
+            // The release of a key that saved in the editor reaches the window.
+            shell.Window.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            HeadlessFrames.Settle();
+
+            shell.Window.OwnedWindows.ShouldBeEmpty();
+            await shell.Fixture.Dialogs.Received(1).EditTagAsync(Arg.Any<TagGraph>(), CanvasShell.Child, null);
+
+            ShellProbe.Close(shell.Window);
+        });
+
+    [ Fact ]
+    public Task ADoubleClickEditorLeavesNothingPressed()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            CanvasShell shell = await CanvasShell.ShowAsync();
+            Point point = new(200, 300);
+
+            shell.UseRealEditor();
+            shell.PutTag(CanvasShell.Child, point);
+            shell.Click(point);
+
+            // The second button never comes up over the main window: the editor is there by then.
+            shell.Window.MouseDown(point, MouseButton.Left);
+            HeadlessFrames.Settle();
+
+            DialogProbe.Press(shell.Window.OwnedWindows.ShouldHaveSingleItem(), PhysicalKey.Escape);
+            await shell.Fixture.FinishAsync(shell.Fixture.Tags.EditTagCommand.ExecutionTask!);
+            HeadlessFrames.Settle();
+
+            shell.Canvas.IsFocused.ShouldBeTrue();
+
+            shell.Window.MouseMove(new Point(300, 500));
+            shell.Fixture.View.Viewport.ShouldBe(shell.Put);
+
+            shell.Click(new Point(300, 500));
+
+            shell.Fixture.View.SelectedTagId.ShouldBeNull();
+
+            ShellProbe.Close(shell.Window);
         });
 }

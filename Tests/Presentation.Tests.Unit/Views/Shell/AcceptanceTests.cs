@@ -13,11 +13,11 @@ public sealed class AcceptanceTests
             await host.SettleAsync();
 
             host.Texts().ShouldContain("No graph open");
-            host.Window.GetVisualDescendants().OfType<Button>().Select(button => button.Content).ShouldContain("Open…");
-            host.Window.GetVisualDescendants().OfType<Button>().Select(button => button.Content).ShouldContain("Load Demo");
-
-            // + New Tag waits for milestone 7, so the start screen has the two buttons and not the three the scenario names.
-            host.Window.GetVisualDescendants().OfType<Button>().Count(button => button.Classes.Contains("start")).ShouldBe(2);
+            host.Window.GetVisualDescendants()
+                .OfType<Button>()
+                .Where(button => button.Classes.Contains("start") && button.IsEffectivelyVisible)
+                .Select(button => button.Content)
+                .ShouldBe([ "+ New Tag", "Open…", "Load Demo" ]);
 
             ShellProbe.Item(host.Window, Strings.MenuClose).IsEffectivelyEnabled.ShouldBeFalse();
             ShellProbe.Item(host.Window, Strings.MenuSave).IsEffectivelyEnabled.ShouldBeFalse();
@@ -57,6 +57,197 @@ public sealed class AcceptanceTests
         });
 
     [ Fact ]
+    public Task As3EditsMoveWhatTheyShould()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            const int portrait = 1015;
+
+            using AcceptanceHost host = new();
+
+            host.UseRealEditor();
+            host.ClickButton("Load Demo");
+
+            await host.SettleAsync();
+
+            // A zoom of the user's own, so that a fit would show.
+            host.Window.MouseWheel(host.Canvas.TranslatePoint(new Point(400, 300), host.Window)!.Value, new Vector(0, 2));
+            HeadlessFrames.Settle();
+
+            host.Select(portrait);
+
+            GraphViewport viewport = host.View.Viewport;
+            Dictionary<int, Point2> positions = host.View.Scene.ShouldNotBeNull().Positions.ToDictionary();
+
+            // An alias.
+            host.Edit(portrait);
+            host.Type(Strings.AliasesHint, "Likeness");
+
+            await host.SaveEditorAsync();
+
+            host.Documents.Graph.ById[portrait].Aliases.ShouldBe([ "Likeness" ]);
+            host.View.Scene.ShouldNotBeNull().Positions.ToDictionary().ShouldBe(positions);
+            host.View.Viewport.ShouldBe(viewport);
+
+            // Is Hidden: only the tag's outline is drawn otherwise.
+            NodeSize size = host.View.Scene.Sizes[portrait];
+            Point centre = host.CentreOf(portrait);
+            Rect box = new Rect(centre.X, centre.Y, 0, 0).Inflate(new Thickness(size.Width * viewport.Zoom / 2, size.Height * viewport.Zoom / 2));
+            RenderedFrame before = CanvasFrame(host);
+
+            host.Edit(portrait);
+            host.ClickInDialog(host.Dialog.GetVisualDescendants().OfType<CheckBox>().Single(check => Equals(check.Content, Strings.IsHidden)));
+
+            await host.SaveEditorAsync();
+
+            host.Documents.Graph.ById[portrait].IsHidden.ShouldBeTrue();
+            host.View.Scene.ShouldNotBeNull().Positions.ToDictionary().ShouldBe(positions);
+            host.View.Viewport.ShouldBe(viewport);
+
+            List<Point> changed = Differences(before, CanvasFrame(host), host);
+
+            changed.ShouldNotBeEmpty();
+            changed.ShouldAllBe(pixel => box.Inflate(3).Contains(pixel), "only the tag changes");
+            changed.ShouldNotContain(pixel => box.Deflate(new Thickness(16, 7)).Contains(pixel), "its label and fill are as they were");
+
+            // A rename, which widens the tag.
+            host.Edit(portrait);
+            host.Type(Strings.NameHint, "Portrait of a Person or an Animal");
+
+            await host.SaveEditorAsync();
+
+            GraphScene renamed = host.View.Scene.ShouldNotBeNull();
+
+            renamed.Sizes[portrait].Width.ShouldBeGreaterThan(size.Width);
+            renamed.Positions.ToDictionary().ShouldNotBe(positions);
+            host.View.Viewport.ShouldBe(viewport);
+        });
+
+    // The window's pixels once the pointer is off every tag.
+    private static RenderedFrame CanvasFrame(AcceptanceHost host)
+    {
+        host.Window.MouseMove(host.Canvas.TranslatePoint(new Point(5, 5), host.Window)!.Value);
+        HeadlessFrames.Settle();
+
+        return RenderedFrame.Of(host.Window);
+    }
+
+    // The pixels of the canvas that differ, left of the sidebar and the toasts over it.
+    private static List<Point> Differences(RenderedFrame before, RenderedFrame after, AcceptanceHost host)
+    {
+        Point origin = host.Canvas.TranslatePoint(default, host.Window)!.Value;
+        List<Point> changed = [];
+
+        for (int y = (int) origin.Y; y < before.Height; y++)
+        {
+            for (int x = 0; x < before.Width - 320; x++)
+            {
+                if (before[x, y] != after[x, y])
+                {
+                    changed.Add(new Point(x, y));
+                }
+            }
+        }
+
+        return changed;
+    }
+
+    [ Fact ]
+    public Task As4SelectingNearTheRightEdge()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            using AcceptanceHost host = new();
+
+            host.UseRealEditor();
+            host.ClickButton("Load Demo");
+
+            await host.SettleAsync();
+
+            // The rightmost tag, dragged with the middle button to near the canvas's right edge.
+            (int id, _) = host.View.Scene.ShouldNotBeNull().Positions.MaxBy(position => position.Value.X);
+            Point from = host.CentreOf(id);
+            Point near = host.Canvas.TranslatePoint(new Point(host.Canvas.Bounds.Width - 60, host.Canvas.Bounds.Height / 2), host.Window)!.Value;
+
+            host.Window.MouseMove(from);
+            host.Window.MouseDown(from, MouseButton.Middle);
+            host.Window.MouseMove(near, RawInputModifiers.MiddleMouseButton);
+            host.Window.MouseUp(near, MouseButton.Middle);
+            HeadlessFrames.Settle();
+
+            host.CentreOf(id).X.ShouldBe(near.X, 0.5);
+
+            // Twice where the tag was: the first click slides it clear, so the second lands on the sidebar.
+            host.Window.MouseDown(near, MouseButton.Left);
+            host.Window.MouseUp(near, MouseButton.Left);
+            HeadlessFrames.Settle();
+
+            host.View.SelectedTagId.ShouldBe(id);
+
+            Point2 centre = host.View.Scene.Positions[id];
+            double right = host.View.Viewport.ToScreen(new Point2(centre.X + host.View.Scene.Sizes[id].Width / 2, centre.Y)).X;
+
+            right.ShouldBe(host.Canvas.Bounds.Width - GraphViewModel.SidebarWidth - 24, 0.5);
+
+            host.Window.MouseDown(near, MouseButton.Left);
+            host.Window.MouseUp(near, MouseButton.Left);
+            HeadlessFrames.Settle();
+
+            host.Dialog.Title.ShouldBe(Strings.EditTag);
+            host.Dialog.GetVisualDescendants().OfType<TextBox>().Single(text => text.PlaceholderText == Strings.NameHint).Text.ShouldBe(host.Documents.Graph.ById[id].Name);
+
+            DialogProbe.Press(host.Dialog, PhysicalKey.Escape);
+
+            await host.SettleAsync();
+
+            host.Documents.IsModified.ShouldBeFalse();
+        });
+
+    [ Fact ]
+    public Task As5Disambiguation()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            // Landscape's parents are Location (shorthand Loc) and Nature; neither disambiguates it in the demo.
+            const int landscape = 1012, location = 1003, nature = 1014;
+
+            using AcceptanceHost host = new();
+
+            host.UseRealEditor();
+            host.ClickButton("Load Demo");
+
+            await host.SettleAsync();
+
+            host.Edit(landscape);
+
+            RadioButton Radio(string parent)
+                => host.Dialog.GetVisualDescendants()
+                       .OfType<RadioButton>()
+                       .Single(radio => radio.DataContext is EditedParent each && each.Label.StartsWith(parent, StringComparison.Ordinal));
+
+            IEnumerable<string?> DialogTexts() => host.Dialog.GetVisualDescendants().OfType<TextBlock>().Where(text => text.IsEffectivelyVisible).Select(text => text.Text);
+
+            DialogTexts().ShouldNotContain(Strings.LabelPreview);
+
+            host.ClickInDialog(Radio("Nature"));
+
+            Radio("Nature").IsChecked.ShouldBe(true);
+            DialogTexts().ShouldContain("Landscape (Nature)");
+
+            host.ClickInDialog(Radio("Location"));
+
+            Radio("Location").IsChecked.ShouldBe(true);
+            Radio("Nature").IsChecked.ShouldBe(false);
+            DialogTexts().ShouldContain("Landscape (Loc)");
+            DialogTexts().ShouldNotContain("Landscape (Nature)");
+
+            await host.SaveEditorAsync();
+
+            Tag saved = host.Documents.Graph.ById[landscape];
+
+            saved.DisambiguationId.ShouldBe(location);
+            host.Documents.Graph.DisplayName(saved).ShouldBe("Landscape (Loc)");
+            host.Documents.Graph.ParentsOf[landscape].ShouldBe([ location, nature ], ignoreOrder: true);
+        });
+
+    [ Fact ]
     public Task As7UnsavedChanges()
         => HeadlessSession.RunAsync(async () =>
         {
@@ -66,9 +257,12 @@ public sealed class AcceptanceTests
 
             await host.SettleAsync();
 
-            // Nothing in the app edits yet (milestone 7), so the edit comes through the service as an editor will send it.
-            await host.Documents.EditAsync(TagGraph.From(host.Documents.Graph.Tags.Append(new Tag { Id = 5000, Name = "Added" }), host.Documents.Graph.Links));
-            await host.SettleAsync();
+            host.UseRealEditor();
+            host.ClickButton("+ New Tag");
+            HeadlessFrames.Settle();
+            host.Type(Strings.NameHint, "Added");
+
+            await host.SaveEditorAsync();
 
             host.Documents.IsModified.ShouldBeTrue();
 

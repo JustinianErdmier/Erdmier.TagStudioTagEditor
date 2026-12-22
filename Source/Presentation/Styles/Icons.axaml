@@ -1,0 +1,6 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Outline shapes on a 24 × 24 grid, stroked 2 wide with round ends: the prototype's EyeIcon. -->
+    <StreamGeometry x:Key="EyeGeometry">M2,12 s3.5,-7 10,-7 10,7 10,7 -3.5,7 -10,7 S2,12 2,12 Z M15,12 A3,3 0 1 1 9,12 A3,3 0 1 1 15,12 Z</StreamGeometry>
+    <StreamGeometry x:Key="EyeOffGeometry">M2,12 s3.5,-7 10,-7 10,7 10,7 -3.5,7 -10,7 S2,12 2,12 Z M15,12 A3,3 0 1 1 9,12 A3,3 0 1 1 15,12 Z M3,3 L21,21</StreamGeometry>
+</ResourceDictionary>

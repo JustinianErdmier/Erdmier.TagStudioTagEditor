@@ -1,3 +1,5 @@
+using Avalonia.Controls.Presenters;
+
 namespace Erdmier.TagStudioTagEditor.Presentation.Tests.Unit.Views.Graph;
 
 public sealed class CanvasOverlayViewTests
@@ -5,7 +7,7 @@ public sealed class CanvasOverlayViewTests
     private static Window Show(DocumentFixture f, out CanvasOverlayView overlay, out GraphView graph)
     {
         graph = new GraphView { DataContext = f.View };
-        overlay = new CanvasOverlayView { DataContext = new CanvasOverlayViewModel(f.Service) };
+        overlay = new CanvasOverlayView { DataContext = new CanvasOverlayViewModel(f.Service, f.Tags) };
 
         Window window = new() { Width = 800, Height = 600, Content = new Panel { Children = { graph, overlay } } };
 
@@ -100,6 +102,44 @@ public sealed class CanvasOverlayViewTests
 
             window.Close();
         });
+
+    [ Fact ]
+    public Task NewTagIsOnTheToolbarAndTheStartScreen()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            DocumentFixture f = await DocumentFixture.CreateAsync();
+            Window window = Show(f, out CanvasOverlayView overlay, out _);
+            Button newTag = ButtonLabelled(overlay, "+ New Tag");
+
+            overlay.GetVisualDescendants().OfType<Button>().First().ShouldBeSameAs(newTag);
+            CentreOf(newTag, window).X.ShouldBeLessThan(CentreOf(ButtonLabelled(overlay, "Open…"), window).X);
+
+            ContentPresenter presenter = newTag.GetVisualDescendants().OfType<ContentPresenter>().Single(part => part.Name == "PART_ContentPresenter");
+
+            ShouldBePrimary(presenter);
+
+            window.MouseMove(CentreOf(newTag, window));
+            HeadlessFrames.Settle();
+
+            newTag.IsPointerOver.ShouldBeTrue();
+            ShouldBePrimary(presenter);
+
+            window.MouseDown(CentreOf(newTag, window), MouseButton.Left);
+            window.MouseUp(CentreOf(newTag, window), MouseButton.Left);
+
+            await f.Dialogs.Received(1).EditTagAsync(Arg.Any<TagGraph>(), null, null);
+
+            window.Close();
+        });
+
+    private static void ShouldBePrimary(ContentPresenter presenter)
+    {
+        Color Resource(string key) => ((ISolidColorBrush)Avalonia.Application.Current!.FindResource(key)!).Color;
+
+        ((ISolidColorBrush)presenter.Background!).Color.ShouldBe(Resource("PrimaryButtonFillBrush"));
+        ((ISolidColorBrush)presenter.BorderBrush!).Color.ShouldBe(Resource("PrimaryButtonBorderBrush"));
+        ((ISolidColorBrush)presenter.Foreground!).Color.ShouldBe(Resource("PrimaryButtonTextBrush"));
+    }
 
     [ Fact ]
     public Task TheButtonsRunTheDocumentCommands()

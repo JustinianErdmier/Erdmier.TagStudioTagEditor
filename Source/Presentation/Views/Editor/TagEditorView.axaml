@@ -1,0 +1,296 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:models="using:Erdmier.TagStudioTagEditor.Presentation.Models"
+             xmlns:editor="using:Erdmier.TagStudioTagEditor.Presentation.ViewModels.Editor"
+             xmlns:res="using:Erdmier.TagStudioTagEditor.Presentation.Resources"
+             mc:Ignorable="d"
+             x:Class="Erdmier.TagStudioTagEditor.Presentation.Views.Editor.TagEditorView"
+             x:DataType="editor:TagEditorViewModel"
+             x:Name="Editor"
+             Width="400">
+    <Design.DataContext>
+        <editor:TagEditorViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBox">
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style Selector="CheckBox">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="MinHeight" Value="0" />
+        </Style>
+        <!-- The Fluent theme colours the label's presenter in each state, so the states are stated here too. -->
+        <Style Selector="CheckBox:checked /template/ ContentPresenter#PART_ContentPresenter, CheckBox:unchecked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Foreground" Value="{StaticResource ControlTextBrush}" />
+        </Style>
+        <Style Selector="RadioButton">
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Foreground" Value="{StaticResource HelpTextBrush}" />
+        </Style>
+        <Style Selector="RadioButton:checked">
+            <Setter Property="Foreground" Value="{StaticResource DisambiguationTextBrush}" />
+        </Style>
+        <Style Selector="Border.row">
+            <Setter Property="Background" Value="{StaticResource ControlFillBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="5" />
+        </Style>
+        <Style Selector="Button.remove">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="5,0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="MinWidth" Value="0" />
+        </Style>
+        <Style Selector="Button.match">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Padding" Value="10,5" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="Button.match:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource ControlBorderBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+        </Style>
+
+        <!-- The eye of a category row. The Fluent theme paints a checked toggle's presenter, so each state is stated on it. -->
+        <Style Selector="ToggleButton.eye">
+            <Setter Property="Width" Value="26" />
+            <Setter Property="Height" Value="22" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Background" Value="{StaticResource ControlFillBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource HelpTextBrush}" />
+        </Style>
+        <Style Selector="ToggleButton.eye:checked">
+            <Setter Property="Background" Value="{StaticResource EyeShownFillBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource DisambiguationTextBrush}" />
+        </Style>
+        <Style Selector="ToggleButton.eye:checked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource EyeShownFillBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource DisambiguationTextBrush}" />
+        </Style>
+        <Style Selector="ToggleButton.eye:unchecked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource ControlFillBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource HelpTextBrush}" />
+        </Style>
+        <Style Selector="ToggleButton.eye Path">
+            <Setter Property="Stroke" Value="{Binding $parent[ToggleButton].Foreground}" />
+            <Setter Property="StrokeThickness" Value="2" />
+            <Setter Property="StrokeLineCap" Value="Round" />
+            <Setter Property="StrokeJoin" Value="Round" />
+        </Style>
+    </UserControl.Styles>
+
+    <!-- A grid rather than a dock panel, so that Tab reaches the form before the buttons under it. -->
+    <Grid RowDefinitions="*,Auto">
+        <ScrollViewer x:Name="FormScroller" Grid.Row="0">
+            <StackPanel Margin="16" Spacing="14">
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="label" Text="{x:Static res:Strings.LabelName}" />
+                    <TextBox x:Name="NameBox"
+                             Text="{Binding Name}"
+                             PlaceholderText="{x:Static res:Strings.NameHint}"
+                             AutomationProperties.Name="{x:Static res:Strings.LabelName}" />
+                    <TextBlock Classes="help" Text="{x:Static res:Strings.NameHelp}" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="label" Text="{x:Static res:Strings.LabelShorthand}" />
+                    <TextBox Text="{Binding Shorthand}"
+                             PlaceholderText="{x:Static res:Strings.ShorthandHint}"
+                             AutomationProperties.Name="{x:Static res:Strings.LabelShorthand}" />
+                    <TextBlock Classes="help" Text="{x:Static res:Strings.ShorthandHelp}" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="label" Text="{x:Static res:Strings.LabelAliases}" />
+                    <TextBox Text="{Binding AliasText}"
+                             PlaceholderText="{x:Static res:Strings.AliasesHint}"
+                             AutomationProperties.Name="{x:Static res:Strings.LabelAliases}" />
+                    <TextBlock Classes="help" Text="{x:Static res:Strings.AliasesHelp}" />
+                </StackPanel>
+                <StackPanel Spacing="6">
+                    <CheckBox IsChecked="{Binding IsCategory}" Content="{x:Static res:Strings.IsCategory}" />
+                    <CheckBox IsChecked="{Binding IsHidden}" Content="{x:Static res:Strings.IsHidden}" />
+                    <TextBlock Classes="help" Text="{x:Static res:Strings.HiddenHelp}" />
+                </StackPanel>
+
+                <StackPanel Spacing="6">
+                    <TextBlock Classes="label" Text="{x:Static res:Strings.LabelParents}" />
+                    <StackPanel Spacing="4" IsVisible="{Binding !!Parents.Count}">
+                        <ItemsControl ItemsSource="{Binding Parents}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="4" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:EditedParent">
+                                    <Border Classes="row" Padding="8,4">
+                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                                            <TextBlock Grid.Column="0"
+                                                       VerticalAlignment="Center"
+                                                       FontSize="12"
+                                                       TextWrapping="Wrap"
+                                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                                       Text="{Binding Label}" />
+                                            <!-- One way: the command does the toggling, as a radio alone can never be cleared. -->
+                                            <RadioButton Grid.Column="1"
+                                                         IsChecked="{Binding IsDisambiguating, Mode=OneWay}"
+                                                         Content="{x:Static res:Strings.Disambiguate}"
+                                                         ToolTip.Tip="{x:Static res:Strings.DisambiguateTip}"
+                                                         Command="{Binding #Editor.((editor:TagEditorViewModel)DataContext).ToggleDisambiguationCommand}"
+                                                         CommandParameter="{Binding Id}"
+                                                         Click="OnToggleClick" />
+                                            <Button Grid.Column="2"
+                                                    Classes="remove"
+                                                    Content="×"
+                                                    AutomationProperties.Name="{x:Static res:Strings.RemoveParent}"
+                                                    ToolTip.Tip="{x:Static res:Strings.RemoveParent}"
+                                                    Command="{Binding #Editor.((editor:TagEditorViewModel)DataContext).RemoveParentCommand}"
+                                                    CommandParameter="{Binding Id}"
+                                                    Click="OnRemoveClick" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Classes="help" Text="{x:Static res:Strings.DisambiguateHelp}" />
+                    </StackPanel>
+                    <TextBox x:Name="ParentSearchBox"
+                             Text="{Binding ParentSearch}"
+                             PlaceholderText="{x:Static res:Strings.ParentHint}"
+                             AutomationProperties.Name="{x:Static res:Strings.ParentHint}"
+                             KeyDown="OnParentSearchKeyDown"
+                             TextChanged="OnParentSearchChanged" />
+                    <Border x:Name="Suggestions" Classes="row" IsVisible="{Binding IsSearching}">
+                        <ScrollViewer MaxHeight="120">
+                            <StackPanel>
+                                <ItemsControl ItemsSource="{Binding ParentMatches}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="models:EditedParent">
+                                            <!-- The label goes in a text block: as string content, its first underscore would be taken for an access key. -->
+                                            <Button Classes="match"
+                                                    AutomationProperties.Name="{Binding Label}"
+                                                    Command="{Binding #Editor.((editor:TagEditorViewModel)DataContext).AddParentCommand}"
+                                                    CommandParameter="{Binding Id}"
+                                                    Click="OnMatchClick">
+                                                <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Margin="10,8"
+                                           FontSize="11"
+                                           FontStyle="Italic"
+                                           Foreground="{StaticResource HelpTextBrush}"
+                                           IsVisible="{Binding HasNoMatches}"
+                                           Text="{x:Static res:Strings.NoMatches}" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Spacing="6">
+                    <StackPanel>
+                        <TextBlock Classes="label" Text="{x:Static res:Strings.LabelVisibility}" />
+                        <TextBlock FontSize="10"
+                                   Foreground="{StaticResource TextMutedBrush}"
+                                   Text="{x:Static res:Strings.VisibilityLine}" />
+                    </StackPanel>
+                    <TextBlock FontSize="11"
+                               FontStyle="Italic"
+                               TextWrapping="Wrap"
+                               Foreground="{StaticResource HelpTextBrush}"
+                               IsVisible="{Binding !Categories.Count}"
+                               Text="{x:Static res:Strings.NoCategories}" />
+                    <StackPanel Spacing="4" IsVisible="{Binding !!Categories.Count}">
+                        <ItemsControl ItemsSource="{Binding Categories}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="4" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:EditedCategory">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                        <ToggleButton Grid.Column="0"
+                                                      Classes="eye"
+                                                      IsChecked="{Binding IsShown, Mode=OneWay}"
+                                                      AutomationProperties.Name="{x:Static res:Strings.VisibilityTip}"
+                                                      ToolTip.Tip="{x:Static res:Strings.VisibilityTip}"
+                                                      Command="{Binding #Editor.((editor:TagEditorViewModel)DataContext).ToggleCategoryCommand}"
+                                                      CommandParameter="{Binding}"
+                                                      Click="OnToggleClick">
+                                            <Viewbox Width="14" Height="14">
+                                                <Canvas Width="24" Height="24">
+                                                    <Path Data="{StaticResource EyeGeometry}" IsVisible="{Binding IsShown}" />
+                                                    <Path Data="{StaticResource EyeOffGeometry}" IsVisible="{Binding !IsShown}" />
+                                                </Canvas>
+                                            </Viewbox>
+                                        </ToggleButton>
+                                        <Border Grid.Column="1" Classes="chip" Classes.off="{Binding !IsShown}">
+                                            <TextBlock Text="{Binding Label}" />
+                                        </Border>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Classes="help" Text="{x:Static res:Strings.VisibilityHelp}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <Border Classes="row"
+                        Padding="10,8"
+                        IsVisible="{Binding Preview, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <StackPanel Spacing="4">
+                        <TextBlock Classes="label" Text="{x:Static res:Strings.LabelPreview}" />
+                        <Border Classes="chip">
+                            <TextBlock Text="{Binding Preview}" />
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border Grid.Row="1"
+                BorderBrush="{StaticResource ChromeBorderBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="16,12">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                <Button Classes="plain"
+                        IsCancel="True"
+                        Padding="14,6"
+                        FontSize="12"
+                        CornerRadius="4"
+                        Content="{x:Static res:Strings.Cancel}"
+                        Command="{Binding CancelCommand}" />
+                <Button Classes="primary"
+                        IsDefault="True"
+                        Padding="14,6"
+                        FontSize="12"
+                        CornerRadius="4"
+                        Content="{Binding SaveLabel}"
+                        Command="{Binding SaveCommand}" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

@@ -1,21 +1,23 @@
 namespace Erdmier.TagStudioTagEditor.Presentation.ViewModels.Shell;
 
-/// <summary>The toolbar (SDD §9.3): the layout buttons and the zoom controls. It belongs to the UI thread.</summary>
+/// <summary>The toolbar (SDD §9.3): the layout buttons, the zoom controls and New Tag. It belongs to the UI thread.</summary>
 public sealed partial class ToolbarViewModel : ViewModelBase
 {
     private readonly GraphViewModel _graph;
 
     /// <summary>Initialises the view model for the XAML designer, which never runs a command.</summary>
-    public ToolbarViewModel() : this(new GraphViewModel())
+    public ToolbarViewModel() : this(new GraphViewModel(), new TagCommands())
     {
     }
 
     /// <summary>Initialises the view model.</summary>
     /// <param name="graph">The canvas's view model, whose layout and viewport the toolbar shows and changes.</param>
+    /// <param name="tags">The commands that change tags.</param>
     [ ActivatorUtilitiesConstructor ]
-    public ToolbarViewModel(GraphViewModel graph)
+    public ToolbarViewModel(GraphViewModel graph, TagCommands tags)
     {
         _graph = graph;
+        Tags = tags;
 
         graph.PropertyChanged += (_, change) =>
         {
@@ -31,6 +33,9 @@ public sealed partial class ToolbarViewModel : ViewModelBase
             }
         };
     }
+
+    /// <summary>Gets the commands that change tags.</summary>
+    public TagCommands Tags { get; }
 
     /// <summary>Gets whether Force-Directed is the layout in use.</summary>
     public bool IsForceDirected => _graph.Kind == LayoutKind.ForceDirected;
