@@ -1,6 +1,5 @@
 using System.ComponentModel;
 
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Erdmier.TagStudioTagEditor.Presentation.Common;
 
@@ -17,9 +16,11 @@ public sealed partial class TagCommands : ObservableObject
     private readonly IToastService _toasts;
 
     /// <summary>Initialises the commands for the XAML designer, which never runs one.</summary>
-    public TagCommands()
-        : this(new DocumentService(null!, null!, new ToastHostViewModel(), new GraphViewModel(), NullLogger<DocumentService>.Instance),
-               new GraphViewModel(), null!, null!, new ToastHostViewModel())
+    public TagCommands() : this(DesignDocument.Create())
+    {
+    }
+
+    private TagCommands((DocumentService Documents, GraphViewModel View) design) : this(design.Documents, design.View, null!, null!, new ToastHostViewModel())
     {
     }
 
@@ -44,6 +45,9 @@ public sealed partial class TagCommands : ObservableObject
         view.DeleteRequested += (_, _) => Run(DeleteTagCommand);
     }
 
+    /// <summary>Gets whether the selected tag is built in, which is why it cannot be deleted.</summary>
+    public bool IsBuiltInSelected => _view.SelectedTagId is <= Tag.HighestBuiltInId;
+
     // What the canvas asks for is run as a button would run it: only if the command can.
     private static void Run(IAsyncRelayCommand command)
     {
@@ -52,9 +56,6 @@ public sealed partial class TagCommands : ObservableObject
             command.Execute(null);
         }
     }
-
-    /// <summary>Gets whether the selected tag is built in, which is why it cannot be deleted.</summary>
-    public bool IsBuiltInSelected => _view.SelectedTagId is <= Tag.HighestBuiltInId;
 
     // Concurrent executions are allowed, and IsBusy guards instead, so that the layout an edit waits for does not disable the next one.
     [ RelayCommand(AllowConcurrentExecutions = true, CanExecute = nameof(CanStart)) ]
@@ -85,7 +86,15 @@ public sealed partial class TagCommands : ObservableObject
                 return null;
             }
 
-            return Outcome(await _sender.Send(new DeleteTagCommand(graph, tag.Id)), ToastKind.Warning, Strings.ToastDeleted, tag.Name);
+            TagGraph? after = Outcome(await _sender.Send(new DeleteTagCommand(graph, tag.Id)), ToastKind.Warning, Strings.ToastDeleted, tag.Name);
+
+            // The sidebar's button goes with the tag, which would leave the keyboard nowhere.
+            if (after is not null)
+            {
+                _view.RequestCanvasFocus();
+            }
+
+            return after;
         });
 
     private async Task<TagGraph?> CreateAsync(TagGraph graph, int? parentId)

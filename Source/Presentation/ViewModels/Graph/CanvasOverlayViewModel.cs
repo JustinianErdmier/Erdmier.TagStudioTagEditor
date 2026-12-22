@@ -4,8 +4,7 @@ namespace Erdmier.TagStudioTagEditor.Presentation.ViewModels.Graph;
 public sealed class CanvasOverlayViewModel : ViewModelBase
 {
     /// <summary>Initialises the view model for the XAML designer, which never runs a command.</summary>
-    public CanvasOverlayViewModel()
-        : this(new DocumentService(null!, null!, new ToastHostViewModel(), new GraphViewModel(), Microsoft.Extensions.Logging.Abstractions.NullLogger<DocumentService>.Instance), new TagCommands())
+    public CanvasOverlayViewModel() : this(DesignDocument.Create().Documents, new TagCommands())
     {
     }
 

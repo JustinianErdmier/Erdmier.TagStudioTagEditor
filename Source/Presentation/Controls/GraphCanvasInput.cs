@@ -74,6 +74,12 @@ internal sealed class GraphCanvasInput
             RefreshHover();
         }
 
+        // The menu is the selected tag's: a document that changes under it, as by Ctrl+N, takes the selection and the menu with it.
+        if (change.Property == GraphCanvas.SelectedTagIdProperty && _canvas.SelectedTagId is null)
+        {
+            MenuHost?.ContextMenu?.Close();
+        }
+
         if (change.Property == GraphCanvas.HoveredTagIdProperty)
         {
             _canvas.SetCurrentValue(InputElement.CursorProperty, _canvas.HoveredTagId is null ? null : HandCursor);
@@ -94,7 +100,7 @@ internal sealed class GraphCanvasInput
     }
 
     // Runs before the control under the pointer hears the press. A double-click's second press is taken here, so that nothing under it is pressed; the canvas itself then selects
-    // nothing and starts no pan. With Alt it is left to pan. So is a right press on another tag while the menu is open, which the menu's popup would otherwise swallow.
+    // nothing and starts no pan. With Alt it is left to pan.
     private void OnTopLevelPressed(object? sender, PointerPressedEventArgs e)
     {
         if (e.ClickCount == 1)
@@ -115,32 +121,7 @@ internal sealed class GraphCanvasInput
             _canvas.Focus();
             _canvas.RequestEdit();
         }
-        else if (e.Source is Visual source && source.FindAncestorOfType<ContextMenu>(includeSelf: true) is null)
-        {
-            MoveMenu(e);
-        }
-    }
 
-    // Closes the open menu and takes the press for the canvas, whose release then asks for the menu where the pointer is. A press anywhere else only dismisses the menu.
-    private void MoveMenu(PointerPressedEventArgs e)
-    {
-        Point point = e.GetPosition(_canvas);
-        double right = _canvas.Bounds.Width - (_canvas.SelectedTagId is null ? 0 : GraphViewModel.SidebarWidth);
-
-        if (e.GetCurrentPoint(_canvas).Properties.PointerUpdateKind != PointerUpdateKind.RightButtonPressed
-            || MenuHost?.ContextMenu is not { IsOpen: true } menu
-            || !new Rect(0, 0, Math.Max(0, right), _canvas.Bounds.Height).Contains(point)
-            || HitTester?.TagAt(ToGraph(point)) is not { } id)
-        {
-            return;
-        }
-
-        e.Handled = true;
-        menu.Close();
-        _canvas.Focus();
-        e.Pointer.Capture(_canvas);
-        _pressedTag = true;
-        _canvas.SetCurrentValue(GraphCanvas.SelectedTagIdProperty, id);
     }
 
     // The keys act on the way down: the release of the Enter that saved the editor reaches the canvas.

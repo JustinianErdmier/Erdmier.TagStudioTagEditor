@@ -253,6 +253,7 @@ Domain declares `ILayoutEngine` and implements it as `LayoutEngine`; Application
 - `TagCommands` holds `NewTagCommand`, `EditTagCommand`, `AddChildTagCommand` and `DeleteTagCommand`, which every button, key and menu item for them binds to or runs; all but
   New act on the selected tag. Each is one `EditAsync`, its dialogue included. `GraphViewModel` raises `EditRequested` and `DeleteRequested` for the canvas, and `TagCommands`
   listens, as the view model cannot depend on it.
+- `HeldEnter` is a static class that takes away the repeats of a held `Enter` in every window of the app (§7.3); `App` starts it.
 
 There is no `IUiDispatcher`: every `await` in `LayoutCoordinator` resumes on the UI thread (§4.8). `LayoutCoordinator`, `GraphViewModel`, `ToastHostViewModel`, `DialogService`,
 `DocumentService`, `TagCommands`, `MenuBarViewModel`, `ToolbarViewModel`, `CanvasOverlayViewModel`, `SidebarViewModel`, `GraphContextMenuViewModel` and `MainWindowViewModel` are
@@ -652,7 +653,7 @@ or the open graph has no tags, and only the message and its buttons take clicks:
 
 The lens items: a category offers **Category Lens**; every tag also offers **Category Lens: {category}** for each other category it shows under, sorted by name. A tag with neither
 shows a disabled "No categories". The menu stays on the screen, though it may reach past the window's edge. The menu key and `Shift+F10` open it for the selected tag, at the bottom
-left of the tag's box, kept within the part of the canvas the sidebar does not cover.
+left of the tag's box, kept within the part of the canvas the sidebar does not cover. It closes when the selection goes from under it, as when `Ctrl+N` replaces the document.
 
 Milestone 7 builds Edit Tag, Add Child Tag, Add Parent Tag, a separator and Delete Tag. Add to Search, the lens items and their separator arrive in milestone 8.
 
@@ -732,9 +733,8 @@ which is when the lens must close:
 - **Toasts** stack top-right, at most 280 px wide, last 3 s and can be clicked away. Kinds: success, warning, error. Creating, updating and deleting tags, file actions and repairs
   all show one. The tag toasts are `Created tag "{name}"` and `Updated tag "{name}"` (successes) and `Deleted tag "{name}"` (a warning), by name rather than display name.
   A toast is cut with an ellipsis after six lines, because a damaged file can list hundreds of repairs and would cover the window; the log still has the counts. The wording is
-  the prototype's: New shows "New empty graph", Close "Closed", Load Demo
-  "Loaded the demo graph", Open `Opened "{file}" ({n} tags)` and Save `Saved "{file}"`; repairs are one warning, "Fixed while opening: …" (§6.3), and failures are §11.1's.
-  Cancelling a picker shows none.
+  the prototype's: New shows "New empty graph", Close "Closed", Load Demo "Loaded the demo graph", Open `Opened "{file}" ({n} tags)` and Save `Saved "{file}"`; repairs are one
+  warning, "Fixed while opening: …" (§6.3), and failures are §11.1's. Cancelling a picker shows none.
 - **The legend** lists Tag (pill), Category tag (◆, rounded rect), Hidden tag (hides its files), → Child to parent, → Disambiguating parent; plus Search match and Child of a match
   while searching; plus Shows under the category and Hidden from the category while a lens is open.
 - **The hint bar** reads: Click select · Double-click edit · Right-click menu · Scroll zoom · Alt+drag pan.
@@ -935,7 +935,7 @@ under `Core/Views/` is not a view. The pairs, of which `Graph/LegendViewModel`'s
 Rows and chips are plain models under `Presentation/Models/`. `GraphCanvas` (custom drawing) lives in `Presentation/Controls/`.
 
 `LayoutCoordinator`, a singleton in `Presentation/Common/`, owns the scene (§4.8). `GraphViewModel` exposes its `Scene`, `Kind` and `IsArranging`, and holds the viewport, the
-selection and the hover. `GraphView` binds them to the canvas, shows a thin progress bar along its top edge while `IsArranging`, reports the canvas's size, and passes the canvas's
+selection and the hover. `GraphView` binds them to the canvas, shows a thin progress bar along its top edge while `IsArranging`, reports the canvas's size, passes the canvas's
 requests to edit or delete to the view model, and focuses the canvas when the view model asks. `GraphContextMenuView` is a `ContextMenu`, set on the canvas's `ContentControl` in
 `MainWindow`.
 
@@ -984,7 +984,7 @@ As built:
 | `Tab`                                                  | Menu bar → toolbar → canvas → sidebar             |
 
 A toolbar button keeps the focus after a click, as is usual in Windows, so `Delete` and `Enter` then need a click on the canvas first. A chip in the sidebar hands the focus to
-the canvas, by click or key, so they act on the tag it selected.
+the canvas, by click or key, so they act on the tag it selected. So does a delete that succeeds, as the sidebar and its button go with the tag.
 
 ### 9.6 Accessibility (NFR-8)
 

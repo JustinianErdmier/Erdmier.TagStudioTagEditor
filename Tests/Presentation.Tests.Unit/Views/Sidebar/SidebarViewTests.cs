@@ -154,6 +154,26 @@ public sealed class SidebarViewTests
             ShellProbe.Close(window);
         });
 
+    [ Fact ]
+    public Task DeletingFromTheSidebarHandsTheKeysToTheCanvas()
+        => HeadlessSession.RunAsync(async () =>
+        {
+            (DocumentFixture f, MainWindow window) = await ShowAsync(Family(), 1001);
+            DialogService dialogs = new(() => window, Substitute.For<Application.Common.Abstractions.IGraphStore>());
+
+            f.Dialogs.ConfirmDeleteAsync(Arg.Any<string>()).Returns(call => dialogs.ConfirmDeleteAsync(call.Arg<string>()));
+
+            Click(window, DialogProbe.CentreOf(window, Shown<Button>(window).Single(button => Equals(button.Content, Strings.DeleteTag))));
+            DialogProbe.Click(window.OwnedWindows.ShouldHaveSingleItem(), Strings.DeleteConfirm);
+            await f.FinishAsync(f.Tags.DeleteTagCommand.ExecutionTask!);
+            HeadlessFrames.Settle();
+
+            f.Service.Graph.ById.ContainsKey(1001).ShouldBeFalse();
+            Canvas(window).IsFocused.ShouldBeTrue();
+
+            ShellProbe.Close(window);
+        });
+
     // Enter presses a chip as it goes down, Space as it comes up. Neither press may go on to open the editor.
     [ Theory ]
     [ InlineData(PhysicalKey.Enter) ]

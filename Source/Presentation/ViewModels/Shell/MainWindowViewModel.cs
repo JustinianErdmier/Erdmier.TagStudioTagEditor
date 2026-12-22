@@ -4,12 +4,15 @@ namespace Erdmier.TagStudioTagEditor.Presentation.ViewModels.Shell;
 public sealed class MainWindowViewModel : ViewModelBase
 {
     /// <summary>Initialises the view model for the XAML designer, which never runs a command.</summary>
-    public MainWindowViewModel() : this(new GraphViewModel(), new ToastHostViewModel())
+    public MainWindowViewModel() : this(new ToastHostViewModel())
     {
     }
 
-    private MainWindowViewModel(GraphViewModel graph, ToastHostViewModel toasts)
-        : this(new DocumentService(null!, null!, toasts, graph, Microsoft.Extensions.Logging.Abstractions.NullLogger<DocumentService>.Instance), graph, toasts)
+    private MainWindowViewModel(ToastHostViewModel toasts) : this(DesignDocument.Create(toasts), toasts)
+    {
+    }
+
+    private MainWindowViewModel((DocumentService Documents, GraphViewModel View) design, ToastHostViewModel toasts) : this(design.Documents, design.View, toasts)
     {
     }
 

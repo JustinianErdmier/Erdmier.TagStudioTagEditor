@@ -32,7 +32,7 @@ public static class HeldEnter
     }
 
     /// <summary>Forgets every window and key seen, so that the next <c>Enter</c> key-down is a press.</summary>
-    public static void Forget()
+    internal static void Forget()
     {
         Release();
         Active.Clear();

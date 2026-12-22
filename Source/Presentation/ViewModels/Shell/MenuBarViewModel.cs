@@ -4,7 +4,7 @@ namespace Erdmier.TagStudioTagEditor.Presentation.ViewModels.Shell;
 public sealed class MenuBarViewModel : ViewModelBase
 {
     /// <summary>Initialises the view model for the XAML designer, which never runs its commands.</summary>
-    public MenuBarViewModel() : this(new DocumentService(null!, null!, new ToastHostViewModel(), new GraphViewModel(), Microsoft.Extensions.Logging.Abstractions.NullLogger<DocumentService>.Instance))
+    public MenuBarViewModel() : this(DesignDocument.Create().Documents)
     {
     }
 

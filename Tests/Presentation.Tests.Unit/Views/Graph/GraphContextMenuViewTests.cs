@@ -201,6 +201,21 @@ public sealed class GraphContextMenuViewTests
             return Task.CompletedTask;
         });
 
+    // As Ctrl+N does, which the window hears with the menu open.
+    [ Fact ]
+    public Task TheMenuClosesWhenTheDocumentChangesUnderIt()
+        => Run(async shell =>
+        {
+            Open(shell, CanvasShell.Child);
+            Menu(shell.Window).IsOpen.ShouldBeTrue();
+
+            await shell.Fixture.RunAsync(shell.Fixture.Service.NewCommand);
+            HeadlessFrames.Settle();
+
+            shell.Fixture.View.SelectedTagId.ShouldBeNull();
+            Menu(shell.Window).IsOpen.ShouldBeFalse();
+        });
+
     // Where a tag's box has its bottom left corner, in the window.
     private static Point BottomLeftOf(CanvasShell shell, int id)
     {

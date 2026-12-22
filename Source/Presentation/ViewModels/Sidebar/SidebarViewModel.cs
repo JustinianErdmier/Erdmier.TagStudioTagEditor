@@ -1,6 +1,5 @@
 using System.ComponentModel;
 
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Erdmier.TagStudioTagEditor.Presentation.ViewModels.Sidebar;
 
@@ -11,8 +10,11 @@ public sealed partial class SidebarViewModel : ViewModelBase
     private readonly GraphViewModel _view;
 
     /// <summary>Initialises the view model for the XAML designer, which never runs a command.</summary>
-    public SidebarViewModel()
-        : this(new DocumentService(null!, null!, new ToastHostViewModel(), new GraphViewModel(), NullLogger<DocumentService>.Instance), new GraphViewModel(), new TagCommands())
+    public SidebarViewModel() : this(DesignDocument.Create())
+    {
+    }
+
+    private SidebarViewModel((DocumentService Documents, GraphViewModel View) design) : this(design.Documents, design.View, new TagCommands())
     {
     }
 
