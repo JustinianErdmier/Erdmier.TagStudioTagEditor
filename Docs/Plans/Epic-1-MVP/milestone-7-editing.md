@@ -249,7 +249,7 @@ public sealed partial class TagCommands(DocumentService documents, GraphViewMode
 - **+ New Tag** is the primary button: last in the toolbar, after a separator, and first in the start message. `ToolbarViewModel` and `CanvasOverlayViewModel` take `TagCommands`
   and expose it as `Tags`.
 
-- [ ] **Step 1: Write the failing tests** (`DocumentFixture`, with the Editing slices sent to their real handlers)
+- [x] **Step 1: Write the failing tests** (`DocumentFixture`, with the Editing slices sent to their real handlers)
   - `CreatingWithNothingOpenStartsAGraph`; `CreatingAddsATag`; `AddingAChildLinksIt` (the dialogue is given the selected tag as parent); `EditingChangesTheTag`;
     `DeletingRemovesTheTag`: the graph, `IsModified`, the selection and the toast after each.
   - `CancellingChangesNothing` (theory: create, edit, delete).
@@ -259,10 +259,10 @@ public sealed partial class TagCommands(DocumentService documents, GraphViewMode
   - The dialogues, in a shown window: `SavingReturnsTheDraft`; `ClosingTheEditorCancels` (theory: Cancel, `Esc`, the window's close button); `TheEditorFitsItsOwner`: 30 parents
     over an owner 600 px tall; `DeletingNeedsAClick` (`Enter` does nothing, `Esc` cancels).
   - `NewTagIsOnTheToolbarAndTheStartScreen`, with its colours at rest and hovered.
-- [ ] **Step 2: Run them.** Presentation tests. Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run the Presentation and architecture tests.** Expected: all pass.
-- [ ] **Step 5: Commit.** `feat(✨): create, edit and delete tags`
+- [x] **Step 2: Run them.** Presentation tests. Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run the Presentation and architecture tests.** Expected: all pass.
+- [x] **Step 5: Commit.** `feat(✨): create, edit and delete tags`
 
 ---
 

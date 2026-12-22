@@ -37,6 +37,7 @@ The owner was shown R1 to R3 before saying to continue.
 ## Progress
 
 - **Task 1** (`b393876`): edits go through the gate. Approved; four small test and comment tidy-ups go into Task 3's commit.
+- **Task 3** (`9a473c1`): creating, editing and deleting, with Task 1's tidy-ups. In review.
 
 ## Outstanding
 
