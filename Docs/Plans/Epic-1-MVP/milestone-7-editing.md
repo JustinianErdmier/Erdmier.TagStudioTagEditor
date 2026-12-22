@@ -196,7 +196,7 @@ public sealed partial class TagEditorViewModel : ViewModelBase
 - The eye buttons are toggles with `VisibilityTip` as tooltip and accessible name; a hidden row's label is at 50%. `Icons.axaml` holds the eye and eye-off shapes, from the
   prototype's `EyeIcon`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `AnExistingTagFillsTheFields`, `ANewTagStartsBlank`, `ANewChildStartsWithItsParent`; `SavingUnchangedKeepsEveryField`: `graph.Update(id, Draft)` gives a tag equal in every
     field, with the same parents, stale exclusions included.
   - `UntouchedAliasesAreKeptAsTheyWere`: an alias `Foo, Bar` survives a rename, and is split once the text is touched. `AliasesAreSplitAndTrimmed`: ` a, ,b ` gives `a`, `b`.
@@ -207,10 +207,10 @@ public sealed partial class TagEditorViewModel : ViewModelBase
   - `ALoopOfParentsOpens`: A → B → A.
   - The view, with real keys and clicks: `NameHasTheFocus`; `EnterSaves`; `EnterInTheParentSearchAddsTheFirstMatch` (and with no match, does nothing);
     `ClickingTheRadioTwiceClearsIt`; `SymbolButtonsHaveNames`; `TheButtonsStayInViewWithManyParents` (30 parents in a window 600 px tall).
-- [ ] **Step 2: Run them.** Presentation tests. Expected: FAIL, the types do not exist.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run the Presentation and architecture tests.** Expected: all pass.
-- [ ] **Step 5: Commit.** `feat(✨): add the tag editor`
+- [x] **Step 2: Run them.** Presentation tests. Expected: FAIL, the types do not exist.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run the Presentation and architecture tests.** Expected: all pass.
+- [x] **Step 5: Commit.** `feat(✨): add the tag editor`
 
 ---
 
